@@ -1,0 +1,217 @@
+# SDLC Practice Repo — Plan
+
+> **What this is:** a self-contained brief for Claude Code. Drop it into an empty folder (WSL),
+> start `claude`, and say: *"Read SDLC-PRACTICE-PLAN.md and start Pass 0."*
+> Written 2026-12-01 by Martin's personal assistant, from Martin's brief. Keep this file in the repo
+> as `docs/SDLC-PRACTICE-PLAN.md`. It is part of the learning material.
+
+---
+
+## 1. Purpose
+
+Martin has finished four Anthropic Academy courses: **AI-native SDLC playbook**, **Claude Code in
+Action**, **Introduction to subagents** and **Introduction to agent skills**. This repo is where he
+practises all of it **end to end** on a small, deliberately boring product.
+
+- **Main goal:** Martin learns the full AI-assisted lifecycle by doing it, and keeps the repo as a
+  reference and a sandbox he can come back to.
+- **Secondary goal:** the repo ends up teaching others. A friend should be able to follow it from
+  the README and the guide (§9).
+- **Not a goal:** learning a tech stack or a product domain. The app is a to-do list on purpose.
+
+## 2. How you (Claude) should run this
+
+- **You are a tutor and pair, not an autopilot.** Martin drives the keyboard and makes the decisions.
+  You explain, suggest, and do the parts he asks you to do. When a step exists to teach a feature,
+  have *him* use the feature, for example typing the command himself.
+- **One pass at a time, one step at a time.** Don't list the whole pass up front. Before each step,
+  say in 2–3 sentences *what* the feature is and *why* it exists (the mechanism), then do it.
+  Martin wants to understand how things work, not just get results.
+- **Verify before you claim.** Claude Code, GitHub and plan features change often, and parts of this
+  plan are written from memory. Before relying on any feature, command, flag or plan limit, check the
+  current docs (the `claude-code-guide` agent or docs.claude.com) and say what you found, especially
+  where it differs from this plan.
+- **Ask when it's unclear.** Use short questions and don't guess.
+- **Copilot / Codex notes:** at each new concept, add **one line** giving the GitHub Copilot and
+  OpenAI Codex equivalent, if there is one. Mark it *(unverified)* if you didn't check. Collect
+  them in `docs/guide/equivalents.md`. Don't go deeper than that.
+
+## 3. Constraints
+
+| Item | Value / implication |
+|---|---|
+| Machine | Martin's laptop, **WSL** (Ubuntu), Claude Code CLI |
+| Anthropic | **Pro** plan. Usage windows are limited, so keep the app small and be deliberate with parallel sessions and subagents. Run `/usage` (or the current equivalent) at the start and end of each pass so Martin sees what things cost. |
+| GitHub | **Free** account, **public** repo. On public repos, Actions minutes are free and branch protection / rulesets are available (verify). |
+| Claude in GitHub | Claude GitHub App + `anthropics/claude-code-action`. With a Pro subscription it should authenticate through an OAuth token from `claude setup-token`, stored as a repo secret, with no API key (verify). |
+| Anthropic managed "Code Review" | Probably Team/Enterprise only (verify). If it isn't available, build the review loop with the action instead, and write a short note in the guide on what the managed product would add or change. |
+| Solo-repo gotcha | GitHub doesn't let a PR author approve their own PR, so "required approvals" can't be satisfied alone. Design the gates around that (§6) and explain the trade-off. |
+| Scheduled tasks | Skip Claude's cloud scheduled tasks. Use a GitHub Actions `schedule:` (cron) workflow running Claude instead (Pass 5). |
+
+## 4. The product: a to-do app
+
+- **Stack:** C# / .NET (current LTS). **Blazor Web App** (server interactivity) as a single project,
+  **EF Core + SQLite**, **xUnit** for tests (add bUnit for components only if it helps). Keep the
+  code layered so logic can be tested without the UI (a `TodoService` behind an interface).
+- **Prerequisite:** .NET SDK installed in WSL. Check it in Pass 0, and install it if needed.
+- **v0 features** (built in Pass 0): add a task (title), list tasks, mark complete/incomplete, delete,
+  show a "N remaining" counter. Basic tests and a README.
+- **Planted bugs** (built into v0 on purpose; **do not tell Martin where they are**). Write each one
+  as a GitHub issue describing only the *symptom*, the way a user would report it:
+  - **B1:** the "remaining" counter is wrong after deleting a *completed* task.
+  - **B2:** a title made only of whitespace is accepted and shows as a blank row.
+  - **B3:** (introduced together with F1) a task due *today* shows as overdue. This is a date/time
+    boundary bug.
+- **Feature backlog** (also as GitHub issues, written as user stories):
+  - **F1:** due dates, with overdue tasks highlighted.
+  - **F2:** tags, plus filtering by tag.
+  - **F3:** search by title.
+  - **F4:** export tasks to CSV.
+  - **F5 (spare):** priority, with sort by priority.
+- Keep the bug locations in a sealed note, `docs/.answers/planted-bugs.md`. It is committed, but
+  Martin shouldn't open it until Pass 6. Say so in the file header.
+
+## 5. Artefacts for each piece of work (the SDLC loop)
+
+Each piece of work lives in `docs/work/<issue#>-<slug>/`:
+
+| Stage | File | Gate |
+|---|---|---|
+| Intent | `intent.md`: problem, who it's for, success criteria, out of scope | Martin approves |
+| Design | `spec.md`: behaviour, edge cases, acceptance criteria (written to be testable) | Martin approves |
+| Plan | `plan.md`: steps, files touched, test plan, risks. Made in **plan mode** | Martin approves |
+| Build | code + tests on a branch, then a PR linked to the issue | CI green |
+| Review | `review.md`: findings from the AI review, what was fixed, what was waived and why | Martin approves merge |
+| Close | issue closed, journal entry written, lessons fed back (§7) | — |
+
+Start with plain templates in `docs/templates/`. In Pass 4 they become skills. Doing it by hand first
+and automating it second is part of the lesson.
+
+## 6. Git, GitHub and CI setup (built in Pass 0, extended later)
+
+- `main` is protected: changes only through PRs, required status checks (build + test), conversation
+  resolution, no force push. Solo approval workaround: either make the Claude review job a required
+  check plus Martin's explicit merge as the human gate, or allow an admin bypass and say so. Explain
+  both options and let Martin choose.
+- **CI workflow:** `dotnet build` + `dotnet test` on every PR.
+- **Claude review workflow:** runs on PR open/update and posts review comments. Responds to
+  `@claude` mentions in issues and PRs.
+- **Later (Pass 5):** a nightly maintenance workflow (§8).
+
+## 7. The learning journal (`docs/journal/`)
+
+At the end of each pass, **interview Martin** with 3–5 short questions, asked one at a time: what
+clicked, what confused him, what he'd do differently, what he'd tell a colleague. Then write
+`docs/journal/pass-N.md`, combining:
+1. **Facts you generate:** what was done, commands and features used, links to the PRs, cost/usage seen.
+2. **Martin's answers**, quoted or lightly edited, clearly marked as his.
+3. **Lessons fed back:** any change this caused to CLAUDE.md, a skill, a hook or an agent. Make that
+   change in the same pass. This is "closing the loop".
+
+## 8. The passes
+
+Each pass is one full trip through the loop (§5). Each pass adds new techniques, so nothing is
+learned all at once.
+
+### Pass 0: Setup and baseline
+- Create the repo with `gh`, make it public, and set up the .NET solution.
+- Build the v0 app *with the planted bugs*, plus tests that pass (the bugs are in untested paths).
+- **CLAUDE.md done properly:** start with `/init`, then trim it. Show the memory locations and when
+  each is used: user (`~/.claude/CLAUDE.md`), project (`./CLAUDE.md`), local/personal, subdirectory
+  CLAUDE.md files (loaded on demand), `@imports`, and path-scoped rules (`.claude/rules/`, verify).
+  Practise **splitting**: keep the root file lean and move the details out.
+- **Settings and permissions:** `.claude/settings.json` (shared) vs `settings.local.json`; the
+  allow/deny lists; the permission modes (default, accept edits, plan, and the bypass mode with why
+  it's dangerous).
+- GitHub: create the issues (§4), branch protection (§6), the CI workflow, and install the Claude
+  GitHub App (`/install-github-app` or manual setup) using the Pro OAuth token.
+- Tag `v0` so the repo can be reset and the passes rerun.
+
+### Pass 1: F1 (due dates), by the book
+- The whole loop slowly: intent → spec → **plan mode** → build → PR → Claude review → `review.md` →
+  merge. Martin signs off at every gate.
+- Context hygiene: `/context`, `/compact` (with focus instructions) vs `/clear`, **rewind /
+  checkpoints** (Esc-Esc). Deliberately rewind one bad turn.
+- `@claude` in a PR comment, asking it to make a change.
+- B3 is introduced here, on purpose (§4).
+
+### Pass 2: B1 (counter bug), a bug-fix loop with guardrails
+- Reproduce first: write a failing test, then fix it, then the test passes. The intent and spec are
+  short for a bug, and the pass shows why.
+- **Hooks as guardrails** (in `.claude/settings.json`):
+  - `PreToolUse`: block edits to protected paths (`docs/.answers/`, `.github/workflows/` unless
+    asked) and block dangerous shell commands.
+  - `PostToolUse`: run `dotnet format` on edited `.cs` files.
+  - `Stop`: run `dotnet test`, and refuse to stop while tests are failing. This is the verification
+    loop.
+  - Optional: `SessionStart`, to load the current branch and open issue as context.
+  - Explain exit codes and blocking vs. feedback, and test each hook by triggering it on purpose.
+- **Verification:** the agent proves its own work (tests, running the app, checking acceptance
+  criteria from `spec.md`). Martin supervises: what he checks himself and what he trusts.
+
+### Pass 3: F2 + F3 + B2 in parallel
+- **Git worktrees**, one per item (`claude --worktree` or `git worktree`; verify the current
+  mechanism), running as **parallel sessions**. Watch usage on Pro.
+- **Subagents:** use the built-ins (Explore, Plan), then create custom ones in `.claude/agents/`:
+  - `codebase-explorer`: read-only tools, cheap model.
+  - `test-writer`: writes tests from `spec.md` acceptance criteria.
+  - `code-reviewer`: reviews a diff against CLAUDE.md and the spec, read-only.
+  - Cover the configuration (name, description that triggers it, tools, model), context isolation,
+    when *not* to use a subagent, and how to check that each one is invoked when expected.
+- Merge the three PRs. At least one merge conflict is expected, and Martin resolves it with Claude.
+
+### Pass 4: package the workflow (skills, then a plugin), proved on F4
+- **Skills** (`.claude/skills/<name>/SKILL.md`): turn the templates into `/intent`, `/spec`, `/plan-work`,
+  `/review-work`, plus a `verify` skill (build + test + check acceptance criteria) and a `journal`
+  skill (the §7 interview).
+- Cover the frontmatter (`name`, `description`, `allowed-tools`, `model`, turning off model
+  invocation), progressive disclosure (supporting files and scripts), and invoking a skill by name vs.
+  Claude picking it up automatically. Test that each description triggers when it should and doesn't
+  when it shouldn't.
+- One short comparison: skill vs subagent vs hook vs CLAUDE.md vs slash command, and when to use
+  which.
+- **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
+  it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
+  plugin** to prove it works.
+
+### Pass 5: closing the loop (maintenance and automation), with B3
+- **Issue → PR by an agent:** mention `@claude` on the B3 issue and let it open the PR. Martin
+  reviews it as a gatekeeper rather than an author. Compare how that feels with Passes 1–3.
+- **Nightly maintenance workflow** (Actions cron + Claude in headless mode, `claude -p`): report
+  outdated packages, TODOs and test gaps as an issue. This is a cheap stand-in for scheduled agents.
+- **Retro:** read the journal entries and the review comments so far. Update CLAUDE.md, the skills
+  and the hooks with what was learned.
+- **Evals (light touch):** a small eval of *your own agent config*. Take 3–4 diffs with known
+  problems (re-plant a bug on a throwaway branch) and check whether `code-reviewer` / the review
+  workflow catches them. Record the hit rate and rerun it after changing the reviewer prompt. Show
+  the idea of "continuous evals" without building infrastructure. The full evals course comes later
+  in the API track.
+
+### Pass 6: learning material
+- Open `docs/.answers/planted-bugs.md`. Did everything get found?
+- Turn the journal into `docs/guide/`: a walkthrough a friend can follow (one chapter per pass, with
+  links to the real PRs and commits), plus `equivalents.md` (Copilot / Codex).
+- Optional: a slide deck in Markdown (e.g. Marp) made from the guide.
+- The README becomes the entry point: what the repo is, how to reset to `v0` and run the passes again.
+
+## 9. Repo layout (target)
+
+```
+/src, /tests                 the app
+/.claude/                    settings.json, agents/, skills/, (hooks scripts)
+/.claude-plugin/ or /plugins/  plugin + local marketplace (Pass 4)
+/.github/workflows/          ci.yml, claude-review.yml, nightly.yml
+/docs/SDLC-PRACTICE-PLAN.md  this file
+/docs/templates/             intent/spec/plan/review templates
+/docs/work/<issue>-<slug>/   artefacts per work item
+/docs/journal/               pass-N.md
+/docs/guide/                 final learning material + equivalents.md
+/docs/.answers/              sealed planted-bug list
+CLAUDE.md, README.md
+```
+
+## 10. Out of scope / later
+- Claude cloud scheduled tasks (replaced by the Actions cron).
+- MCP servers in depth: MCP is a later course in the API track. Using `gh` is enough here; mention
+  where an MCP server would fit.
+- The Agent SDK: also part of the API track.
