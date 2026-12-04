@@ -1,0 +1,14 @@
+# Spec: <title> (#<issue>)
+
+Status: draft | approved by Martin on <date>
+Intent: [intent.md](intent.md)
+
+## Behaviour
+<What the user sees and can do. Describe it, don't design classes.>
+
+## Edge cases
+-
+
+## Acceptance criteria
+<Each one testable: Given / When / Then. Number them so tests and the review can refer to them.>
+1. **AC1:** Given …, when …, then …
