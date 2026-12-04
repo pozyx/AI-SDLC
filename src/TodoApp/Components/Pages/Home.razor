@@ -1,0 +1,89 @@
+@page "/"
+@using TodoApp.Models
+@using TodoApp.Services
+@inject ITodoService Todos
+
+<PageTitle>To-do</PageTitle>
+
+<main class="todo">
+    <h1>To-do</h1>
+
+    <form class="todo-add" @onsubmit="AddAsync">
+        <input @bind="newTitle" placeholder="What needs doing?" maxlength="@TodoService.MaxTitleLength" aria-label="New task title" />
+        <button type="submit">Add</button>
+    </form>
+
+    @if (error is not null)
+    {
+        <p class="todo-error" role="alert">@error</p>
+    }
+
+    @if (items is null)
+    {
+        <p>Loading…</p>
+    }
+    else if (items.Count == 0)
+    {
+        <p class="todo-empty">Nothing to do. Add a task above.</p>
+    }
+    else
+    {
+        <ul class="todo-list">
+            @foreach (var item in items)
+            {
+                <li class="@(item.IsCompleted ? "done" : null)">
+                    <label>
+                        <input type="checkbox" checked="@item.IsCompleted" @onchange="e => ToggleAsync(item, (bool)e.Value!)" />
+                        <span class="todo-title">@item.Title</span>
+                    </label>
+                    <button class="todo-delete" @onclick="() => DeleteAsync(item)" aria-label="Delete @item.Title">✕</button>
+                </li>
+            }
+        </ul>
+    }
+
+    <p class="todo-remaining">@remaining remaining</p>
+</main>
+
+@code {
+    private List<TodoItem>? items;
+    private int remaining;
+    private string newTitle = string.Empty;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = [.. await Todos.GetAllAsync()];
+        remaining = await Todos.CountRemainingAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        error = null;
+        try
+        {
+            var item = await Todos.AddAsync(newTitle);
+            items!.Add(item);
+            remaining++;
+            newTitle = string.Empty;
+        }
+        catch (ArgumentException ex)
+        {
+            error = ex.Message.Split(" (Parameter")[0];
+        }
+    }
+
+    private async Task ToggleAsync(TodoItem item, bool isCompleted)
+    {
+        await Todos.SetCompletedAsync(item.Id, isCompleted);
+        item.IsCompleted = isCompleted;
+        remaining += isCompleted ? -1 : 1;
+    }
+
+    private async Task DeleteAsync(TodoItem item)
+    {
+        await Todos.DeleteAsync(item.Id);
+        items!.Remove(item);
+        remaining--;
+    }
+}
