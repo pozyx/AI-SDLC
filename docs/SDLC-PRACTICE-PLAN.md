@@ -170,6 +170,10 @@ learned all at once.
   when it shouldn't.
 - One short comparison: skill vs subagent vs hook vs CLAUDE.md vs slash command, and when to use
   which.
+- **Experiment: auto memory as an inbox.** Turn auto memory on for this pass only, then add a
+  `/triage-memory` skill that lists the memories and suggests promote (CLAUDE.md or a rule) or
+  delete. Run it in the journal step and write up whether it was worth the effort. (Auto memory is
+  off from Pass 0 to Pass 3, so all instructions are tracked.)
 - **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
   it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
   plugin** to prove it works.

@@ -16,3 +16,69 @@ Breakdown over the last 24h (this machine only):
 
 Observation: most of the cost is context that's loaded on every turn (the system prompt, tool
 definitions and the many MCP connectors), not the work itself.
+
+## Martin's exploratory test of v0 (2026-12-04)
+
+Martin's words:
+> bug: removing completed task decreases the counter again - so it's double counted (removal +
+> completion) incorrectly..... this cause wrong remaining counter (and it can go to negative numbers)
+>
+> nothing else I see right now
+
+(Compare with the issue list when the issues are created later in Pass 0, and with the answer key in Pass 6.)
+
+## /memory in the desktop app (2026-12-04)
+
+In the Claude desktop app (Code tab), `/memory` only showed "Saved by Claude" (auto memory, which
+was empty). It did not list CLAUDE.md files as the CLI docs describe. Lesson: the desktop app and
+the CLI differ, so check in the terminal `claude` too. Also: CLAUDE.md was written mid-session,
+so the current session hasn't loaded it. Memory files load at launch.
+
+## /memory and /context in the terminal CLI (2026-12-04)
+
+- `/memory` (CLI): Auto-memory on; Project instructions `./CLAUDE.md` → `docs/claude/tutor-mode.md`
+  (@-imported); User instructions `~/.claude/CLAUDE.md`.
+- `/context`: Memory files = **2 files, 531 tokens** (CLAUDE.md + tutor-mode.md). For comparison:
+  system tools 24.1k, skills 10k (86 skills), system prompt 4.8k, MCP tools 710 (121 tools loaded on demand).
+- After reading `tests/TodoApp.Tests/TestDb.cs`: Memory files was still 2 files / 531 tokens.
+  This matches the docs: subdirectory CLAUDE.md files are injected alongside the file read (so they
+  count under Messages) and aren't listed under "Memory files".
+  Martin: "I don't see difference before/after TestDb.cs load".
+- Takeaway: the trimmed CLAUDE.md is cheap (531 tokens). The big fixed costs are tools and skills.
+
+## Things explained so far (raw material for the guide / blog)
+
+- **SDK pinning:** `global.json` pins the .NET SDK so local and CI builds match. `rollForward: latestFeature` still allows newer 10.0 patch releases.
+- **"Latest" isn't always right:** `dotnet add package` picked EF Core 11, which targets .NET 11 only. Pin to the 10.0.x line. This is a concrete case of "verify before you claim".
+- **Local dotnet tools** (`dotnet-tools.json`): `dotnet tool restore` gives every clone, and CI, the same `dotnet-ef` version.
+- **Migrations vs EnsureCreated:** migrations upgrade an existing database when the schema changes. EnsureCreated creates the schema once and never changes it.
+- **TimeProvider:** inject the clock so tests can control time (this will matter for dates later).
+- **Tests on a real SQLite database held in memory** (connection kept open) rather than mocks: they behave like the real database.
+- **Exploratory testing found a bug that 8 passing tests missed.**
+- **CLAUDE.md is loaded on every turn**, so keep it lean (docs: under 200 lines). It's guidance, not enforcement (use hooks or permissions for that). Files don't override each other: they're all added together, and Claude may pick either side of a contradiction.
+- **Memory kinds and when they load:** managed, user, project, local (`CLAUDE.local.md`), subdirectory (on demand), `@imports` (load with the file that imports them, so they don't save context), `.claude/rules/` (unscoped = at launch; `paths:` = on demand), auto memory (separate, not in the repo).
+- **`/init`** drafts a CLAUDE.md that's too long. The lesson is the trimming and splitting.
+- **Desktop app vs CLI:** `/memory` differs; memory files load at launch, so edits only take effect in a new session.
+- **Measuring context:** `/context` shows the memory files (531 tokens) are cheap; tools (24k) and skills (10k) are the big fixed costs. On-demand files show up under Messages, not Memory files, so to check one loaded, ask Claude what it was told.
+
+## Decision: auto memory (2026-12-04)
+
+Off for this repo, so every instruction is in tracked, reviewed files. Martin's reason: he doesn't want
+opaque, untracked structures. Exception: in Pass 4 we test "auto memory as an inbox" with a
+`/triage-memory` skill (added to the plan). Learned: Claude decides by itself what to save; nothing moves
+memories into CLAUDE.md for you; it can be reviewed through `/memory` → open folder (plain Markdown).
+
+## Settings and permissions (2026-12-04), from code.claude.com/docs (settings, permissions, permission-modes)
+
+- Scopes, highest first: managed > CLI flags > `.claude/settings.local.json` > `.claude/settings.json` > `~/.claude/settings.json`.
+  Arrays like `permissions.allow` **merge** across scopes; single values take the highest scope.
+- Rules are checked deny → ask → allow; the first match wins. A deny anywhere beats an allow anywhere. Allow can't carve an exception out of a deny.
+- Bash rules match the **command text**, not what actually runs. They aren't a security boundary (`sh -c 'curl …'` gets past `Bash(curl *)`). Compound commands (`a && b`) need every part to be allowed.
+- Path rules use gitignore syntax: `/x` is relative to the settings file, `//x` is absolute, `./x` is relative to the cwd. A Read deny also blocks Edit/Write.
+- Modes: default (manual), acceptEdits, plan, auto (a classifier reviews each action), dontAsk, bypassPermissions (no prompts and no protection against prompt injection; containers/VMs only). Shift+Tab cycles through them.
+  `auto`/`bypassPermissions` in project settings are ignored (on purpose: a cloned repo can't switch off your prompts).
+- `autoMemoryEnabled: false` can be set per project.
+- `settings.local.json` is only git-ignored automatically (via the global excludes) if Claude Code created it, so we added it to `.gitignore` as well.
+- Live test: Claude tried to read `docs/.answers/planted-bugs.md` → "denied by your permission settings". The deny rule took effect immediately, mid-session (hot reload).
+- Deny rules block in **every** mode, including bypassPermissions (docs). Bypass skips the prompts and the protected-path checks, not the denies. But a deny only catches what it matches: `Read(...)` doesn't catch `cat` through Bash, and that gap matters most in bypass, where nothing prompts. Not tested in bypass (it should only be run in a container).
+- Martin tested it: asked Claude to read the answer key → denied; Claude didn't try another route.
