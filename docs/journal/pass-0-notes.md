@@ -112,3 +112,29 @@ Why not B: a ruleset bypass skips every rule in that ruleset (including failing 
 - PR #9 merged by Martin. `claude-review` added to the ruleset as a required check (next to `build-and-test`). The next PR is the first one Claude actually reviews.
 - Q&A: can strangers use up my Pro usage? No: fork PRs get no secrets; the action refuses `@claude` from users without write access (docs, not tested); first-time contributors' workflows need approval. Pass 5 idea: test this with a second account.
 - First real review (PR #10): the run took 36s, Claude 9s / 5 turns, model claude-sonnet-5-5, cost $0.06 (counted against the subscription, not billed), "No buffered inline comments" → no findings, so **no comment at all**. Silence is ambiguous: it doesn't say "reviewed, found nothing". Idea for Pass 1: make the review always post a short summary (or a sticky comment) so "no objections" is visible.
+
+## Usage at the end of Pass 0 (2026-12-04)
+
+Shared limits (also count Martin's other use): 5-hour 4% (the window reset in between), weekly 4% → 8%.
+This session: cost **$10.35** equivalent (subscription, not billed), API 18m 1s, active 13m, Opus 97% / Haiku 3%, cache hit 98%.
+Tokens: input 390, output 81.3K, **cache read 18.7M**, cache write 398.5K. The claude-code-guide subagent: 5% of the session.
+"Lines +122 −0" only counts edits made with the Edit/Write tools. Most files were written through Bash heredocs, so the figure undercounts a lot.
+Observations: almost all the cost is re-reading the cached context on every turn (18.7M), not output. Long sessions with many short turns cost more than the work itself. The Claude reviews in GitHub (~$0.06 each) aren't counted here.
+
+## Journal interview (Martin's answers)
+
+**Q1. What clicked?**
+> I understood how my Claude subscription could be used on GitHub server, I did not know that. Also I was not familiar with GitHub workflows. It was good to see how all fits together.
+
+**Q2. What's unclear?**
+> I am interested to learn whether the github issues will completely replace intent.md, spec.md, etc... which were mentioned in SDLC course
+
+(Short answer given: no. The issue is the intake (the request, as a user would put it); intent/spec/plan are versioned files in the repo, reviewed in the PR and read by Claude locally. Pass 1 tests this in practice; review the question again in the Pass 1 journal.)
+
+> (on the answer) I see, that was useful to know. Interesting, I am keen to learn about it in next stages.
+
+**Q3. What would you do differently?**
+> I think it was fine, it was mostly SDLC scaffolding anyway. So let's see how next stages are.
+
+**Q4. What would you tell a colleague?**
+> I learned how to set up GitHub repo and integrate it with GitHub actions/workflow including Claude integration (PR reviews).
