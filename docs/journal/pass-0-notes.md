@@ -82,3 +82,15 @@ memories into CLAUDE.md for you; it can be reviewed through `/memory` → open f
 - Live test: Claude tried to read `docs/.answers/planted-bugs.md` → "denied by your permission settings". The deny rule took effect immediately, mid-session (hot reload).
 - Deny rules block in **every** mode, including bypassPermissions (docs). Bypass skips the prompts and the protected-path checks, not the denies. But a deny only catches what it matches: `Read(...)` doesn't catch `cat` through Bash, and that gap matters most in bypass, where nothing prompts. Not tested in bypass (it should only be run in a container).
 - Martin tested it: asked Claude to read the answer key → denied; Claude didn't try another route.
+- `gh` token needed the `workflow` scope to push `.github/workflows/*` (a GitHub safeguard): `gh auth refresh -h github.com -s workflow`.
+- Ask rule check: Martin first didn't remember a prompt on `git push`, then remembered that it **did** ask. The project `ask` rule works in the desktop app's auto mode.
+- Docs confirm it: in auto mode, ask rules that match a command's text (like `Bash(git push *)`) always fall back to a prompt; the classifier doesn't decide them. Project `deny`/`ask` apply immediately; project `allow` only applies once you accept the workspace trust dialog (allow grants capability, deny/ask only restrict). Settings files are hot-reloaded. In the desktop app, the mode picked for a folder outranks `defaultMode` in project settings.
+
+## Branch protection: Option A chosen (2026-12-04)
+
+Ruleset "main protection" (id 28764830, copy in `.github/rulesets/main.json`): PR required with **0 approvals**,
+`build-and-test` required (pinned to the GitHub Actions app, integration_id 15368, so another app can't fake the check),
+conversations must be resolved, no force push, no deletion, **no bypass for anyone**.
+Martin's merge click after reading `review.md` is the human gate. The Claude review job becomes a required check once it exists.
+Known limitation: a required check proves the review *ran*, not that it *passed*.
+Why not B: a ruleset bypass skips every rule in that ruleset (including failing CI), so it builds a habit of bypassing.
