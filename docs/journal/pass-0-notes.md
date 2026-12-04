@@ -94,3 +94,18 @@ conversations must be resolved, no force push, no deletion, **no bypass for anyo
 Martin's merge click after reading `review.md` is the human gate. The Claude review job becomes a required check once it exists.
 Known limitation: a required check proves the review *ran*, not that it *passed*.
 Why not B: a ruleset bypass skips every rule in that ruleset (including failing CI), so it builds a habit of bypassing.
+
+## Claude in GitHub, from code.claude.com/docs (github-actions, authentication, code-review)
+
+- `/install-github-app` (CLI): installs the Claude GitHub App, lets you pick workflows (@claude mentions and/or PR review), creates the secret (`CLAUDE_CODE_OAUTH_TOKEN` for a subscription, or `ANTHROPIC_API_KEY`), and opens a **PR** with the workflow files.
+- `claude setup-token`: a **one-year** OAuth token, printed once and not saved. Tied to the subscription of the person who created it; runs use the subscription, not API billing (whether they count against Pro limits isn't stated explicitly).
+- The Claude GitHub App requests broad permissions (contents, issues, PRs, workflows, actions, …). GitHub doesn't let you accept only part of them.
+- Security: only users with write access can trigger it; bots are rejected unless allowed; fork PRs on public repos get no secrets.
+- Managed **Code Review** is Team/Enterprise only. Multi-agent, runs on Anthropic's servers, no workflow file, posts a "Claude Code Review" check, never blocks or approves. On Pro we build the same loop with `claude-code-action@v1` and the official `code-review` plugin.
+
+## PR #9: workflows from /install-github-app (2026-12-04)
+
+- Martin ran `/install-github-app` in the terminal: picked both workflows, a subscription token, confirmed (the default selection was "No, cancel"). Result: PR #9 plus the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+- `claude-review` showed **green in 11s without reviewing anything**. Log: "Workflow validation failed. The workflow file must exist and have identical content to the version on the repository's default branch." This is a security feature: a PR can't change the review workflow and run it with your token (for example to print the token). Consequence: **a green check ≠ a review happened**, especially on PRs that touch workflows.
+- The generated files use `actions/checkout@v4` (Node 20 deprecation warning) and the plugin marketplace `anthropics/claude-code.git` (the docs example uses `claude-plugins-official`).
+- Job permissions are read-only. Writes (comments, pushes) go through the Claude GitHub App's token, obtained via `id-token: write`.
