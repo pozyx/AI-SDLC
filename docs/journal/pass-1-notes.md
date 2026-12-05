@@ -68,3 +68,35 @@ throwaway DB and drove it through the Chrome DevTools MCP: 11 steps, all pass (`
 First attempt failed with 500s: `--no-launch-profile` means Production, where dev static assets aren't served.
 Martin's call: make **Verify** a formal stage between Build and PR. Fed back into: plan §5, the
 `verify.md` template, and `.claude/rules/work-items.md` (incl. "never use todos.db").
+
+## Claude review of PR #12 (2026-12-05)
+
+- `claude-review` posted "No issues found. Checked for bugs and CLAUDE.md compliance." The run log shows
+  Sonnet 5.5, **4 turns, 13 s, $0.08** for a ~400-line diff. The `code-review` plugin reports only
+  high-confidence findings: "no issues" means "nothing obvious", not "verified". The Pass 0 worry
+  about silence is settled: with `--comment` it always posts.
+- Claude in this session (Opus) found a race the review missed: the midnight timer callback could re-arm
+  after `Dispose()`. Martin chose to have `@claude` fix it from a PR comment (the Pass 1 practice item).
+
+## `@claude` on a PR: three walls, one after another (2026-12-05)
+
+1. **Push denied (403).** `claude.yml` (generated in Pass 0) had `contents/pull-requests/issues: read`;
+   the action's setup docs use `write`. Fixed in PR #13. Workflows for comment events run **from `main`**,
+   so the fix had to be merged before `@claude` could try again. `claude-review` skipped itself on #13
+   (workflow change), so Martin's own read of the 3-line diff was the only review.
+2. **Runs held: `action_required`.** On a public repo, GitHub holds workflow runs triggered by a
+   first-time contributor until a maintainer clicks "Approve and run"; `claude[bot]` counts as one.
+   "First-time" is defined by *merged* work, so after #12 merges this should stop (to be observed in a
+   later pass; the stricter setting "all outside collaborators" would keep asking).
+3. **Review refused the bot.** `claude-code-action` fails when the event's actor is a bot:
+   "Workflow initiated by non-human actor: github-actions (type: Bot). Add bot to allowed_bots list".
+   So every `@claude` push makes the required `claude-review` check red until a human pushes again.
+
+Other facts: the GitHub-side `@claude` runs on Sonnet 5.5 (commit trailer), costs cents, and took 35–43 s.
+Its commit is authored by `claude[bot]`, co-authored by Martin. It stated its own limits (not atomic, no test).
+
+## Claude's own slip (2026-12-05)
+
+Claude said it was watching the checks in the background, but its wait loop only ended when everything
+passed, so it missed a failure; Martin noticed first. Lesson: a watcher must end on every terminal state
+(pass, fail, cancelled), not only on success. Candidate for a hook or skill in Pass 4.
