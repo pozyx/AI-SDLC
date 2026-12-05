@@ -1,7 +1,8 @@
 # Pass 2: B1 (counter bug), a bug-fix loop with guardrails
 
 **Date:** 2026-12-05 · **Raw notes:** [pass-2-notes.md](pass-2-notes.md) ·
-**Work item:** [docs/work/1-remaining-counter/](../work/1-remaining-counter/)
+**Work item:** [docs/work/1-remaining-counter/](../work/1-remaining-counter/) ·
+**PR:** [#19](https://github.com/pozyx/AI-SDLC/pull/19), approved for merge by Martin on 2026-12-05 (in chat)
 
 ## What was done
 
