@@ -75,17 +75,24 @@
     private ITimer? midnightTimer;
 
     // Overdue status only changes when a new day starts, so re-render then (AC12), and re-arm for the next day.
+    private volatile bool disposed;
+
     private void ScheduleMidnightRefresh()
     {
         midnightTimer?.Dispose();
         midnightTimer = Clock.CreateTimer(_ =>
         {
+            if (disposed) return;
             _ = InvokeAsync(StateHasChanged);
             ScheduleMidnightRefresh();
         }, null, Todos.TimeUntilNextDay(), Timeout.InfiniteTimeSpan);
     }
 
-    public void Dispose() => midnightTimer?.Dispose();
+    public void Dispose()
+    {
+        disposed = true;
+        midnightTimer?.Dispose();
+    }
 
     private async Task AddAsync()
     {
