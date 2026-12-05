@@ -61,8 +61,15 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         await db.SaveChangesAsync();
     }
 
+    // Compare calendar dates, not moments: a task due today isn't overdue until tomorrow starts.
     public bool IsOverdue(TodoItem item) =>
-        !item.IsCompleted && item.DueDate < clock.GetLocalNow().DateTime;
+        !item.IsCompleted && item.DueDate?.Date < clock.GetLocalNow().Date;
+
+    public TimeSpan TimeUntilNextDay()
+    {
+        var now = clock.GetLocalNow();
+        return now.Date.AddDays(1) - now.DateTime;
+    }
 
     public async Task DeleteAsync(int id)
     {

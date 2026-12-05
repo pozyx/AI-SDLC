@@ -154,6 +154,39 @@ public sealed class TodoServiceTests : IDisposable
         Assert.True(ServiceAt(Today.AddHours(12)).IsOverdue(item));
     }
 
+    // AC10: due today is never overdue, from the first to the last minute of the day.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(12, 0)]
+    [InlineData(23, 59)]
+    public void IsOverdue_OpenTaskDueToday_ReturnsFalse(int hour, int minute)
+    {
+        var item = new Models.TodoItem { Title = "Today", DueDate = Today };
+
+        Assert.False(ServiceAt(Today.AddHours(hour).AddMinutes(minute)).IsOverdue(item));
+    }
+
+    // AC11: the moment the next day starts, yesterday's task is overdue.
+    [Fact]
+    public void IsOverdue_OpenTaskDueYesterday_AtMidnight_ReturnsTrue()
+    {
+        var item = new Models.TodoItem { Title = "Late", DueDate = Today.AddDays(-1) };
+
+        Assert.True(ServiceAt(Today).IsOverdue(item));
+    }
+
+    // AC12: the page re-checks at the next local midnight.
+    [Theory]
+    [InlineData(0, 0, 24 * 60)]
+    [InlineData(12, 0, 12 * 60)]
+    [InlineData(23, 59, 1)]
+    public void TimeUntilNextDay_ReturnsTimeToNextMidnight(int hour, int minute, int expectedMinutes)
+    {
+        var delay = ServiceAt(Today.AddHours(hour).AddMinutes(minute)).TimeUntilNextDay();
+
+        Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), delay);
+    }
+
     [Fact]
     public void IsOverdue_OpenTaskDueTomorrow_ReturnsFalse()
     {

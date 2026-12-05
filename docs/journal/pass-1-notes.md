@@ -47,3 +47,16 @@ port 5262 with the old code in memory; `dotnet build` replaces files on disk but
 reloads them. Martin (used to Angular's `ng serve`) expected live updates.
 Lesson fed back: CLAUDE.md now lists `dotnet watch` (hot reload, auto-restart on rude edits) as the
 everyday command, `dotnet run` as a one-off start.
+
+## B3 caught at the review gate (2026-12-05)
+
+After the manual check, Martin asked whether the midnight boundary was tested, and whether a page left
+open overnight would update. Neither was specified or tested. We went back up the loop: spec amendment
+(AC10–AC12) → plan amendment → tests first. The AC10 tests failed before any code change (a task due
+today showed as overdue at 12:00 and 23:59): this was **B3**, which Claude had written into F1 on
+purpose as the practice plan asks. Martin chose to fix it now rather than ship a known bug to `main`.
+
+Consequences to handle later:
+- **Pass 5** loses its B3 issue → `@claude` → PR exercise; it needs another bug (decide in the Pass 1 journal).
+- The sealed answer key (`docs/.answers/`) still describes B3 as present; update it without Martin reading it.
+- Lesson: date rules need a "today" and a "just after midnight" case in the spec, not only yesterday/tomorrow.

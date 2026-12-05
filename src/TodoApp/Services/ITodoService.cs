@@ -16,6 +16,9 @@ public interface ITodoService
     /// <summary>True when the task isn't done and its due date has passed.</summary>
     bool IsOverdue(TodoItem item);
 
+    /// <summary>Time left until the next local midnight, when overdue status can change.</summary>
+    TimeSpan TimeUntilNextDay();
+
     Task DeleteAsync(int id);
 
     Task<int> CountRemainingAsync();

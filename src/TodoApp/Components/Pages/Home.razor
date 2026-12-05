@@ -3,6 +3,8 @@
 @using TodoApp.Models
 @using TodoApp.Services
 @inject ITodoService Todos
+@inject TimeProvider Clock
+@implements IDisposable
 
 <PageTitle>To-do</PageTitle>
 
@@ -67,7 +69,23 @@
     {
         items = [.. await Todos.GetAllAsync()];
         remaining = await Todos.CountRemainingAsync();
+        ScheduleMidnightRefresh();
     }
+
+    private ITimer? midnightTimer;
+
+    // Overdue status only changes when a new day starts, so re-render then (AC12), and re-arm for the next day.
+    private void ScheduleMidnightRefresh()
+    {
+        midnightTimer?.Dispose();
+        midnightTimer = Clock.CreateTimer(_ =>
+        {
+            _ = InvokeAsync(StateHasChanged);
+            ScheduleMidnightRefresh();
+        }, null, Todos.TimeUntilNextDay(), Timeout.InfiniteTimeSpan);
+    }
+
+    public void Dispose() => midnightTimer?.Dispose();
 
     private async Task AddAsync()
     {
