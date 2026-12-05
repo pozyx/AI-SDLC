@@ -15,6 +15,7 @@ Merge approved by Martin on 2026-12-05
 | 7 | Verify | Chrome hint: 4 form fields without `id`/`name`; one 404 on first load (probably favicon, also in v0) | Waived | Harmless; candidate for a later clean-up |
 | — | `claude-review` (1st run) | "No issues found" (Sonnet 5.5, 4 turns, 13 s) | — | Shallow pass; findings 1–3 came from people and this session |
 | — | `claude-review` (on `99d8fc6`) | Failed: bot actor not allowed | Fixed in workflow | PR #14 (`allowed_bots`); re-runs on the next human push |
+| — | `claude-review` (on `af2bbe5`) | Green, but 3 turns, 7 s, no comment posted | — | Most likely skipped because it had already commented on #12; `99d8fc6` got no AI review, only Claude's and Martin's read |
 
 ## Notes
 - Two workflow fixes were needed before `@claude` could work end to end: write permissions (PR #13) and

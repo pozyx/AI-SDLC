@@ -100,3 +100,7 @@ Its commit is authored by `claude[bot]`, co-authored by Martin. It stated its ow
 Claude said it was watching the checks in the background, but its wait loop only ended when everything
 passed, so it missed a failure; Martin noticed first. Lesson: a watcher must end on every terminal state
 (pass, fail, cancelled), not only on success. Candidate for a hook or skill in Pass 4.
+- The re-run of `claude-review` after the `review.md` push was green in 7 s / 3 turns and posted nothing.
+  Most likely the `code-review` plugin skips PRs it has already commented on, so `@claude`'s commit was
+  never AI-reviewed. A green required check ≠ a review, again (cf. workflow-change skips). Pass 2/3:
+  decide whether the review should run on every push.
