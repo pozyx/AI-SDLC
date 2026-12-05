@@ -71,3 +71,15 @@ through the service plus a manual check.
 - `dotnet run --project src/TodoApp` against the existing DB: old tasks load with an empty date box;
   add one with a past date (shows overdue), one with a future date (doesn't), one without; change and
   clear a date and reload the page; complete an overdue task (highlight goes) and un-complete it (comes back).
+
+## Amendment for AC10–AC12 (2026-12-05)
+Status: approved by Martin on 2026-12-05
+- **Tests first:** `IsOverdue_OpenTaskDueToday_ReturnsFalse` (theory at 00:00, 12:00, 23:59) for AC10;
+  `IsOverdue_OpenTaskDueYesterday_AtMidnight_ReturnsTrue` for AC11; `TimeUntilNextDay_*` for AC12.
+  Run them before changing code and record which fail.
+- **Fix** `IsOverdue` if AC10/AC11 fail.
+- **AC12:** new `TimeSpan TimeUntilNextDay()` on the service (from the injected clock, so it's tested).
+  `Home.razor` creates a timer through the injected `TimeProvider` for that delay; when it fires, it
+  re-renders (`InvokeAsync(StateHasChanged)`) and re-arms for the next day. The page becomes
+  `IDisposable` so the timer stops with the circuit. Checked by hand by setting the machine clock is
+  impractical, so AC12's UI part is covered by the service test plus code review.
