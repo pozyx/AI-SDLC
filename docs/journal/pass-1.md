@@ -97,7 +97,7 @@ From this pass: no, they did different jobs. The issue held the user story and w
 `intent.md` added *why* and the decisions; `spec.md` held testable acceptance criteria and was amended
 mid-pass. The weak point is proof and timing: the files reached GitHub only in the final PR, after the
 code, and "approved" is a line Martin edits. In a team, a spec PR (or approval on the issue) would fix
-that. *(Claude's reading; Martin to confirm or correct in review.)*
+that. *(Claude's reading; Martin confirmed it in review of the journal PR.)*
 
 ## Still open
 
