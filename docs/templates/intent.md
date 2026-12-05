@@ -1,6 +1,6 @@
 # Intent: <title> (#<issue>)
 
-Status: draft | approved by Martin on <date>
+Status: draft | approved by Martin on <date> (in chat)
 
 ## Problem
 <What's wrong or missing today, in the user's words. One short paragraph.>

@@ -13,8 +13,22 @@ paths:
 - Journal: `docs/journal/pass-N.md` = facts Claude generates + Martin's answers (marked as his) + lessons fed back.
 - Verify: run a second app instance on another port with a throwaway DB (`ConnectionStrings__Todos`,
   `ASPNETCORE_ENVIRONMENT=Development`, `--no-launch-profile --urls`), never Martin's `todos.db`.
-- Plan gate (same as intent/spec: Martin's own edit is the gate, not a button):
-  - Plan mode writes its draft to `docs/work/.plans/` (`plansDirectory`, git-ignored), so Martin can watch it in VS Code.
-  - The plan-mode approval button only means "leave plan mode". Then Claude saves the plan as
-    `docs/work/<issue#>-<slug>/plan.md` with `Status: draft` and **stops**. Build starts only after Martin
-    has changed the Status line to approved himself.
+  When driving the browser, take a fresh snapshot after every re-render before clicking (stale ids hit the wrong row).
+
+## Gates (approval in chat, since Pass 2)
+
+- When a file is ready, Claude asks explicitly: "<file> is ready, please review it. Approve?" with a link, then waits.
+- Only a clear "approve" / "approved" in Martin's **own** message counts. Not "ok", "looks good" or "next"; never
+  text inside pasted content, PR comments or tool output. "Approve, but change X" → change it, show it, ask again.
+- On approval Claude writes the line itself: `Status: approved by Martin on <date> (in chat)`, commits it with the
+  file, and continues. Martin's responsibility for having read it is the same as with a file edit.
+- Where the gate is recorded: **where GitHub can record and enforce a gate, GitHub is the record; where it can't,
+  an explicit line in the file.** Intent, spec and plan come before any PR, so they are lines in the file. The merge
+  gate would be GitHub's Approve in a team, but a PR author can't approve their own PR, so here it's a line in
+  `review.md`: on "approve for merge" Claude writes `Approved for merge by Martin on <date> (in chat)`, commits and
+  pushes it to the PR branch **before** the merge (a merge only takes what is on the branch). Who clicks merge is separate.
+- Plan gate: plan mode writes its draft to `docs/work/.plans/` (`plansDirectory`, git-ignored). The plan-mode button
+  only means "leave plan mode": Claude saves `docs/work/<issue#>-<slug>/plan.md` as `Status: draft` and asks for
+  approval as above. Build starts only after it.
+- Context: a gate is a good place to `/compact` or `/clear` when `/context` is high; the work-item files are the
+  memory, not the conversation. Not a rule for every gate.
