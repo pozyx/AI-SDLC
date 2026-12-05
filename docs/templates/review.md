@@ -1,7 +1,7 @@
 # Review: <title> (#<issue>)
 
 PR: <link>
-Merge approved by Martin on <date>
+Approved for merge by Martin on <date> (in chat)
 
 ## Findings
 | # | Source | Finding | Decision | Why / commit |

@@ -89,6 +89,13 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 | Review | `review.md`: findings from the AI review, what was fixed, what was waived and why | Martin approves merge |
 | Close | issue closed, journal entry written, lessons fed back (§7) | — |
 
+**How a gate is given and recorded** (since Pass 2): Martin approves in chat with an explicit "approve"
+(for the merge gate, "approve for merge"); Claude then writes the dated line, marked "(in chat)". Rule for
+*where* a gate lives: where GitHub can record and enforce it, GitHub is the record (in a team: the reviewer's
+PR Approve); where it can't, it's an explicit line in the file. Intent, spec and plan come before any PR, and
+a PR author can't approve their own PR, so here all gates are lines in the files, and the merge line must
+reach the PR branch before the merge. Details: `.claude/rules/work-items.md`.
+
 Start with plain templates in `docs/templates/`. In Pass 4 they become skills. Doing it by hand first
 and automating it second is part of the lesson.
 
