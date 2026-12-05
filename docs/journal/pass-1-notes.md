@@ -60,3 +60,11 @@ Consequences to handle later:
 - **Pass 5** loses its B3 issue → `@claude` → PR exercise; it needs another bug (decide in the Pass 1 journal).
 - The sealed answer key (`docs/.answers/`) still describes B3 as present; update it without Martin reading it.
 - Lesson: date rules need a "today" and a "just after midnight" case in the spec, not only yesterday/tomorrow.
+
+## New stage: Verify (2026-12-05)
+
+Martin asked Claude to test the app itself in Chrome. Claude ran a second instance on port 5299 with a
+throwaway DB and drove it through the Chrome DevTools MCP: 11 steps, all pass (`docs/work/3-due-dates/verify.md`).
+First attempt failed with 500s: `--no-launch-profile` means Production, where dev static assets aren't served.
+Martin's call: make **Verify** a formal stage between Build and PR. Fed back into: plan §5, the
+`verify.md` template, and `.claude/rules/work-items.md` (incl. "never use todos.db").
