@@ -13,3 +13,8 @@ paths:
 - Journal: `docs/journal/pass-N.md` = facts Claude generates + Martin's answers (marked as his) + lessons fed back.
 - Verify: run a second app instance on another port with a throwaway DB (`ConnectionStrings__Todos`,
   `ASPNETCORE_ENVIRONMENT=Development`, `--no-launch-profile --urls`), never Martin's `todos.db`.
+- Plan gate (same as intent/spec: Martin's own edit is the gate, not a button):
+  - Plan mode writes its draft to `docs/work/.plans/` (`plansDirectory`, git-ignored), so Martin can watch it in VS Code.
+  - The plan-mode approval button only means "leave plan mode". Then Claude saves the plan as
+    `docs/work/<issue#>-<slug>/plan.md` with `Status: draft` and **stops**. Build starts only after Martin
+    has changed the Status line to approved himself.
