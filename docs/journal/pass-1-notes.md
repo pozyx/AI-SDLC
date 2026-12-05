@@ -17,3 +17,25 @@ Breakdown over the last 24h (this machine only, overlapping measures):
 Observation: "subagent-heavy" and "above 150K context" are new compared with Pass 0. That's the
 Pass 0 session (long, with docs lookups through `claude-code-guide`). Context hygiene in this pass
 should show up here.
+
+## Is plan mode still recommended? (2026-12-05)
+
+Martin's question before the plan gate: he'd read that plan mode is obsolete, and at work he skips it
+because exploring often means running commands (e.g. reading server logs).
+
+What we found:
+- **Official docs:** still current, not deprecated. "Plan mode tells Claude to research and propose
+  changes without making them. Claude reads files, runs shell commands to explore, and writes a plan,
+  but does not edit your source." (code.claude.com/docs/en/permission-modes). Ultraplan was removed;
+  plan mode is named as its replacement.
+- **Shell in plan mode:** built-in read-only commands run; anything else prompts for approval, or goes
+  through the auto-mode classifier if that's available. So log checks are possible, just not silent.
+- **Anthropic people (not official guidance, mostly reported second-hand):** Thariq (Claude Code team)
+  posted on 2026-09-23 that the team is thinking of killing plan mode and using Shift+Tab for effort
+  levels, with "I don't think the models need plan mode anymore". Boris Cherny started most sessions in
+  plan mode early in 2026, and later reportedly preferred auto mode, while saying the written plan
+  itself can still be valuable.
+- **Permission or behaviour?** Both: it blocks edits *and* tells Claude to research and write a plan,
+  then asks for approval (with an option to continue in auto mode or with manual approval).
+- Decision: use it in Pass 1 anyway (the plan is a gate artefact here), and compare with "just ask for
+  a plan" in a later pass.
