@@ -68,7 +68,7 @@
     protected override async Task OnInitializedAsync()
     {
         items = [.. await Todos.GetAllAsync()];
-        remaining = await Todos.CountRemainingAsync();
+        await RefreshRemainingAsync();
         ScheduleMidnightRefresh();
     }
 
@@ -101,7 +101,7 @@
         {
             var item = await Todos.AddAsync(newTitle, newDueDate);
             items!.Add(item);
-            remaining++;
+            await RefreshRemainingAsync();
             newTitle = string.Empty;
             newDueDate = null;
         }
@@ -115,7 +115,7 @@
     {
         await Todos.SetCompletedAsync(item.Id, isCompleted);
         item.IsCompleted = isCompleted;
-        remaining += isCompleted ? -1 : 1;
+        await RefreshRemainingAsync();
     }
 
     private async Task SetDueDateAsync(TodoItem item, string? value)
@@ -139,6 +139,9 @@
     {
         await Todos.DeleteAsync(item.Id);
         items!.Remove(item);
-        remaining--;
+        await RefreshRemainingAsync();
     }
+
+    // Ask the service instead of keeping a tally here (#1): the page then shows what a reload shows.
+    private async Task RefreshRemainingAsync() => remaining = await Todos.CountRemainingAsync();
 }
