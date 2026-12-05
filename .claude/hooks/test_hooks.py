@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Regression cases for the hook scripts: python3 .claude/hooks/test_hooks.py"""
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.dirname(os.path.dirname(HERE))
+
+BASH = [
+    ("rm -rf bin", "deny"), ("rm -fr bin", "deny"), ("rm -r -f bin", "deny"), ("rm --recursive --force x", "deny"),
+    ("cd src && rm -Rf obj", "deny"), ("rm -r obj", None), ("rm file.txt", None),
+    ("git push origin main --force", "deny"), ("git push -f", "deny"), ("git push origin +main", "deny"),
+    ("git push --force-with-lease", None), ("git push -u origin pass2/hooks", None),
+    ("git status && git reset --hard HEAD~1", "deny"), ("git reset --soft HEAD~1", None),
+    ("git clean -fd", "ask"), ("git checkout -- .", "ask"), ("git restore .", "ask"), ("git checkout main", None),
+    ("cat docs/.answers/planted-bugs.md", "deny"), ("echo x > docs/.answers/a.md", "deny"),
+    ("ls -R docs | grep -v '^docs/.answers'", "deny"),
+    ("echo '# x' >> .github/workflows/ci.yml", "ask"), ("sed -i 's/a/b/' .github/workflows/ci.yml", "ask"),
+    ("cat .github/workflows/ci.yml", None), ("ls .github/workflows", None),
+    ("dotnet build && dotnet test", None), ("echo \"rm -rf is dangerous\"", None),
+    # Text is not a command: quoted heredoc bodies and single quotes are never executed.
+    ("cat >> notes.md <<'EOF'\n- caught `rm -fr` and `git reset --hard`\nEOF", None),
+    ("cat >> notes.md <<\"EOF\"\n- caught `rm -fr`\nEOF\ndotnet test", None),
+    ("echo 'use `rm -rf` with care'", None),
+    ("git commit -m 'Guard: deny git push --force'", None),
+    # ...but substitutions that do run are still checked.
+    ("echo \"$(rm -rf bin)\"", "deny"), ("echo `git reset --hard`", "deny"),
+    ("cat <<EOF\n$(rm -rf bin)\nEOF", "deny"),
+    ("cat > x <<'EOF'\nharmless\nEOF\nrm -rf bin", "deny"),
+    ("git status\ngit reset --hard", "deny"),
+]
+EDIT = [
+    ("docs/.answers/planted-bugs.md", "deny"), (f"{PROJECT}/.github/workflows/ci.yml", "ask"),
+    ("src/../docs/.answers/new.md", "deny"), ("src/TodoApp/Program.cs", None), ("/tmp/x.txt", None),
+]
+
+
+def decision(script, tool, tool_input):
+    out = subprocess.run(
+        [sys.executable, os.path.join(HERE, script)],
+        input=json.dumps({"tool_name": tool, "tool_input": tool_input}),
+        capture_output=True, text=True, env={**os.environ, "CLAUDE_PROJECT_DIR": PROJECT},
+    ).stdout
+    return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None
+
+
+failures = 0
+for cmd, want in BASH:
+    got = decision("guard_bash.py", "Bash", {"command": cmd})
+    failures += got != want
+    print("ok  " if got == want else "FAIL", f"{str(got):5} Bash  {cmd}")
+for path, want in EDIT:
+    got = decision("protect_paths.py", "Edit", {"file_path": path})
+    failures += got != want
+    print("ok  " if got == want else "FAIL", f"{str(got):5} Edit  {path}")
+print(f"{failures} failure(s)")
+sys.exit(1 if failures else 0)

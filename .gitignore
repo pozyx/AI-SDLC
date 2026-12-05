@@ -492,3 +492,6 @@ CLAUDE.local.md
 
 # Plan-mode drafts (plansDirectory); the approved copy is docs/work/<n>/plan.md
 docs/work/.plans/
+
+# Hook state (e.g. hash of the last green test run)
+.claude/hooks/.state/
