@@ -23,7 +23,29 @@ html, body {
     font-size: 1rem;
 }
 
-.todo-add button, .todo-delete {
+.todo-add button, .todo-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.todo-due {
+    font: inherit;
+    font-size: 0.875rem;
+    color: #57606a;
+}
+
+.todo-list li.overdue .todo-due,
+.todo-overdue {
+    color: #cf222e;
+}
+
+.todo-overdue {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.todo-delete {
     cursor: pointer;
 }
 

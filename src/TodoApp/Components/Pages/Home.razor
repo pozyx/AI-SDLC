@@ -1,7 +1,10 @@
 @page "/"
+@using System.Globalization
 @using TodoApp.Models
 @using TodoApp.Services
 @inject ITodoService Todos
+@inject TimeProvider Clock
+@implements IDisposable
 
 <PageTitle>To-do</PageTitle>
 
@@ -10,6 +13,7 @@
 
     <form class="todo-add" @onsubmit="AddAsync">
         <input @bind="newTitle" placeholder="What needs doing?" maxlength="@TodoService.MaxTitleLength" aria-label="New task title" />
+        <input type="date" @bind="newDueDate" aria-label="Due date (optional)" />
         <button type="submit">Add</button>
     </form>
 
@@ -31,12 +35,21 @@
         <ul class="todo-list">
             @foreach (var item in items)
             {
-                <li class="@(item.IsCompleted ? "done" : null)">
+                var overdue = Todos.IsOverdue(item);
+                <li class="@RowClass(item, overdue)">
                     <label>
                         <input type="checkbox" checked="@item.IsCompleted" @onchange="e => ToggleAsync(item, (bool)e.Value!)" />
                         <span class="todo-title">@item.Title</span>
                     </label>
-                    <button class="todo-delete" @onclick="() => DeleteAsync(item)" aria-label="Delete @item.Title">✕</button>
+                    <span class="todo-meta">
+                        @if (overdue)
+                        {
+                            <span class="todo-overdue">Overdue</span>
+                        }
+                        <input type="date" class="todo-due" value="@item.DueDate?.ToString("yyyy-MM-dd")"
+                               @onchange="e => SetDueDateAsync(item, e.Value as string)" aria-label="Due date for @item.Title" />
+                        <button class="todo-delete" @onclick="() => DeleteAsync(item)" aria-label="Delete @item.Title">✕</button>
+                    </span>
                 </li>
             }
         </ul>
@@ -49,12 +62,36 @@
     private List<TodoItem>? items;
     private int remaining;
     private string newTitle = string.Empty;
+    private DateTime? newDueDate;
     private string? error;
 
     protected override async Task OnInitializedAsync()
     {
         items = [.. await Todos.GetAllAsync()];
         remaining = await Todos.CountRemainingAsync();
+        ScheduleMidnightRefresh();
+    }
+
+    private ITimer? midnightTimer;
+
+    // Overdue status only changes when a new day starts, so re-render then (AC12), and re-arm for the next day.
+    private volatile bool disposed;
+
+    private void ScheduleMidnightRefresh()
+    {
+        midnightTimer?.Dispose();
+        midnightTimer = Clock.CreateTimer(_ =>
+        {
+            if (disposed) return;
+            _ = InvokeAsync(StateHasChanged);
+            ScheduleMidnightRefresh();
+        }, null, Todos.TimeUntilNextDay(), Timeout.InfiniteTimeSpan);
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        midnightTimer?.Dispose();
     }
 
     private async Task AddAsync()
@@ -62,10 +99,11 @@
         error = null;
         try
         {
-            var item = await Todos.AddAsync(newTitle);
+            var item = await Todos.AddAsync(newTitle, newDueDate);
             items!.Add(item);
             remaining++;
             newTitle = string.Empty;
+            newDueDate = null;
         }
         catch (ArgumentException ex)
         {
@@ -79,6 +117,23 @@
         item.IsCompleted = isCompleted;
         remaining += isCompleted ? -1 : 1;
     }
+
+    private async Task SetDueDateAsync(TodoItem item, string? value)
+    {
+        // The browser sends "yyyy-MM-dd", or "" when the date is cleared.
+        DateTime? dueDate = DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var parsed) ? parsed : null;
+        await Todos.SetDueDateAsync(item.Id, dueDate);
+        item.DueDate = dueDate;
+    }
+
+    private static string? RowClass(TodoItem item, bool overdue) =>
+        (item.IsCompleted, overdue) switch
+        {
+            (true, _) => "done",
+            (_, true) => "overdue",
+            _ => null,
+        };
 
     private async Task DeleteAsync(TodoItem item)
     {

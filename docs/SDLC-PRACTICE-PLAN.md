@@ -80,7 +80,9 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 | Intent | `intent.md`: problem, who it's for, success criteria, out of scope | Martin approves |
 | Design | `spec.md`: behaviour, edge cases, acceptance criteria (written to be testable) | Martin approves |
 | Plan | `plan.md`: steps, files touched, test plan, risks. Made in **plan mode** | Martin approves |
-| Build | code + tests on a branch, then a PR linked to the issue | CI green |
+| Build | code + tests on a branch | `dotnet build && dotnet test` green |
+| Verify | `verify.md`: smoke test in a real browser, driven by Claude (one row per AC + obvious edge cases, screenshot), on a throwaway DB. Added in Pass 1 | Martin reads it |
+| PR | PR linked to the issue | CI green |
 | Review | `review.md`: findings from the AI review, what was fixed, what was waived and why | Martin approves merge |
 | Close | issue closed, journal entry written, lessons fed back (§7) | — |
 

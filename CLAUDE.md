@@ -12,7 +12,8 @@ Practice repo for an AI-assisted SDLC. The to-do app is deliberately simple; the
 ```bash
 dotnet build && dotnet test                                     # always run both before claiming done
 dotnet test --filter "FullyQualifiedName~<TestClass>.<Method>"  # single test
-dotnet run --project src/TodoApp                                # http://localhost:5262
+dotnet watch --project src/TodoApp                              # http://localhost:5262, hot reload / auto-restart
+dotnet run --project src/TodoApp                                # one-off start; doesn't pick up later changes
 ```
 
 ## Architecture
