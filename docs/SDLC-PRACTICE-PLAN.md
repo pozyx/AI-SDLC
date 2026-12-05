@@ -61,7 +61,10 @@ practises all of it **end to end** on a small, deliberately boring product.
   - **B1:** the "remaining" counter is wrong after deleting a *completed* task.
   - **B2:** a title made only of whitespace is accepted and shows as a blank row.
   - **B3:** (introduced together with F1) a task due *today* shows as overdue. This is a date/time
-    boundary bug.
+    boundary bug. *(Pass 1: Martin caught it at the review gate before merge, and it was fixed there.)*
+  - **B4:** (added in Pass 1, replaces B3's role in Pass 5) planted in Pass 4 inside the F4 PR, as an
+    honest-looking mistake, to test whether the Claude review flags it inline. Claude adds it to the
+    answer key when planting it, without telling Martin where.
 - **Feature backlog** (also as GitHub issues, written as user stories):
   - **F1:** due dates, with overdue tasks highlighted.
   - **F2:** tags, plus filtering by tag.
@@ -150,6 +153,10 @@ learned all at once.
   - Explain exit codes and blocking vs. feedback, and test each hook by triggering it on purpose.
 - **Verification:** the agent proves its own work (tests, running the app, checking acceptance
   criteria from `spec.md`). Martin supervises: what he checks himself and what he trusts.
+- **A real review conversation** (added in Pass 1, where the review found nothing): at least one
+  **inline thread** on the PR goes through the "conversation resolution" gate: reply or fix, resolve,
+  and a row in `review.md` (resolve a thread only after its row is written). If the Claude review finds
+  nothing, Martin leaves a line comment as the reviewer, so the mechanics are exercised anyway.
 
 ### Pass 3: F2 + F3 + B2 in parallel
 - **Git worktrees**, one per item (`claude --worktree` or `git worktree`; verify the current
@@ -180,8 +187,9 @@ learned all at once.
   it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
   plugin** to prove it works.
 
-### Pass 5: closing the loop (maintenance and automation), with B3
-- **Issue → PR by an agent:** mention `@claude` on the B3 issue and let it open the PR. Martin
+### Pass 5: closing the loop (maintenance and automation), with B4
+- **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as
+  an issue; otherwise use another real bug or spare item. Mention `@claude` on that issue and let it open the PR. Martin
   reviews it as a gatekeeper rather than an author. Compare how that feels with Passes 1–3.
 - **Nightly maintenance workflow** (Actions cron + Claude in headless mode, `claude -p`): report
   outdated packages, TODOs and test gaps as an issue. This is a cheap stand-in for scheduled agents.

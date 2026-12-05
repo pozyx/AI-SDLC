@@ -489,3 +489,6 @@ $RECYCLE.BIN/
 # Claude Code: personal, never committed
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Plan-mode drafts (plansDirectory); the approved copy is docs/work/<n>/plan.md
+docs/work/.plans/
