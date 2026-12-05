@@ -39,3 +39,11 @@ What we found:
   then asks for approval (with an option to continue in auto mode or with manual approval).
 - Decision: use it in Pass 1 anyway (the plan is a gate artefact here), and compare with "just ask for
   a plan" in a later pass.
+
+## Manual check showed the old app (2026-12-05)
+
+Martin's first manual check of F1 showed the v0 app: a `dotnet run` started at 08:35 was still serving
+port 5262 with the old code in memory; `dotnet build` replaces files on disk but a running process never
+reloads them. Martin (used to Angular's `ng serve`) expected live updates.
+Lesson fed back: CLAUDE.md now lists `dotnet watch` (hot reload, auto-restart on rude edits) as the
+everyday command, `dotnet run` as a one-off start.
