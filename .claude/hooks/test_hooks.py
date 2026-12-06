@@ -31,6 +31,16 @@ BASH = [
     ("cat > x <<'EOF'\nharmless\nEOF\nrm -rf bin", "deny"),
     ("git status\ngit reset --hard", "deny"),
 ]
+REVIEWER = [
+    ("git diff main...HEAD", None), ("git diff --stat origin/main", None), ("git log --oneline -10", None),
+    ("git show HEAD:src/TodoApp/Program.cs", None), ("git status --short", None), ("git merge-base main HEAD", None),
+    ("git diff main -- 'src/TodoApp/Services/*.cs'", None),
+    ("git commit -m x", "deny"), ("git checkout main", "deny"), ("git push", "deny"), ("git branch -D x", "deny"),
+    ("git -c core.pager=sh diff", "deny"), ("git diff --output=x.patch", "deny"), ("git diff --ext-diff", "deny"),
+    ("git diff | head", "deny"), ("git log > log.txt", "deny"), ("git status && rm x", "deny"),
+    ("git show $(echo HEAD)", "deny"), ("cat src/TodoApp/Program.cs", "deny"), ("dotnet test", "deny"),
+    ("git show main:docs/.answers/planted-bugs.md", "deny"), ("git", "deny"),
+]
 EDIT = [
     ("docs/.answers/planted-bugs.md", "deny"), (f"{PROJECT}/.github/workflows/ci.yml", "ask"),
     ("src/../docs/.answers/new.md", "deny"), ("src/TodoApp/Program.cs", None), ("/tmp/x.txt", None),
@@ -51,6 +61,10 @@ for cmd, want in BASH:
     got = decision("guard_bash.py", "Bash", {"command": cmd})
     failures += got != want
     print("ok  " if got == want else "FAIL", f"{str(got):5} Bash  {cmd}")
+for cmd, want in REVIEWER:
+    got = decision("reviewer_git_only.py", "Bash", {"command": cmd})
+    failures += got != want
+    print("ok  " if got == want else "FAIL", f"{str(got):5} Rev   {cmd}")
 for path, want in EDIT:
     got = decision("protect_paths.py", "Edit", {"file_path": path})
     failures += got != want
