@@ -3,7 +3,12 @@
 that agent is active). Allows a single read-only git command; denies everything else.
 
 Allowed: `git <sub> ...` with <sub> in READ_ONLY, no global git options before <sub>, no shell operators,
-no --output / --ext-diff (they write files or run programs), nothing that mentions the sealed answer key.
+no --output / --ext-diff (they write files or run programs), no --no-index / --contents (they read files outside
+git's view), no glob characters (git and the shell expand them, which would dodge the answer-key text check),
+nothing that mentions the sealed answer key. Fails closed: input it can't read is denied.
+
+Limit: the answer key is tracked in git, so history commands (`git log -p`, `git show <commit>`) can print it
+without naming it. No text filter can stop that; the CLAUDE.md rule is the real seal.
 """
 import json
 import shlex
@@ -11,7 +16,8 @@ import sys
 
 READ_ONLY = {"diff", "log", "show", "status", "merge-base", "rev-parse", "ls-files", "blame"}
 SHELL_OPERATORS = set(";&|<>`$()\n")
-BANNED_FLAGS = ("--output", "--ext-diff")
+GLOB_CHARS = set("*?[")
+BANNED_FLAGS = ("--output", "--ext-diff", "--no-index", "--contents")
 
 
 def check(command: str) -> str | None:
@@ -20,6 +26,8 @@ def check(command: str) -> str | None:
         return "the answer key (docs/.answers/) is sealed"
     if any(ch in SHELL_OPERATORS for ch in command):
         return "one plain git command only: no pipes, redirects, chaining or substitution"
+    if any(ch in GLOB_CHARS for ch in command):
+        return "no glob characters (* ? [): name paths literally"
     try:
         tokens = shlex.split(command)
     except ValueError:
@@ -29,15 +37,19 @@ def check(command: str) -> str | None:
     if tokens[1] not in READ_ONLY:
         return f"only read-only git subcommands are allowed: {', '.join(sorted(READ_ONLY))}"
     if any(t.startswith(BANNED_FLAGS) for t in tokens[2:]):
-        return "--output and --ext-diff are not allowed"
+        return f"not allowed: {', '.join(BANNED_FLAGS)}"
     return None
 
 
 def main() -> int:
-    data = json.load(sys.stdin)
-    if data.get("tool_name") != "Bash":
-        return 0
-    reason = check(data.get("tool_input", {}).get("command", ""))
+    try:
+        data = json.load(sys.stdin)
+        if data.get("tool_name") != "Bash":
+            return 0
+        command = data.get("tool_input", {}).get("command", "")
+        reason = check(command) if isinstance(command, str) else "command is not a string"
+    except Exception as exc:  # fail closed: a hook that crashes would let the command run
+        reason = f"hook could not read its input ({type(exc).__name__})"
     if reason:
         json.dump({
             "hookSpecificOutput": {
