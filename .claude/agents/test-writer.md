@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Writes xUnit tests for a work item from the acceptance criteria in its docs/work/<issue#>-<slug>/spec.md, runs them, and reports which are red and why. Use it after spec.md (and plan.md) are approved and before the production code is written, or to fill gaps in AC coverage. It writes under tests/, plus throwing stubs in src/ when a test needs a member that doesn't exist yet. Not for writing or fixing production code, and not for reviewing.
+description: Writes xUnit tests for a work item from the acceptance criteria in its docs/work/<issue#>-<slug>/spec.md, runs them, and reports which are red and why. Use proactively whenever tests are needed for a work item: after spec.md and plan.md are approved and before the production code is written, and to check or fill gaps in AC coverage. It writes under tests/, plus throwing stubs in src/ when a test needs a member that doesn't exist yet. Not for writing or fixing production code, and not for reviewing.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 maxTurns: 30

@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews the current branch's diff against main for correctness and against CLAUDE.md, .claude/rules and the work item's spec.md acceptance criteria, and reports findings. Read-only. Use it before opening a PR or when asked to review a branch. Start a fresh instance for each review. Not for writing tests or fixing code.
+description: Reviews the current branch's diff against main for correctness and against CLAUDE.md, .claude/rules and the work item's spec.md acceptance criteria, and reports findings. Read-only. Use proactively whenever a branch or its changes need reviewing, and always before opening a PR, instead of reviewing in the main session. Start a fresh instance for each review. Not for writing tests or fixing code.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 maxTurns: 25

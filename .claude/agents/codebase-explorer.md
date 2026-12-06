@@ -1,6 +1,6 @@
 ---
 name: codebase-explorer
-description: Locates code in this repo and answers "where is X / which files handle Y / how does Z flow" with file:line references. Use it for read-only lookups across several files when only the locations matter, not the file contents. Not for judging, diagnosing or reviewing code, and not for editing.
+description: Locates code in this repo and answers "where is X / which files handle Y / how does Z flow" with file:line references. Use proactively for any such question that spans several files, instead of searching in the main session. Not for judging, diagnosing or reviewing code, and not for editing.
 tools: Read, Grep, Glob
 model: haiku
 omitClaudeMd: true

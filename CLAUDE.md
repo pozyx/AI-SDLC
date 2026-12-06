@@ -5,8 +5,13 @@ Practice repo for an AI-assisted SDLC. The to-do app is deliberately simple; the
 
 @docs/claude/tutor-mode.md
 
-- Subagents: small repo, so explore and plan directly. Use one when its output would be big and not needed
-  verbatim later (docs lookups, broad searches); say why. Martin can override per session.
+- Subagents: small repo, so a lookup in one or two known files is done directly. Delegate to the project agents
+  (`.claude/agents/`) when the step matches, without being asked:
+  - `test-writer`: tests from `spec.md` once a work item's plan is approved, before production code.
+  - `code-reviewer`: before opening a PR, or when asked to review; a fresh instance each time.
+  - `codebase-explorer`: "where is / which files / how does it flow" questions spanning several files.
+  Other subagents only when their output would be big and not needed verbatim later (docs lookups); say why.
+  Martin can override per session.
 - `docs/.answers/` is a sealed answer key. Never open, quote, link to or hint at it before Pass 6.
 
 ## Commands
