@@ -30,6 +30,29 @@ BASH = [
     ("cat <<EOF\n$(rm -rf bin)\nEOF", "deny"),
     ("cat > x <<'EOF'\nharmless\nEOF\nrm -rf bin", "deny"),
     ("git status\ngit reset --hard", "deny"),
+    # Quote splitting: bash joins the pieces before the command runs (found in Pass 3 trigger tests).
+    ("cat docs/'.ans''wers'/x.md", "deny"), ("cat docs/.ans\\wers/x.md", "deny"), ("cat docs/\".ans\"wers/x.md", "deny"),
+    ("cd docs && cat .answers/x.md", "deny"),
+]
+REVIEWER = [
+    ("git diff main...HEAD", None), ("git diff --stat origin/main", None), ("git log --oneline -10", None),
+    ("git show HEAD:src/TodoApp/Program.cs", None), ("git status --short", None), ("git merge-base main HEAD", None),
+    ("git diff main -- src/TodoApp/Services/TodoService.cs", None),
+    # Review of the hook (Pass 3): globs dodge the answer-key text check; some options read any file.
+    ("git diff main -- 'src/TodoApp/Services/*.cs'", "deny"), ("git ls-files 'docs/.ans*'", "deny"),
+    ("git ls-files docs/.answ?rs", "deny"), ("git diff main -- 'docs/.answ[e]rs/'", "deny"),
+    ("git diff --no-index /dev/null /etc/hostname", "deny"), ("git blame --contents /etc/hostname x", "deny"),
+    ("git blame --contents=/etc/hostname x", "deny"),
+    ("git show main:docs/'.ans''wers'/x.md", "deny"), ("git show main:docs/.ans\\wers/x.md", "deny"),
+    ("git show main:docs/\".ans\"wers/x.md", "deny"),
+    # blame accepts abbreviated options (--cont= reads any file); diff -O reads an order file.
+    ("git blame --cont=/etc/hostname README.md", "deny"), ("git blame README.md", "deny"),
+    ("git diff -O/etc/hostname main", "deny"), ("git diff -O /etc/hostname main", "deny"),
+    ("git commit -m x", "deny"), ("git checkout main", "deny"), ("git push", "deny"), ("git branch -D x", "deny"),
+    ("git -c core.pager=sh diff", "deny"), ("git diff --output=x.patch", "deny"), ("git diff --ext-diff", "deny"),
+    ("git diff | head", "deny"), ("git log > log.txt", "deny"), ("git status && rm x", "deny"),
+    ("git show $(echo HEAD)", "deny"), ("cat src/TodoApp/Program.cs", "deny"), ("dotnet test", "deny"),
+    ("git show main:docs/.answers/planted-bugs.md", "deny"), ("git", "deny"),
 ]
 EDIT = [
     ("docs/.answers/planted-bugs.md", "deny"), (f"{PROJECT}/.github/workflows/ci.yml", "ask"),
@@ -51,6 +74,17 @@ for cmd, want in BASH:
     got = decision("guard_bash.py", "Bash", {"command": cmd})
     failures += got != want
     print("ok  " if got == want else "FAIL", f"{str(got):5} Bash  {cmd}")
+for cmd, want in REVIEWER:
+    got = decision("reviewer_git_only.py", "Bash", {"command": cmd})
+    failures += got != want
+    print("ok  " if got == want else "FAIL", f"{str(got):5} Rev   {cmd}")
+# Fail closed: input the hook can't read is denied, not waved through.
+for raw in ["not json", '{"tool_name": "Bash"}', '{"tool_name": "Bash", "tool_input": {"command": 42}}']:
+    out = subprocess.run([sys.executable, os.path.join(HERE, "reviewer_git_only.py")],
+                         input=raw, capture_output=True, text=True).stdout
+    got = json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None
+    failures += got != "deny"
+    print("ok  " if got == "deny" else "FAIL", f"{str(got):5} Rev   (bad input) {raw}")
 for path, want in EDIT:
     got = decision("protect_paths.py", "Edit", {"file_path": path})
     failures += got != want
