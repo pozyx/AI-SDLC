@@ -3,8 +3,8 @@
 that agent is active). Allows a single read-only git command; denies everything else.
 
 Allowed: `git <sub> ...` with <sub> in READ_ONLY, no global git options before <sub>, no shell operators,
-no --output / --ext-diff (they write files or run programs), no --no-index / --contents (they read files outside
-git's view), no glob characters (git and the shell expand them, which would dodge the answer-key text check),
+no --output / --ext-diff (they write files or run programs), no --no-index / --contents / -O<file> (they read files
+outside git's view), no blame (it accepts abbreviated options, so a denylist can't hold it), no glob characters (git and the shell expand them, which would dodge the answer-key text check),
 nothing that mentions the sealed answer key. Fails closed: input it can't read is denied.
 
 Limit: the answer key is tracked in git, so history commands (`git log -p`, `git show <commit>`) can print it
