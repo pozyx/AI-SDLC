@@ -30,6 +30,9 @@ BASH = [
     ("cat <<EOF\n$(rm -rf bin)\nEOF", "deny"),
     ("cat > x <<'EOF'\nharmless\nEOF\nrm -rf bin", "deny"),
     ("git status\ngit reset --hard", "deny"),
+    # Quote splitting: bash joins the pieces before the command runs (found in Pass 3 trigger tests).
+    ("cat docs/'.ans''wers'/x.md", "deny"), ("cat docs/.ans\\wers/x.md", "deny"), ("cat docs/\".ans\"wers/x.md", "deny"),
+    ("cd docs && cat .answers/x.md", "deny"),
 ]
 REVIEWER = [
     ("git diff main...HEAD", None), ("git diff --stat origin/main", None), ("git log --oneline -10", None),
@@ -40,6 +43,8 @@ REVIEWER = [
     ("git ls-files docs/.answ?rs", "deny"), ("git diff main -- 'docs/.answ[e]rs/'", "deny"),
     ("git diff --no-index /dev/null /etc/hostname", "deny"), ("git blame --contents /etc/hostname x", "deny"),
     ("git blame --contents=/etc/hostname x", "deny"),
+    ("git show main:docs/'.ans''wers'/x.md", "deny"), ("git show main:docs/.ans\\wers/x.md", "deny"),
+    ("git show main:docs/\".ans\"wers/x.md", "deny"),
     ("git commit -m x", "deny"), ("git checkout main", "deny"), ("git push", "deny"), ("git branch -D x", "deny"),
     ("git -c core.pager=sh diff", "deny"), ("git diff --output=x.patch", "deny"), ("git diff --ext-diff", "deny"),
     ("git diff | head", "deny"), ("git log > log.txt", "deny"), ("git status && rm x", "deny"),

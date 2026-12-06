@@ -32,6 +32,8 @@ def check(command: str) -> str | None:
         tokens = shlex.split(command)
     except ValueError:
         return "could not parse the command"
+    if any(".answers" in t for t in tokens):  # bash joins quoted pieces ('.ans''wers') before git runs
+        return "the answer key (docs/.answers/) is sealed"
     if len(tokens) < 2 or tokens[0] != "git":
         return "only git commands are allowed"
     if tokens[1] not in READ_ONLY:

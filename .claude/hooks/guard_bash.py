@@ -98,6 +98,9 @@ def check(command: str):
         return ASK, "Shell write to .github/workflows/. Workflow files run with repo secrets on GitHub."
 
     for tokens in segments(command):
+        # Same check on the parsed words: bash joins quoted pieces ('.ans''wers') before running anything.
+        if any(".answers" in t for t in tokens):
+            return DENY, "docs/.answers/ is the sealed answer key: no shell access to it before Pass 6."
         hit = check_segment(tokens)
         if hit:
             return hit
