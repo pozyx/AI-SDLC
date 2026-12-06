@@ -45,6 +45,9 @@ REVIEWER = [
     ("git blame --contents=/etc/hostname x", "deny"),
     ("git show main:docs/'.ans''wers'/x.md", "deny"), ("git show main:docs/.ans\\wers/x.md", "deny"),
     ("git show main:docs/\".ans\"wers/x.md", "deny"),
+    # blame accepts abbreviated options (--cont= reads any file); diff -O reads an order file.
+    ("git blame --cont=/etc/hostname README.md", "deny"), ("git blame README.md", "deny"),
+    ("git diff -O/etc/hostname main", "deny"), ("git diff -O /etc/hostname main", "deny"),
     ("git commit -m x", "deny"), ("git checkout main", "deny"), ("git push", "deny"), ("git branch -D x", "deny"),
     ("git -c core.pager=sh diff", "deny"), ("git diff --output=x.patch", "deny"), ("git diff --ext-diff", "deny"),
     ("git diff | head", "deny"), ("git log > log.txt", "deny"), ("git status && rm x", "deny"),

@@ -10,11 +10,14 @@ nothing that mentions the sealed answer key. Fails closed: input it can't read i
 Limit: the answer key is tracked in git, so history commands (`git log -p`, `git show <commit>`) can print it
 without naming it. No text filter can stop that; the CLAUDE.md rule is the real seal.
 """
+from __future__ import annotations
+
 import json
 import shlex
 import sys
 
-READ_ONLY = {"diff", "log", "show", "status", "merge-base", "rev-parse", "ls-files", "blame"}
+# No blame: it accepts abbreviated options (--cont=<file> prints any file), so a denylist can't hold it.
+READ_ONLY = {"diff", "log", "show", "status", "merge-base", "rev-parse", "ls-files"}
 SHELL_OPERATORS = set(";&|<>`$()\n")
 GLOB_CHARS = set("*?[")
 BANNED_FLAGS = ("--output", "--ext-diff", "--no-index", "--contents")
@@ -38,8 +41,8 @@ def check(command: str) -> str | None:
         return "only git commands are allowed"
     if tokens[1] not in READ_ONLY:
         return f"only read-only git subcommands are allowed: {', '.join(sorted(READ_ONLY))}"
-    if any(t.startswith(BANNED_FLAGS) for t in tokens[2:]):
-        return f"not allowed: {', '.join(BANNED_FLAGS)}"
+    if any(t.startswith(BANNED_FLAGS) or t.startswith("-O") for t in tokens[2:]):  # -O<file>: order file
+        return f"not allowed: {', '.join(BANNED_FLAGS)}, -O"
     return None
 
 
