@@ -32,6 +32,11 @@ def main() -> int:
     if rel.startswith("..") or not os.path.isfile(target):
         return 0  # outside the repo, or deleted
 
+    # Mid-merge: a file with conflict markers isn't C# yet, and formatting can mangle a marker (Pass 3).
+    with open(target, encoding="utf-8", errors="replace") as f:
+        if any(line.startswith(("<<<<<<< ", ">>>>>>> ")) or line.rstrip("\r\n") == "=======" for line in f):
+            return 0
+
     before = digest(target)
     result = subprocess.run(
         ["dotnet", "format", "whitespace", "--folder", "--include", rel],

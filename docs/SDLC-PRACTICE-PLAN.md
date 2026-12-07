@@ -17,6 +17,9 @@ practises all of it **end to end** on a small, deliberately boring product.
   reference and a sandbox he can come back to.
 - **Secondary goal:** the repo ends up teaching others. A friend should be able to follow it from
   the README and the guide (§9).
+- **Also a goal** (added in Pass 3): practise **multi-user scenarios**, even though Martin works alone. Where a
+  step would involve other people in a team (late review comments, a colleague merging first, events that wake a
+  session), simulate it on purpose, not only what saves work solo.
 - **Not a goal:** learning a tech stack or a product domain. The app is a to-do list on purpose.
 
 ## 2. How you (Claude) should run this
@@ -175,6 +178,8 @@ learned all at once.
   - Cover the configuration (name, description that triggers it, tools, model), context isolation,
     when *not* to use a subagent, and how to check that each one is invoked when expected.
 - Merge the three PRs. At least one merge conflict is expected, and Martin resolves it with Claude.
+- *For a rerun* (Martin, Pass 3 journal): split this into **3a** (subagents) and **3b** (worktrees, parallel
+  sessions, merge conflict). Together they made one very long lesson (two days).
 
 ### Pass 4: package the workflow (skills, then a plugin), proved on F4
 - **Skills** (`.claude/skills/<name>/SKILL.md`): turn the templates into `/intent`, `/spec`, `/plan-work`,
@@ -186,6 +191,13 @@ learned all at once.
   when it shouldn't.
 - One short comparison: skill vs subagent vs hook vs CLAUDE.md vs slash command, and when to use
   which.
+- **Review-before-PR gate** (from Pass 3): a hook can't call a subagent, only force Claude to. Build the gate
+  (`SubagentStop` on `code-reviewer` records the reviewed commit; `PreToolUse` on `gh pr create` denies until it
+  matches HEAD) and compare it with a `/open-pr` skill.
+- **Visual phase indicator per session** (Martin, Pass 3): see at a glance whether a session is at intent, spec,
+  plan, build, verify or review. Derive the phase from the work-item files (Status lines, which files exist, PR
+  state), not from Claude's memory. Consider all options: session-title prefix, sidebar sections per phase, a
+  `statusLine` script (terminal), a desktop-app mod (panel / band / status line). Natural part of the plugin.
 - **Experiment: auto memory as an inbox.** Turn auto memory on for this pass only, then add a
   `/triage-memory` skill that lists the memories and suggests promote (CLAUDE.md or a rule) or
   delete. Run it in the journal step and write up whether it was worth the effort. (Auto memory is
@@ -198,6 +210,9 @@ learned all at once.
 - **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as
   an issue; otherwise use another real bug or spare item. Mention `@claude` on that issue and let it open the PR. Martin
   reviews it as a gatekeeper rather than an author. Compare how that feels with Passes 1–3.
+- **Multi-user events with Auto-fix** (from Pass 3): Martin, as another team member, leaves a late inline comment
+  on a PR; Auto-fix (switched on by Martin; Claude can't from a WSL session) wakes the session, which answers and
+  adds the `review.md` row.
 - **Nightly maintenance workflow** (Actions cron + Claude in headless mode, `claude -p`): report
   outdated packages, TODOs and test gaps as an issue. This is a cheap stand-in for scheduled agents.
 - **Retro:** read the journal entries and the review comments so far. Update CLAUDE.md, the skills
