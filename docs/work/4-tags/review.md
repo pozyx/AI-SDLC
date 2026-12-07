@@ -1,7 +1,7 @@
 # Review: Tags, and filtering the list by tag (#4)
 
 PR: [#25](https://github.com/pozyx/AI-SDLC/pull/25)
-Status: waiting for Martin's approval for merge
+Approved for merge by Martin on 2026-12-07 (in chat)
 
 ## Findings
 | # | Source | Finding | Decision | Why / commit |
