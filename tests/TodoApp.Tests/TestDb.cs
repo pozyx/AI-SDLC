@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using TodoApp.Data;
 
 namespace TodoApp.Tests;
@@ -14,11 +15,11 @@ public sealed class TestDb : IDbContextFactory<TodoDbContext>, IDisposable
     private readonly SqliteConnection connection;
     private readonly DbContextOptions<TodoDbContext> options;
 
-    public TestDb()
+    public TestDb(params IInterceptor[] interceptors)
     {
         connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
-        options = new DbContextOptionsBuilder<TodoDbContext>().UseSqlite(connection).Options;
+        options = new DbContextOptionsBuilder<TodoDbContext>().UseSqlite(connection).AddInterceptors(interceptors).Options;
         using var db = CreateDbContext();
         db.Database.Migrate();
     }

@@ -38,15 +38,28 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
     public async Task AddTagsAsync(int id, string tags)
     {
         var names = ParseTags(tags);
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var item = await db.Todos.Include(t => t.Tags).SingleOrDefaultAsync(t => t.Id == id)
-            ?? throw new KeyNotFoundException($"Todo {id} not found.");
-        foreach (var name in names.Where(n => !item.Tags.Any(g => g.Name == n)))
-        {
-            item.Tags.Add(new TodoTag { Name = name });
-        }
 
-        await db.SaveChangesAsync();
+        // Two submits at once (double Enter, two tabs) can both see a tag as missing; the second save then hits
+        // the unique index. Retry once in a fresh context: the re-read sees the other save's tag and skips it.
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync();
+            var item = await db.Todos.Include(t => t.Tags).SingleOrDefaultAsync(t => t.Id == id)
+                ?? throw new KeyNotFoundException($"Todo {id} not found.");
+            foreach (var name in names.Where(n => !item.Tags.Any(g => g.Name == n)))
+            {
+                item.Tags.Add(new TodoTag { Name = name });
+            }
+
+            try
+            {
+                await db.SaveChangesAsync();
+                return;
+            }
+            catch (DbUpdateException) when (attempt == 1)
+            {
+            }
+        }
     }
 
     public async Task RemoveTagAsync(int id, string tag)

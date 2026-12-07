@@ -108,6 +108,53 @@ public sealed class TagPageTests : IDisposable
         Assert.Equal("home", Row(reloaded, "Task").QuerySelector(".todo-tag")!.TextContent.Replace("✕", "").Trim());
     }
 
+    // AC8: removing one tag keeps the others, after a reload too, and the filter bar keeps tags still in use
+    [Fact]
+    public async Task RemoveTag_OneOfTwo_KeepsOtherAndFilterEntry()
+    {
+        await service.AddAsync("First", null, "garden, home");
+        await service.AddAsync("Second", null, "home");
+        var page = RenderHome();
+
+        await RemoveTagAsync(page, "First", "home");
+
+        Assert.Equal(["garden"], ChipsOf(page, "First"));
+        var reloaded = RenderHome();
+        Assert.Equal(["garden"], ChipsOf(reloaded, "First"));
+        Assert.Contains("home", FilterButtons(reloaded));
+    }
+
+    // AC7: same tag in another case is not added twice
+    [Fact]
+    public async Task AddTagInRow_SameTagOtherCase_KeepsOneChip()
+    {
+        await service.AddAsync("Task", null, "home");
+        var page = RenderHome();
+
+        await Row(page, "Task").QuerySelector("input.todo-tag-add")!.ChangeAsync("Home");
+        await Row(page, "Task").QuerySelector("form.todo-tag-form")!.SubmitAsync(EventArgs.Empty);
+
+        Assert.Equal(["home"], ChipsOf(page, "Task"));
+    }
+
+    // Edge case: tag longer than 30 characters in a row shows an error and changes nothing
+    [Fact]
+    public async Task AddTagInRow_TagTooLong_ShowsErrorAndKeepsTags()
+    {
+        await service.AddAsync("Task", null, "home");
+        var page = RenderHome();
+
+        await Row(page, "Task").QuerySelector("input.todo-tag-add")!.ChangeAsync(new string('a', 31));
+        await Row(page, "Task").QuerySelector("form.todo-tag-form")!.SubmitAsync(EventArgs.Empty);
+
+        Assert.False(string.IsNullOrWhiteSpace(page.Find(".todo-error").TextContent));
+        Assert.Equal(["home"], ChipsOf(page, "Task"));
+        Assert.Equal(["home"], ChipsOf(RenderHome(), "Task"));
+    }
+
+    private static List<string> ChipsOf(IRenderedComponent<Home> page, string title) =>
+        Row(page, title).QuerySelectorAll(".todo-tag").Select(c => c.TextContent.Replace("✕", "").Trim()).ToList();
+
     // AC9
     [Fact]
     public async Task FilterBar_TasksWithTags_ShowsDistinctTagsSorted()

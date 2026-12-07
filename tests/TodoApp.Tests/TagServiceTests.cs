@@ -1,3 +1,5 @@
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using TodoApp.Services;
 
 namespace TodoApp.Tests;
@@ -170,5 +172,67 @@ public sealed class TagServiceTests : IDisposable
 
         await using var ctx = db.CreateDbContext();
         Assert.Equal(0, ctx.Set<TodoApp.Models.TodoTag>().Count());
+    }
+
+    // Review finding: two submits of the same tag race; the loser must not crash on the unique index
+    [Fact]
+    public async Task AddTags_SameTagAddedConcurrently_DoesNotThrowAndKeepsOneTag()
+    {
+        var interceptor = new RivalInsertInterceptor();
+        using var racyDb = new TestDb(interceptor);
+        var racyService = new TodoService(racyDb, TimeProvider.System);
+        var added = await racyService.AddAsync("Task");
+        interceptor.TodoItemId = added.Id;
+        interceptor.Armed = true;
+
+        await racyService.AddTagsAsync(added.Id, "home");
+
+        var tags = (await racyService.GetAllAsync()).Single(t => t.Id == added.Id).Tags.Select(g => g.Name);
+        Assert.Equal(["home"], tags);
+    }
+
+    /// <summary>Before the first insert into TodoTags, inserts the same row first: the other submit won the race.</summary>
+    private sealed class RivalInsertInterceptor : DbCommandInterceptor
+    {
+        public bool Armed { get; set; }
+        public int TodoItemId { get; set; }
+
+        private void Rival(DbCommand command)
+        {
+            if (!Armed || !command.CommandText.Contains("INSERT INTO \"TodoTags\"", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            Armed = false;
+            using var rival = command.Connection!.CreateCommand();
+            rival.Transaction = command.Transaction;
+            rival.CommandText = $"INSERT INTO \"TodoTags\" (\"TodoItemId\", \"Name\") VALUES ({TodoItemId}, 'home')";
+            rival.ExecuteNonQuery();
+        }
+
+        public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
+        {
+            Rival(command);
+            return result;
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Rival(command);
+            return new(result);
+        }
+
+        public override InterceptionResult<int> NonQueryExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<int> result)
+        {
+            Rival(command);
+            return result;
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            Rival(command);
+            return new(result);
+        }
     }
 }
