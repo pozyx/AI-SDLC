@@ -170,10 +170,12 @@ public sealed class HomePageTests : IDisposable
         var page = await RenderHomeAsync("A");
 
         await AddAsync(page, "   ");
+        Assert.Equal("Title is required.", page.Find(".todo-error").TextContent);
+
         await AddAsync(page, "B");
 
         Assert.Empty(page.FindAll(".todo-error"));
-        Assert.Equal(2, page.FindAll(".todo-list li").Count);
+        Assert.Equal(["A", "B"], page.FindAll(".todo-list .todo-title").Select(t => t.TextContent));
         Assert.Equal(2, Counter(page));
     }
 }
