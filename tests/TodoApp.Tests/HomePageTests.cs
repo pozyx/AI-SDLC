@@ -6,8 +6,9 @@ using TodoApp.Services;
 namespace TodoApp.Tests;
 
 /// <summary>
-/// Page tests for the "N remaining" counter (#1). The bug lived in Home.razor, not the service,
-/// so these render the real page over a real in-memory database and click through it.
+/// Page tests for what the Home page shows: the "N remaining" counter (#1; the bug lived in Home.razor,
+/// not the service) and refusal of blank titles (#2). They render the real page over a real in-memory
+/// database and click through it.
 /// </summary>
 public sealed class HomePageTests : IDisposable
 {
@@ -127,6 +128,52 @@ public sealed class HomePageTests : IDisposable
         await AddAsync(page, "");
 
         Assert.NotNull(page.Find(".todo-error"));
+        Assert.Equal(2, Counter(page));
+    }
+
+    private static Task SetDueDateAsync(IRenderedComponent<Home> page, string isoDate) =>
+        page.Find("input[aria-label='Due date (optional)']").ChangeAsync(isoDate);
+
+    // #2 AC1: a spaces-only title is refused with the error, no new row, counter unchanged.
+    [Fact]
+    public async Task Add_SpacesOnlyTitle_RefusedWithErrorAndCounterUnchanged()
+    {
+        var page = await RenderHomeAsync("A", "B");
+
+        await AddAsync(page, "   ");
+
+        Assert.Equal("Title is required.", page.Find(".todo-error").TextContent.Trim());
+        Assert.Equal(2, page.FindAll(".todo-list li").Count);
+        Assert.Equal(2, Counter(page));
+        Assert.Equal(2, (await service.GetAllAsync()).Count);
+    }
+
+    // #2 AC3: a due date doesn't make a blank title acceptable.
+    [Fact]
+    public async Task Add_SpacesOnlyTitleWithDueDate_Refused()
+    {
+        var page = await RenderHomeAsync("A", "B");
+
+        await SetDueDateAsync(page, "2026-07-01");
+        await AddAsync(page, "   ");
+
+        Assert.Equal("Title is required.", page.Find(".todo-error").TextContent.Trim());
+        Assert.Equal(2, page.FindAll(".todo-list li").Count);
+        Assert.Equal(2, Counter(page));
+        Assert.Equal(2, (await service.GetAllAsync()).Count);
+    }
+
+    // #2 AC5: a valid title right after a refused blank one is added and the error disappears.
+    [Fact]
+    public async Task Add_ValidTitleAfterBlankRefused_AddedAndErrorCleared()
+    {
+        var page = await RenderHomeAsync("A");
+
+        await AddAsync(page, "   ");
+        await AddAsync(page, "B");
+
+        Assert.Empty(page.FindAll(".todo-error"));
+        Assert.Equal(2, page.FindAll(".todo-list li").Count);
         Assert.Equal(2, Counter(page));
     }
 }
