@@ -41,6 +41,42 @@ namespace TodoApp.Migrations
 
                     b.ToTable("Todos");
                 });
+
+            modelBuilder.Entity("TodoApp.Models.TodoTag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TodoItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TodoItemId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("TodoTags", (string)null);
+                });
+
+            modelBuilder.Entity("TodoApp.Models.TodoTag", b =>
+                {
+                    b.HasOne("TodoApp.Models.TodoItem", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("TodoItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TodoApp.Models.TodoItem", b =>
+                {
+                    b.Navigation("Tags");
+                });
 #pragma warning restore 612, 618
         }
     }

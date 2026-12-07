@@ -14,6 +14,7 @@
     <form class="todo-add" @onsubmit="AddAsync">
         <input @bind="newTitle" placeholder="What needs doing?" maxlength="@TodoService.MaxTitleLength" aria-label="New task title" />
         <input type="date" @bind="newDueDate" aria-label="Due date (optional)" />
+        <input @bind="newTags" placeholder="Tags, e.g. home, work" aria-label="Tags (optional, comma-separated)" />
         <button type="submit">Add</button>
     </form>
 
@@ -26,7 +27,22 @@
 
     @{
         // Filter once per render; a copy, so deleting a row while the loop runs is safe.
-        var visible = items?.Where(i => Todos.MatchesSearch(i, search)).ToList();
+        // Tag filter and search both apply: a row shows only if it has the chosen tag AND matches the search.
+        var visible = items is null ? null : filter.Apply(items).Where(i => Todos.MatchesSearch(i, search)).ToList();
+        IReadOnlyList<string> tagsInUse = items is null ? [] : filter.TagsInUse(items);
+    }
+
+    @* Outside the branches below, so the bar stays visible when the search matches nothing. *@
+    @if (tagsInUse.Count > 0)
+    {
+        <nav class="todo-filter" aria-label="Filter by tag">
+            @foreach (var tag in tagsInUse)
+            {
+                <button type="button" aria-pressed="@(tag == filter.Active ? "true" : "false")"
+                        @onclick="() => filter.Choose(tag)">@tag</button>
+            }
+            <button type="button" class="todo-filter-all" @onclick="filter.Clear">Show all</button>
+        </nav>
     }
 
     @if (items is null || visible is null)
@@ -52,6 +68,19 @@
                         <input type="checkbox" checked="@item.IsCompleted" @onchange="e => ToggleAsync(item, (bool)e.Value!)" />
                         <span class="todo-title">@item.Title</span>
                     </label>
+                    <span class="todo-tags">
+                        @foreach (var tag in item.Tags)
+                        {
+                            <span class="todo-tag">@tag.Name <button type="button" @onclick="() => RemoveTagAsync(item, tag)"
+                                    aria-label="Remove tag @tag.Name from @item.Title">✕</button></span>
+                        }
+                        @* Own form, so Enter submits it after the browser's change event has sent the full text.
+                           Sending every keystroke instead loses letters over the Blazor Server round trip. *@
+                        <form class="todo-tag-form" @onsubmit="() => AddTagsAsync(item)">
+                            <input class="todo-tag-add" placeholder="+ tag" aria-label="Add tag to @item.Title"
+                                   @bind="rowTagInputs[item.Id]" />
+                        </form>
+                    </span>
                     <span class="todo-meta">
                         @if (overdue)
                         {
@@ -74,6 +103,23 @@
     private int remaining;
     private string newTitle = string.Empty;
     private DateTime? newDueDate;
+    private string newTags = string.Empty;
+    private readonly TagFilter filter = new();
+    // Text typed in each row's "add tag" box, by task id, until Enter is pressed.
+    private readonly RowTagInputs rowTagInputs = new();
+
+    private sealed class RowTagInputs
+    {
+        private readonly Dictionary<int, string> texts = [];
+
+        public string this[int id]
+        {
+            get => texts.GetValueOrDefault(id) ?? string.Empty;
+            set => texts[id] = value;
+        }
+
+        public void Clear(int id) => texts.Remove(id);
+    }
     private string? error;
     private string search = string.Empty;
 
@@ -111,11 +157,13 @@
         error = null;
         try
         {
-            var item = await Todos.AddAsync(newTitle, newDueDate);
+            var item = await Todos.AddAsync(newTitle, newDueDate, newTags);
             items!.Add(item);
+            filter.OnAdded(item);
             await RefreshRemainingAsync();
             newTitle = string.Empty;
             newDueDate = null;
+            newTags = string.Empty;
         }
         catch (ArgumentException ex)
         {
@@ -151,7 +199,31 @@
     {
         await Todos.DeleteAsync(item.Id);
         items!.Remove(item);
+        filter.Reconcile(items);
         await RefreshRemainingAsync();
+    }
+
+    private async Task AddTagsAsync(TodoItem item)
+    {
+        error = null;
+        try
+        {
+            await Todos.AddTagsAsync(item.Id, rowTagInputs[item.Id]);
+            rowTagInputs.Clear(item.Id);
+            // Reload so the row shows the tags exactly as saved (normalised, sorted, no duplicates).
+            items = [.. await Todos.GetAllAsync()];
+        }
+        catch (ArgumentException ex)
+        {
+            error = ex.Message.Split(" (Parameter")[0];
+        }
+    }
+
+    private async Task RemoveTagAsync(TodoItem item, TodoTag tag)
+    {
+        await Todos.RemoveTagAsync(item.Id, tag.Name);
+        item.Tags.Remove(tag);
+        filter.Reconcile(items!);
     }
 
     // Ask the service instead of keeping a tally here (#1): the page then shows what a reload shows.

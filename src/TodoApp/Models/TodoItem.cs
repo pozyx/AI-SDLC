@@ -12,4 +12,7 @@ public class TodoItem
 
     /// <summary>Optional due date. A calendar date only; the time part is always 00:00.</summary>
     public DateTime? DueDate { get; set; }
+
+    /// <summary>The task's tags, in normal form (see <c>TodoService.ParseTags</c>). Empty when it has none.</summary>
+    public List<TodoTag> Tags { get; set; } = [];
 }
