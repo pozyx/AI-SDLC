@@ -23,6 +23,14 @@ html, body {
     font-size: 1rem;
 }
 
+.todo-search {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+}
+
 .todo-add button, .todo-meta {
     display: flex;
     align-items: center;
