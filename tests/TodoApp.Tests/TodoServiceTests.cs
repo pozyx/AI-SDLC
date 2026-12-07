@@ -240,4 +240,79 @@ public sealed class TodoServiceTests : IDisposable
 
         Assert.False(ServiceAt(Today.AddHours(12)).IsOverdue(item));
     }
+
+    private static bool Matches(string title, string? search) =>
+        new TodoService(null!, TimeProvider.System).MatchesSearch(new Models.TodoItem { Title = title }, search);
+
+    // AC1: substring at start, middle, end
+    [Theory]
+    [InlineData("Buy milk", "Buy")]
+    [InlineData("Buy milk", "y mi")]
+    [InlineData("Buy milk", "milk")]
+    public void MatchesSearch_SubstringAnywhere_ReturnsTrue(string title, string search)
+    {
+        Assert.True(Matches(title, search));
+    }
+
+    // AC2: case ignored
+    [Theory]
+    [InlineData("Buy milk", "MILK")]
+    [InlineData("Buy milk", "bUy")]
+    public void MatchesSearch_DifferentCase_ReturnsTrue(string title, string search)
+    {
+        Assert.True(Matches(title, search));
+    }
+
+    // AC3: Czech upper/lower case
+    [Fact]
+    public void MatchesSearch_CzechUpperLower_ReturnsTrue()
+    {
+        Assert.True(Matches("Čistit okna", "čist"));
+        Assert.True(Matches("čistit okna", "ČIST"));
+    }
+
+    // AC3: accents are not ignored
+    [Fact]
+    public void MatchesSearch_DifferentAccent_ReturnsFalse()
+    {
+        Assert.False(Matches("česta", "cesta"));
+        Assert.False(Matches("cesta", "česta"));
+    }
+
+    // AC4: outer spaces ignored
+    [Fact]
+    public void MatchesSearch_OuterSpaces_AreIgnored()
+    {
+        Assert.True(Matches("Buy milk", "  milk  "));
+        Assert.False(Matches("Pay bills", "  milk  "));
+    }
+
+    // AC4: inner spaces count
+    [Fact]
+    public void MatchesSearch_InnerSpace_Counts()
+    {
+        Assert.True(Matches("Buy milk", "buy m"));
+        Assert.False(Matches("Buymilk", "buy m"));
+    }
+
+    // AC5: empty, spaces, null match everything
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MatchesSearch_EmptyOrWhitespaceOrNull_ReturnsTrue(string? search)
+    {
+        Assert.True(Matches("Buy milk", search));
+    }
+
+    // AC7: % and _ are literal
+    [Fact]
+    public void MatchesSearch_PercentAndUnderscore_AreLiteral()
+    {
+        Assert.True(Matches("100% done", "%"));
+        Assert.False(Matches("Buy milk", "%"));
+        Assert.False(Matches("100% done", "_"));
+        Assert.False(Matches("Buy milk", "_"));
+        Assert.True(Matches("snake_case", "_"));
+    }
 }

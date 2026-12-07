@@ -22,7 +22,14 @@
         <p class="todo-error" role="alert">@error</p>
     }
 
-    @if (items is null)
+    <input type="search" class="todo-search" @bind="search" @bind:event="oninput" placeholder="Search tasks" aria-label="Search tasks" />
+
+    @{
+        // Filter once per render; a copy, so deleting a row while the loop runs is safe.
+        var visible = items?.Where(i => Todos.MatchesSearch(i, search)).ToList();
+    }
+
+    @if (items is null || visible is null)
     {
         <p>Loading…</p>
     }
@@ -30,10 +37,14 @@
     {
         <p class="todo-empty">Nothing to do. Add a task above.</p>
     }
+    else if (visible.Count == 0)
+    {
+        <p class="todo-empty todo-no-match">No tasks match "@search.Trim()".</p>
+    }
     else
     {
         <ul class="todo-list">
-            @foreach (var item in items)
+            @foreach (var item in visible)
             {
                 var overdue = Todos.IsOverdue(item);
                 <li class="@RowClass(item, overdue)">
@@ -64,6 +75,7 @@
     private string newTitle = string.Empty;
     private DateTime? newDueDate;
     private string? error;
+    private string search = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {

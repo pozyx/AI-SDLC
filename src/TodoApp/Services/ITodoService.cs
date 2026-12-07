@@ -22,4 +22,7 @@ public interface ITodoService
     Task DeleteAsync(int id);
 
     Task<int> CountRemainingAsync();
+
+    /// <summary>True when the title contains the trimmed search text (case ignored, matched literally); empty search matches all.</summary>
+    bool MatchesSearch(TodoItem item, string? search);
 }
