@@ -20,7 +20,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
 
     public async Task<TodoItem> AddAsync(string title, DateTime? dueDate = null)
     {
-        if (string.IsNullOrEmpty(title))
+        if (string.IsNullOrWhiteSpace(title))
         {
             throw new ArgumentException("Title is required.", nameof(title));
         }
