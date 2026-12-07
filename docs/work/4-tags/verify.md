@@ -33,11 +33,13 @@ Not covered: AC9 only in part (bar order seen in steps 3 and 10; distinct/sorted
 AC1 (no tags) seen for "Call bank"; also covered by `Add_WithoutTags_StoresNoTags`.
 
 Observations (not failures):
-- **Layout:** the add form now has four controls and is wider than the 32rem column: the Add button
-  sticks out and the page scrolls sideways (see screenshot). Long chips like `side project ✕` wrap inside
-  the chip. Not in the ACs; a small CSS fix (let the add form wrap, `white-space: nowrap` on chips).
+- **Layout (fixed after the run, at Martin's request):** the add form had four controls and was wider
+  than the 32rem column, so the Add button stuck out and the page scrolled sideways; long chips like
+  `side project ✕` wrapped inside the chip. Fix in `app.css`: the add form wraps (title on its own line,
+  date + tags + Add on the next), chips don't wrap. Re-checked in the browser on port 5301: no sideways
+  scroll, chips on one line. The screenshot below is from that re-check.
 - Chrome's console issue "A form field element should have an id or name attribute" now counts more
   inputs (the tags box and one per row). Same harmless issue as in #3.
 - One 404 for a static resource on first load (favicon), as in #3.
 
-Screenshot after step 6 (filter `home` active): [smoke-test.png](smoke-test.png).
+Screenshot after the layout fix, filter `home` active: [smoke-test.png](smoke-test.png).
