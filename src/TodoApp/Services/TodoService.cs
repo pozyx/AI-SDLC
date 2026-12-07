@@ -9,17 +9,58 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
     public const int MaxTitleLength = 200;
     public const int MaxTagLength = 30;
 
-    public static IReadOnlyList<string> ParseTags(string? input) => throw new NotImplementedException();
+    /// <summary>
+    /// Splits comma-separated input into tags in normal form: trimmed, inner whitespace collapsed to one space,
+    /// lower-cased. Empty entries are dropped, duplicates removed, the result sorted. Throws when a tag is too long.
+    /// </summary>
+    public static IReadOnlyList<string> ParseTags(string? input)
+    {
+        var tags = (input ?? string.Empty)
+            .Split(',')
+            .Select(NormalizeTag)
+            .Where(t => t.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
-    public Task AddTagsAsync(int id, string tags) => throw new NotImplementedException();
+        var tooLong = tags.FirstOrDefault(t => t.Length > MaxTagLength);
+        if (tooLong is not null)
+        {
+            throw new ArgumentException($"A tag must be at most {MaxTagLength} characters: \"{tooLong}\".", nameof(input));
+        }
 
-    public Task RemoveTagAsync(int id, string tag) => throw new NotImplementedException();
+        return tags;
+    }
+
+    private static string NormalizeTag(string raw) =>
+        string.Join(' ', raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+
+    public async Task AddTagsAsync(int id, string tags)
+    {
+        var names = ParseTags(tags);
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var item = await db.Todos.Include(t => t.Tags).SingleOrDefaultAsync(t => t.Id == id)
+            ?? throw new KeyNotFoundException($"Todo {id} not found.");
+        foreach (var name in names.Where(n => !item.Tags.Any(g => g.Name == n)))
+        {
+            item.Tags.Add(new TodoTag { Name = name });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    public async Task RemoveTagAsync(int id, string tag)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        await db.Set<TodoTag>().Where(g => g.TodoItemId == id && g.Name == tag).ExecuteDeleteAsync();
+    }
 
     public async Task<IReadOnlyList<TodoItem>> GetAllAsync()
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         return await db.Todos
             .AsNoTracking()
+            .Include(t => t.Tags.OrderBy(g => g.Name))
             .OrderBy(t => t.CreatedAt)
             .ThenBy(t => t.Id)
             .ToListAsync();
@@ -37,11 +78,15 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
             throw new ArgumentException($"Title must be at most {MaxTitleLength} characters.", nameof(title));
         }
 
+        // Validated before anything is saved, so a bad tag adds no task at all.
+        var tagNames = ParseTags(tags);
+
         var item = new TodoItem
         {
             Title = title,
             CreatedAt = clock.GetUtcNow().UtcDateTime,
             DueDate = dueDate?.Date,
+            Tags = [.. tagNames.Select(n => new TodoTag { Name = n })],
         };
 
         await using var db = await dbFactory.CreateDbContextAsync();

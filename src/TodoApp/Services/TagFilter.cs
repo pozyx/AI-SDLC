@@ -2,19 +2,44 @@ using TodoApp.Models;
 
 namespace TodoApp.Services;
 
+/// <summary>
+/// The list's tag filter (#4): which tag is chosen and the rules for when it clears itself.
+/// Kept out of Home.razor so the rules are unit-tested.
+/// </summary>
 public class TagFilter
 {
+    /// <summary>The chosen tag, or null when all tasks show.</summary>
     public string? Active { get; private set; }
 
-    public void Choose(string tag) => throw new NotImplementedException();
+    public void Choose(string tag) => Active = tag;
 
-    public void Clear() => throw new NotImplementedException();
+    public void Clear() => Active = null;
 
-    public IReadOnlyList<string> TagsInUse(IEnumerable<TodoItem> items) => throw new NotImplementedException();
+    /// <summary>Every tag used by at least one task, distinct and sorted.</summary>
+    public IReadOnlyList<string> TagsInUse(IEnumerable<TodoItem> items) =>
+        items.SelectMany(i => i.Tags).Select(g => g.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
 
-    public IEnumerable<TodoItem> Apply(IEnumerable<TodoItem> items) => throw new NotImplementedException();
+    /// <summary>The tasks to show, in their original order.</summary>
+    public IEnumerable<TodoItem> Apply(IEnumerable<TodoItem> items) =>
+        Active is null ? items : items.Where(i => HasActiveTag(i));
 
-    public void Reconcile(IEnumerable<TodoItem> items) => throw new NotImplementedException();
+    /// <summary>Call after a tag is removed or a task deleted: clears the filter when no task has its tag anymore.</summary>
+    public void Reconcile(IEnumerable<TodoItem> items)
+    {
+        if (Active is not null && !items.Any(HasActiveTag))
+        {
+            Clear();
+        }
+    }
 
-    public void OnAdded(TodoItem item) => throw new NotImplementedException();
+    /// <summary>Call after a task is added: clears the filter when the new task wouldn't show.</summary>
+    public void OnAdded(TodoItem item)
+    {
+        if (Active is not null && !HasActiveTag(item))
+        {
+            Clear();
+        }
+    }
+
+    private bool HasActiveTag(TodoItem item) => item.Tags.Any(g => g.Name == Active);
 }

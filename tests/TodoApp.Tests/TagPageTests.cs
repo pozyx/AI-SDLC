@@ -99,9 +99,10 @@ public sealed class TagPageTests : IDisposable
         await service.AddAsync("Task");
         var page = RenderHome();
 
-        var input = Row(page, "Task").QuerySelector("input.todo-tag-add")!;
-        await input.ChangeAsync("Home");
-        await input.KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        await Row(page, "Task").QuerySelector("input.todo-tag-add")!.ChangeAsync("Home");
+        // Find the input again: the change re-rendered the page, so the old element's handler id is stale.
+        await Row(page, "Task").QuerySelector("input.todo-tag-add")!
+            .KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
 
         Assert.Single(Row(page, "Task").QuerySelectorAll(".todo-tag"));
         var reloaded = RenderHome();
