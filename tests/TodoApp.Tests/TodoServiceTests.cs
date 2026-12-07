@@ -32,6 +32,36 @@ public sealed class TodoServiceTests : IDisposable
         await Assert.ThrowsAsync<ArgumentException>(() => service.AddAsync(""));
     }
 
+    public static TheoryData<string> WhitespaceOnlyTitles() => new()
+    {
+        " ",
+        "   ",
+        "\t",
+        "\n",
+        " \t\r\n ",
+        new string(' ', TodoService.MaxTitleLength + 1),
+    };
+
+    // AC2: whitespace-only titles are refused as blank (even when also too long) and nothing is stored.
+    [Theory]
+    [MemberData(nameof(WhitespaceOnlyTitles))]
+    public async Task Add_RejectsWhitespaceOnlyTitle(string title)
+    {
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => service.AddAsync(title));
+
+        Assert.StartsWith("Title is required.", ex.Message);
+        Assert.Empty(await service.GetAllAsync());
+    }
+
+    // AC4: a real title with surrounding spaces is stored exactly as typed.
+    [Fact]
+    public async Task Add_TitleWithSurroundingSpaces_StoredAsTyped()
+    {
+        await service.AddAsync("  milk  ");
+
+        Assert.Equal("  milk  ", Assert.Single(await service.GetAllAsync()).Title);
+    }
+
     [Fact]
     public async Task Add_RejectsTitleOverMaxLength()
     {
