@@ -1,7 +1,7 @@
 # Review: Search tasks by title (#5)
 
 PR: [#23](https://github.com/pozyx/AI-SDLC/pull/23)
-Merge: not approved yet
+Approved for merge by Martin on 2026-12-07 (in chat)
 
 ## Findings
 | # | Source | Finding | Decision | Why / commit |
