@@ -7,6 +7,13 @@ namespace TodoApp.Services;
 public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvider clock) : ITodoService
 {
     public const int MaxTitleLength = 200;
+    public const int MaxTagLength = 30;
+
+    public static IReadOnlyList<string> ParseTags(string? input) => throw new NotImplementedException();
+
+    public Task AddTagsAsync(int id, string tags) => throw new NotImplementedException();
+
+    public Task RemoveTagAsync(int id, string tag) => throw new NotImplementedException();
 
     public async Task<IReadOnlyList<TodoItem>> GetAllAsync()
     {
@@ -18,7 +25,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
             .ToListAsync();
     }
 
-    public async Task<TodoItem> AddAsync(string title, DateTime? dueDate = null)
+    public async Task<TodoItem> AddAsync(string title, DateTime? dueDate = null, string? tags = null)
     {
         if (string.IsNullOrEmpty(title))
         {

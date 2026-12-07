@@ -12,4 +12,8 @@ public class TodoItem
 
     /// <summary>Optional due date. A calendar date only; the time part is always 00:00.</summary>
     public DateTime? DueDate { get; set; }
+
+    // TEMPORARY stub attribute: keeps the model unchanged until the AddTags migration exists. Remove in Step 2.
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public List<TodoTag> Tags { get; set; } = [];
 }

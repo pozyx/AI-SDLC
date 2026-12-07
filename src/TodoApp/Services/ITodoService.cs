@@ -6,7 +6,11 @@ public interface ITodoService
 {
     Task<IReadOnlyList<TodoItem>> GetAllAsync();
 
-    Task<TodoItem> AddAsync(string title, DateTime? dueDate = null);
+    Task<TodoItem> AddAsync(string title, DateTime? dueDate = null, string? tags = null);
+
+    Task AddTagsAsync(int id, string tags);
+
+    Task RemoveTagAsync(int id, string tag);
 
     Task SetCompletedAsync(int id, bool isCompleted);
 
