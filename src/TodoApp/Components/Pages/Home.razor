@@ -23,7 +23,29 @@
         <p class="todo-error" role="alert">@error</p>
     }
 
-    @if (items is null)
+    <input type="search" class="todo-search" @bind="search" @bind:event="oninput" placeholder="Search tasks" aria-label="Search tasks" />
+
+    @{
+        // Filter once per render; a copy, so deleting a row while the loop runs is safe.
+        // Tag filter and search both apply: a row shows only if it has the chosen tag AND matches the search.
+        var visible = items is null ? null : filter.Apply(items).Where(i => Todos.MatchesSearch(i, search)).ToList();
+        IReadOnlyList<string> tagsInUse = items is null ? [] : filter.TagsInUse(items);
+    }
+
+    @* Outside the branches below, so the bar stays visible when the search matches nothing. *@
+    @if (tagsInUse.Count > 0)
+    {
+        <nav class="todo-filter" aria-label="Filter by tag">
+            @foreach (var tag in tagsInUse)
+            {
+                <button type="button" aria-pressed="@(tag == filter.Active ? "true" : "false")"
+                        @onclick="() => filter.Choose(tag)">@tag</button>
+            }
+            <button type="button" class="todo-filter-all" @onclick="filter.Clear">Show all</button>
+        </nav>
+    }
+
+    @if (items is null || visible is null)
     {
         <p>Loading…</p>
     }
@@ -31,23 +53,14 @@
     {
         <p class="todo-empty">Nothing to do. Add a task above.</p>
     }
+    else if (visible.Count == 0)
+    {
+        <p class="todo-empty todo-no-match">No tasks match "@search.Trim()".</p>
+    }
     else
     {
-        var tagsInUse = filter.TagsInUse(items);
-        @if (tagsInUse.Count > 0)
-        {
-            <nav class="todo-filter" aria-label="Filter by tag">
-                @foreach (var tag in tagsInUse)
-                {
-                    <button type="button" aria-pressed="@(tag == filter.Active ? "true" : "false")"
-                            @onclick="() => filter.Choose(tag)">@tag</button>
-                }
-                <button type="button" class="todo-filter-all" @onclick="filter.Clear">Show all</button>
-            </nav>
-        }
-
         <ul class="todo-list">
-            @foreach (var item in filter.Apply(items))
+            @foreach (var item in visible)
             {
                 var overdue = Todos.IsOverdue(item);
                 <li class="@RowClass(item, overdue)">
@@ -108,6 +121,7 @@
         public void Clear(int id) => texts.Remove(id);
     }
     private string? error;
+    private string search = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {

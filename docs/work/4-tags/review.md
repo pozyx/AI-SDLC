@@ -1,7 +1,8 @@
 # Review: Tags, and filtering the list by tag (#4)
 
 PR: [#25](https://github.com/pozyx/AI-SDLC/pull/25)
-Approved for merge by Martin on 2026-12-07 (in chat)
+Approved for merge by Martin on 2026-12-07 (in chat), for `5a51929`. **Superseded:** `main` (F3 search, B2 blank
+title) was merged in afterwards with conflicts resolved (finding 10), so the approval has to be renewed.
 
 ## Findings
 | # | Source | Finding | Decision | Why / commit |
@@ -15,6 +16,7 @@ Approved for merge by Martin on 2026-12-07 (in chat)
 | 7 | code-reviewer (nit) | `RemoveTagAsync` ignores an unknown task, `AddTagsAsync` throws | Waived | Same as `DeleteAsync`; the UI only removes stored chips |
 | 8 | code-reviewer (nit) | Row tag-box text isn't pruned for deleted tasks | Waived | A few strings per page; gone with the circuit |
 | 9 | Verify | Chrome hint "form field without id or name" now counts more inputs; favicon 404 | Waived | Same harmless issue as in #3 |
+| 10 | Auto-fix (merge conflict) | After #23 and #24 merged: conflicts in `Home.razor` (list loop) and `app.css` | Resolved, awaiting re-approval | Tag filter AND search; filter bar moved above the empty/no-match messages so it stays when the search matches nothing; both CSS rules kept. New test `ChooseTagAndSearch_ShowsOnlyTasksMatchingBoth_BarStaysWhenNoneMatch`; 107 tests green |
 | — | code-reviewer | Merge conflicts expected with F3 (#23) and B2 (#24) in `Home.razor`, `AddAsync`, `GetAllAsync` | — | Whichever merges second rebases, combines tag filter and search, re-runs all tests |
 | — | `claude-review` | "No issues found. Checked for bugs and CLAUDE.md compliance." | — | No workflow file changed, so it really ran (2 min). Nothing beyond what the code-reviewer agent and verify found |
 | — | CI `build-and-test` | Green on `977d958` (37 s) | — | |

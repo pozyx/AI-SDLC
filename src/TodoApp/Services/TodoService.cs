@@ -81,7 +81,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
 
     public async Task<TodoItem> AddAsync(string title, DateTime? dueDate = null, string? tags = null)
     {
-        if (string.IsNullOrEmpty(title))
+        if (string.IsNullOrWhiteSpace(title))
         {
             throw new ArgumentException("Title is required.", nameof(title));
         }
@@ -146,5 +146,12 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         return await db.Todos.CountAsync(t => !t.IsCompleted);
+    }
+
+    // In memory, not SQL: SQLite's LIKE/lower() only fold ASCII case (Č/č) and treat % and _ as wildcards (#5 AC3, AC7).
+    public bool MatchesSearch(TodoItem item, string? search)
+    {
+        var text = search?.Trim();
+        return string.IsNullOrEmpty(text) || item.Title.Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 }

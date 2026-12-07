@@ -281,4 +281,22 @@ public sealed class TagPageTests : IDisposable
 
         Assert.Empty(page.FindAll(".todo-filter"));
     }
+
+    // F2 + F3 merged: tag filter and search both apply (AND), and the filter bar stays when nothing matches.
+    [Fact]
+    public async Task ChooseTagAndSearch_ShowsOnlyTasksMatchingBoth_BarStaysWhenNoneMatch()
+    {
+        await service.AddAsync("Buy milk", null, "home");
+        await service.AddAsync("Water plants", null, "home");
+        await service.AddAsync("Buy printer paper", null, "work");
+        var page = RenderHome();
+        await ChooseAsync(page, "home");
+
+        await page.Find("input[aria-label='Search tasks']").InputAsync("buy");
+        Assert.Equal(["Buy milk"], Titles(page));
+
+        await page.Find("input[aria-label='Search tasks']").InputAsync("printer");
+        Assert.Empty(Titles(page));
+        Assert.Equal("true", FilterButton(page, "home").GetAttribute("aria-pressed"));
+    }
 }
