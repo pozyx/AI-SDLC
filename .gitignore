@@ -495,3 +495,6 @@ docs/work/.plans/
 
 # Hook state (e.g. hash of the last green test run)
 .claude/hooks/.state/
+
+# Claude Code worktrees (claude -w / desktop Worktree toggle); not ignored automatically
+.claude/worktrees/
