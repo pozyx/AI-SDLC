@@ -61,11 +61,12 @@
                             <span class="todo-tag">@tag.Name <button type="button" @onclick="() => RemoveTagAsync(item, tag)"
                                     aria-label="Remove tag @tag.Name from @item.Title">✕</button></span>
                         }
-                        <input class="todo-tag-add" placeholder="+ tag" aria-label="Add tag to @item.Title"
-                               value="@newRowTags.GetValueOrDefault(item.Id)"
-                               @oninput="e => newRowTags[item.Id] = e.Value as string ?? string.Empty"
-                               @onchange="e => newRowTags[item.Id] = e.Value as string ?? string.Empty"
-                               @onkeydown="e => AddTagsOnEnterAsync(item, e)" />
+                        @* Own form, so Enter submits it after the browser's change event has sent the full text.
+                           Sending every keystroke instead loses letters over the Blazor Server round trip. *@
+                        <form class="todo-tag-form" @onsubmit="() => AddTagsAsync(item)">
+                            <input class="todo-tag-add" placeholder="+ tag" aria-label="Add tag to @item.Title"
+                                   @bind="rowTagInputs[item.Id]" />
+                        </form>
                     </span>
                     <span class="todo-meta">
                         @if (overdue)
@@ -92,7 +93,20 @@
     private string newTags = string.Empty;
     private readonly TagFilter filter = new();
     // Text typed in each row's "add tag" box, by task id, until Enter is pressed.
-    private readonly Dictionary<int, string> newRowTags = [];
+    private readonly RowTagInputs rowTagInputs = new();
+
+    private sealed class RowTagInputs
+    {
+        private readonly Dictionary<int, string> texts = [];
+
+        public string this[int id]
+        {
+            get => texts.GetValueOrDefault(id) ?? string.Empty;
+            set => texts[id] = value;
+        }
+
+        public void Clear(int id) => texts.Remove(id);
+    }
     private string? error;
 
     protected override async Task OnInitializedAsync()
@@ -175,14 +189,13 @@
         await RefreshRemainingAsync();
     }
 
-    private async Task AddTagsOnEnterAsync(TodoItem item, KeyboardEventArgs e)
+    private async Task AddTagsAsync(TodoItem item)
     {
-        if (e.Key != "Enter") return;
         error = null;
         try
         {
-            await Todos.AddTagsAsync(item.Id, newRowTags.GetValueOrDefault(item.Id) ?? string.Empty);
-            newRowTags.Remove(item.Id);
+            await Todos.AddTagsAsync(item.Id, rowTagInputs[item.Id]);
+            rowTagInputs.Clear(item.Id);
             // Reload so the row shows the tags exactly as saved (normalised, sorted, no duplicates).
             items = [.. await Todos.GetAllAsync()];
         }

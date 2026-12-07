@@ -160,3 +160,8 @@ html, body {
     border: 1px dashed #d0d7de;
     border-radius: 4px;
 }
+
+.todo-tag-form {
+    display: inline;
+    margin: 0;
+}
