@@ -14,6 +14,13 @@ paths:
 - Verify: run a second app instance on another port with a throwaway DB (`ConnectionStrings__Todos`,
   `ASPNETCORE_ENVIRONMENT=Development`, `--no-launch-profile --urls`), never Martin's `todos.db`.
   When driving the browser, take a fresh snapshot after every re-render before clicking (stale ids hit the wrong row).
+  Parallel sessions: each item gets its own port (e.g. 5301, 5302, …), and the browser is shared, so verify one at a time.
+  A text box that acts on Enter or on each keystroke is verified by **typing** in the browser, not by filling the value:
+  bUnit doesn't type key by key, so Blazor Server round-trip bugs only show up there (Pass 3, tags).
+- After opening a PR, wait for the automated checks with **one** background `timeout 15m gh pr checks <n> --watch`
+  (no repeated checking, no scheduled wake-ups), then write `review.md` v1 (green) or report the failure (red).
+  Skip it when Auto-fix is on for that PR (one watcher only). Never wait for human reviewers: their comments arrive
+  through Auto-fix or Martin. This deliberately overrides the app's "don't watch CI" default (reasons: pass-3.md).
 
 ## Gates (approval in chat, since Pass 2)
 

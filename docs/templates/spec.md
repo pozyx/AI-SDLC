@@ -7,6 +7,8 @@ Intent: [intent.md](intent.md)
 <What the user sees and can do. Describe it, don't design classes.>
 
 ## Edge cases
+<For anything that matches or compares text: blank and whitespace-only input, case, non-ASCII letters
+(e.g. Č/č), and characters with a special meaning somewhere (`%`, `_`, `*`).>
 -
 
 ## Acceptance criteria
