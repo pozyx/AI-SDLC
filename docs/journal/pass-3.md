@@ -1,7 +1,8 @@
 # Pass 3: F2 + F3 + B2 in parallel, with custom subagents
 
 **Dates:** 2026-12-05 to 2026-12-07 (two working days) · **Raw notes:** [pass-3-notes.md](pass-3-notes.md) ·
-**Work items:** [4-tags](../work/4-tags/), [5-search](../work/5-search/), [2-blank-title](../work/2-blank-title/)
+**Work items:** [4-tags](../work/4-tags/), [5-search](../work/5-search/), [2-blank-title](../work/2-blank-title/) ·
+**PR:** [#26](https://github.com/pozyx/AI-SDLC/pull/26), approved for merge by Martin on 2026-12-07 (in chat)
 
 ## What was done
 
