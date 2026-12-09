@@ -196,3 +196,5 @@ By `claude-code-guide` (skills, permission modes, tools reference; some pages on
   nothing forces Claude to enter plan mode if it skips that step. Also to watch: where the plan-mode draft lands, worktree or main checkout.
 - Waived: `test-writer` checking the plan's status itself (the main session holds the gate). The #7 spec stays as approved: its
   order examples were recomputed and are consistent; how "highlighted" is tested and how AC21 gets an old database are for the plan.
+- Martin asked what happens if plan mode doesn't come on: he wants an automatic switch, and to be asked if it fails. The skill
+  now always says "Plan mode is on.", or asks and stops. Still an instruction, not a block: if that line is missing, Claude skipped it.
