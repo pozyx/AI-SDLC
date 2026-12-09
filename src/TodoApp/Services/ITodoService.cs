@@ -6,7 +6,8 @@ public interface ITodoService
 {
     Task<IReadOnlyList<TodoItem>> GetAllAsync();
 
-    Task<TodoItem> AddAsync(string title, DateTime? dueDate = null, string? tags = null);
+    Task<TodoItem> AddAsync(
+        string title, DateTime? dueDate = null, string? tags = null, TodoPriority priority = TodoPriority.Normal);
 
     Task AddTagsAsync(int id, string tags);
 

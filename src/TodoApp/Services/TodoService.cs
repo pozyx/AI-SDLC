@@ -79,7 +79,8 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
             .ToListAsync();
     }
 
-    public async Task<TodoItem> AddAsync(string title, DateTime? dueDate = null, string? tags = null)
+    public async Task<TodoItem> AddAsync(
+        string title, DateTime? dueDate = null, string? tags = null, TodoPriority priority = TodoPriority.Normal)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
