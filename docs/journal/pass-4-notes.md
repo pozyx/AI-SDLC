@@ -123,3 +123,42 @@ No new holes; 8 findings on 7b4bd4c.
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
+
+## After the merge: skill, hook and memory checks (2026-12-09)
+
+- **Why `/intent` was missing in the first Pass 4 session, likely answer:** right after the local `main` checkout was
+  updated, the skill appeared in that still-running session, without a restart. This fits the earlier guess that the
+  session read its skills from the main checkout, not from its worktree. Seen once, not confirmed by the docs.
+- Merging on GitHub doesn't update the local `main` checkout. It was 4 commits behind, so it had to be pulled first.
+- New worktree session (branch `claude/session-start-message-branch-08a4f6`): `/intent` is listed from the start, and the
+  SessionStart line shows the worktree's branch, not `main`. The hook fix works here.
+- Auto memory is on there: the session's instructions include the memory folder, which belongs to the main repo path
+  rather than the worktree. Nothing saved yet by that session.
+- `/intent 7` ran in that session: two questions, one draft, approved without changes. The skill's base directory was the
+  **main checkout's** `.claude/skills/intent`, although the worktree has its own copy. This supports the explanation
+  above. So edits to a skill on a worktree branch may not take effect there until merged and pulled to local `main`.
+
+## Second skill: /spec (2026-12-09)
+
+- Martin's first feedback on `/intent`: nothing to change. So `/spec` has the same shape: check the gate before it, ask
+  what's unclear, draft, ask for approval, stop.
+- Then, after seeing `/spec`, Martin removed the cap of three questions from both: it nudges the user to accept everything
+  that wasn't asked, even when something critical is left. Now: ask wherever a wrong guess would matter, in rounds if
+  there are many; decide details with an obvious default and list them at approval (`/intent` didn't require that list).
+- `.claude/skills/spec/`: `SKILL.md` + `template.md` (moved from `docs/templates/`). New compared with the template:
+  it stops without an approved intent, checks today's behaviour before writing "as today", covers every success
+  criterion with an AC, and keeps AC numbers stable. The edge-case list now also has dates (the midnight gap in #3),
+  list order and existing features.
+- First trial: #7, whose intent is approved. Not run yet.
+- The Bash guard blocked a search that named the sealed folder only to *exclude* it. Safe, but a false alarm; searching
+  named folders instead worked.
+- `code-reviewer` on 6c22a0e: no bugs, 5 suggestions. Fixed 4 in `/spec`: a changed spec means checking the plan and tests;
+  stop when an answer changes the intent; remove the template's hints; "one scenario" per AC instead of "one
+  behaviour". Waived: several folders for one issue (unlikely). For the #7 spec: *unticking* must move a task back up too.
+
+## PR #28: /spec skill (2026-12-09)
+
+- Checks green on 33c4fd3: build-and-test 32 s, claude-review 58 s, "No issues found".
+- No finished work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-09 (in chat)
