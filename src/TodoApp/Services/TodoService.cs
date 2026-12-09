@@ -79,7 +79,8 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
             .ToListAsync();
     }
 
-    public async Task<TodoItem> AddAsync(string title, DateTime? dueDate = null, string? tags = null)
+    public async Task<TodoItem> AddAsync(
+        string title, DateTime? dueDate = null, string? tags = null, TodoPriority priority = TodoPriority.Normal)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -99,6 +100,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
             Title = title,
             CreatedAt = clock.GetUtcNow().UtcDateTime,
             DueDate = dueDate?.Date,
+            Priority = priority,
             Tags = [.. tagNames.Select(n => new TodoTag { Name = n })],
         };
 
@@ -125,6 +127,21 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         item.DueDate = dueDate?.Date;
         await db.SaveChangesAsync();
     }
+
+    public async Task SetPriorityAsync(int id, TodoPriority priority)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var item = await db.Todos.FindAsync(id)
+            ?? throw new KeyNotFoundException($"Todo {id} not found.");
+        item.Priority = priority;
+        await db.SaveChangesAsync();
+    }
+
+    // OrderBy is stable, so tasks that tie keep the order they came in.
+    public IEnumerable<TodoItem> SortByPriority(IEnumerable<TodoItem> items) =>
+        items.OrderBy(i => i.IsCompleted).ThenByDescending(i => i.Priority);
+
+    public bool IsHighlighted(TodoItem item) => !item.IsCompleted && item.Priority == TodoPriority.High;
 
     // Compare calendar dates, not moments: a task due today isn't overdue until tomorrow starts.
     public bool IsOverdue(TodoItem item) =>
