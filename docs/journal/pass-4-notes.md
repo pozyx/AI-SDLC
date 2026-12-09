@@ -152,3 +152,6 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 - First trial: #7, whose intent is approved. Not run yet.
 - The Bash guard blocked a search that named the sealed folder only to *exclude* it. Safe, but a false alarm; searching
   named folders instead worked.
+- `code-reviewer` on 6c22a0e: no bugs, 5 suggestions. Fixed 4 in `/spec`: a changed spec means checking the plan and tests;
+  stop when an answer changes the intent; remove the template's hints; "one scenario" per AC instead of "one
+  behaviour". Waived: several folders for one issue (unlikely). For the #7 spec: *unticking* must move a task back up too.
