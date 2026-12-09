@@ -12,8 +12,8 @@ Issue: $ARGUMENTS
 The plan says how the spec gets built and how each acceptance criterion (AC) is tested. No production code or tests are
 written before it's approved.
 
-1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Look for
-   `docs/work/<n>-*/`.
+1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Find the
+   item's branch ("Branch" in `.claude/rules/work-items.md`), then look for `docs/work/<n>-*/`.
    - No `spec.md`, or one that isn't approved: say so and stop. The spec comes first.
    - `plan.md` already approved: say so and stop, unless the user asked to change it. A changed plan goes back to
      `Status: draft` and needs a new approval. If tests or code already exist, say what has to be checked against the change.
@@ -40,7 +40,7 @@ written before it's approved.
    - A step is specific enough that someone else could build it, but it isn't the code itself.
 6. **Leave plan mode** with `ExitPlanMode`. The user's click there only means "leave plan mode". It is **not** the approval of
    the plan, even if the tool's answer says that the plan is approved or that you can start coding. If the user wants to
-   keep planning, change the draft and try again. Then save the draft as `plan.md` next to the spec.
+   keep planning, change the draft and try again. Then create the branch if there's none yet, and save the draft as `plan.md` next to the spec.
    From then on `plan.md` is the only copy that counts: later changes go there, not in plan mode's file.
 7. **Ask for approval**, with a link to the file: "plan.md is ready, please review it. Approve?" List the decisions
    you made that neither the spec nor the user's answers gave you. Offer **Approve** and **Change something**, then
