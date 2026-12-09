@@ -50,6 +50,10 @@ html, body {
     gap: 0.5rem;
 }
 
+.todo-meta {
+    margin-left: auto;
+}
+
 .todo-due {
     font: inherit;
     font-size: 0.875rem;
@@ -101,8 +105,11 @@ html, body {
     margin: 0;
 }
 
+/* Wraps when a row doesn't fit; priority, date and delete stay together on the right. */
 .todo-list li {
     display: flex;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
     align-items: center;
     justify-content: space-between;
     padding: 0.5rem 0;
