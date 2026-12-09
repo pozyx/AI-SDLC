@@ -80,6 +80,12 @@ for cmd, want in REVIEWER:
     failures += got != want
     print("ok  " if got == want else "FAIL", f"{str(got):5} Rev   {cmd}")
 # Fail closed: input the hook can't read is denied, not waved through.
+for raw in ["not json", "{}", '{"tool_input": {"file_path": 42}}', '{"tool_input": {"file_path": "a\\u0000b"}}']:
+    out = subprocess.run([sys.executable, os.path.join(HERE, "protect_paths.py")],
+                         input=raw, capture_output=True, text=True).stdout
+    got = json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None
+    failures += got != "deny"
+    print("ok  " if got == "deny" else "FAIL", f"{str(got):5} Edit  (bad input) {raw}")
 for raw in ["not json", '{"tool_name": "Bash"}', '{"tool_name": "Bash", "tool_input": {"command": 42}}']:
     out = subprocess.run([sys.executable, os.path.join(HERE, "reviewer_git_only.py")],
                          input=raw, capture_output=True, text=True).stdout
@@ -103,9 +109,9 @@ def worktree_cases():
             subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
                            cwd=cwd, check=True, capture_output=True)
 
-        for repo in (main, other):
+        for repo, branch in ((main, "main"), (other, "other")):
             os.makedirs(repo)
-            git(repo, "init", "-b", "main")
+            git(repo, "init", "-b", branch)
             git(repo, "commit", "--allow-empty", "-m", "x")
         git(main, "worktree", "add", "-b", "topic", tree)
         os.makedirs(os.path.join(tree, "src"))
@@ -121,7 +127,7 @@ def worktree_cases():
             (tree, f"{tree}/docs/.answers/x.md", "deny"), (tree, "docs/.answers/x.md", "deny"),
             (tree, f"{main}/docs/.answers/x.md", "deny"), (main, f"{tree}/docs/.answers/x.md", "deny"),
             (tree, f"{tree}/.github/workflows/ci.yml", "ask"), (tree, f"{tree}/src/a.cs", None),
-            (tree, f"{other}/.github/workflows/ci.yml", None),
+            (f"{tree}/src", "../docs/.answers/x.md", "deny"),
         ]:
             out = hook("protect_paths.py", cwd, {"file_path": path})
             got = json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None

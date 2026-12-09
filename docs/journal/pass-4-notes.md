@@ -102,3 +102,16 @@ By `claude-code-guide` (code.claude.com/docs: skills, memory, hooks). Settings r
 - Martin's name is gone from CLAUDE.md, tutor mode, rules, agents, hooks, templates and the skill. Approval lines use
   `<approver>`, the first name from `git config user.name`.
 - CI-watch rule fixed (carried over from Pass 3): wait until checks are listed, then `--watch`.
+
+## code-reviewer on the 4a branch (2026-12-09, 53K tokens, 95 s)
+
+No new holes; 8 findings on 7b4bd4c.
+- Fixed: (1) `protect_paths.py` let the edit through if it crashed: now denies. (2) Its git calls could outlast the hook's
+  timeout: it no longer uses git, it matches the end of the path, so `worktree.py` now serves the other three hooks.
+  (3) A test that couldn't fail (both test repos were on `main`). (4) `<approver>` could have become a bot's name in a
+  GitHub Action. (7) The work-item rules now also load for `.claude/skills/**`.
+- Waived: (5) the CI-watch command may ask for permission and polls up to 15 minutes if no check ever appears: that's
+  what the timeout is for. (6) `Status:` line differs from the spec / plan templates until those become skills.
+  (8) Relative paths resolve from the checkout root in `format_cs`: edit tools send absolute paths.
+- The fixes were tested but not reviewed again by the agent; `claude-review` sees them on the PR.
+- Lesson: Claude's first fix added machinery (ask git which checkout); the review led to a simpler one that needs none.
