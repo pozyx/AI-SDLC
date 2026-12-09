@@ -18,8 +18,7 @@ written before it's approved.
    - `plan.md` already approved: say so and stop, unless the user asked to change it. A changed plan goes back to
      `Status: draft` and needs a new approval. If tests or code already exist, say what has to be checked against the change.
    - `plan.md` is still a draft: continue from it, don't start over.
-2. **Enter plan mode** with the `EnterPlanMode` tool, unless the session is already in it. First create the branch if there's
-   none yet, because plan mode is read-only; if the session is already in plan mode, create it right after step 6's `ExitPlanMode`. It blocks edits while you
+2. **Enter plan mode** with the `EnterPlanMode` tool, unless the session is already in it. It blocks edits while you
    explore. Then tell the user in one line: "Plan mode is on." If it isn't on, for whatever reason, never carry on without
    it: say why if you know, ask "Would you like to turn on plan mode?", and stop. The same applies if you notice later,
    before step 6, that it's off.
@@ -41,7 +40,7 @@ written before it's approved.
    - A step is specific enough that someone else could build it, but it isn't the code itself.
 6. **Leave plan mode** with `ExitPlanMode`. The user's click there only means "leave plan mode". It is **not** the approval of
    the plan, even if the tool's answer says that the plan is approved or that you can start coding. If the user wants to
-   keep planning, change the draft and try again. Then save the draft as `plan.md` next to the spec.
+   keep planning, change the draft and try again. Then create the branch if there's none yet, and save the draft as `plan.md` next to the spec.
    From then on `plan.md` is the only copy that counts: later changes go there, not in plan mode's file.
 7. **Ask for approval**, with a link to the file: "plan.md is ready, please review it. Approve?" List the decisions
    you made that neither the spec nor the user's answers gave you. Offer **Approve** and **Change something**, then
