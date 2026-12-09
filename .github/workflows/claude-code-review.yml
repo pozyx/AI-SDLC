@@ -36,14 +36,46 @@ jobs:
       - name: Run Claude Code Review
         id: claude-review
         uses: anthropics/claude-code-action@v1
+        env:
+          # The action stops at Claude's first result. With a helper agent still running in the background, that is
+          # "I'll wait for it": no review, but a green check. This makes Claude wait for its helpers instead.
+          # https://github.com/anthropics/claude-code-action/issues/1852
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Review commits that @claude pushes to a PR (actor github-actions[bot]). Explicit name, never '*'.
           allowed_bots: 'github-actions[bot]'
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
-          prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
+          # The plugin may skip a PR it finds trivial. Here every PR needs a review, or the next step fails.
+          prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }} (Every PR in this repository needs a code review, including small and documentation-only ones.)'
           claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 
+      # A green check must mean that there is a review. It can be from an earlier push: the plugin doesn't review a PR
+      # again once Claude has commented on it.
+      - name: Check that the review was posted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # No findings: one summary comment. Findings: inline comments only.
+          summaries=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "claude[bot]" and (.body | test("code review"; "i"))) | .id' | wc -l)
+          inline=$(gh api --paginate "repos/$REPO/pulls/$PR/comments" \
+            --jq '.[] | select(.user.login == "claude[bot]") | .id' | wc -l)
+          echo "Claude's comments on PR $PR: $summaries summary, $inline inline"
+          if [ $((summaries + inline)) -gt 0 ]; then
+            exit 0
+          fi
+          # The action refuses to run when the PR changes this file, so such a PR can't get a review from it.
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+          if grep -qxF '.github/workflows/claude-code-review.yml' <<< "$files"; then
+            echo "::warning::Not reviewed by Claude: this PR changes the review workflow itself. Review it another way."
+            exit 0
+          fi
+          echo "::error::The review step finished, but Claude posted no review on this PR."
+          exit 1
