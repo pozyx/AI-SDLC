@@ -172,3 +172,22 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 - `/spec 7` ran in that session: one round of three questions (order of finished tasks, how priority shows in a row, the
   order switch), all answered with the suggested option. One draft, 21 ACs, five own decisions listed at approval,
   approved without changes. Unticking is covered (AC14).
+- Martin's feedback on `/spec` after the trial: nothing to change.
+
+## Docs check for /plan-work: skills and plan mode (2026-12-09)
+
+By `claude-code-guide` (skills, permission modes, tools reference; some pages only partly read).
+- It found no skill field that starts plan mode; `permissionMode` is for subagents. Claude can enter plan mode itself
+  (`EnterPlanMode`, listed as needing no permission). Whether a skill may tell it to: not documented, so the trial has to show it.
+- Leaving plan mode (`ExitPlanMode`) always asks the user. Edits stay blocked until then.
+- Not found: whether a skill's `allowed-tools` gets around plan mode's block, and how a relative `plansDirectory` resolves in a worktree.
+
+## Third skill: /plan-work (2026-12-09)
+
+- Same shape as `/spec`. Martin's choice: the skill switches to plan mode by itself, so edits are blocked while Claude
+  explores. Cost: two clicks, one to leave plan mode and one to approve `plan.md`. The skill says the first isn't the second.
+- `.claude/skills/plan-work/`: `SKILL.md` + `template.md` (moved from `docs/templates/`). New in the template: Context, Design
+  choices and Verification, which the #4 plan already had.
+- `test-writer` may not touch entities or migrations, so a plan that needs a new column puts those before the tests.
+- First trial: #7, in a new session after the merge. Not run yet. To watch: does Claude really enter plan mode because the
+  skill says so, and does it stop at the approval after leaving it?
