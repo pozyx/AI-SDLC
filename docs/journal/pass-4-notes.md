@@ -162,3 +162,21 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 - No finished work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
+
+## PR #30: the review check was green without a review (2026-12-09)
+
+- On PR #29 `claude-review` was green twice, but Claude had posted nothing. Noticed only because the result was read, not just
+  the colour. Martin: "This shouldn't happen now."
+- Very likely cause: [claude-code-action#1852](https://github.com/anthropics/claude-code-action/issues/1852). The action stops at
+  Claude's first result, also when that is "I'll wait for my background agent". Seen in one of two local runs of the same
+  review; not proven for the real runs, because their output is hidden (and showing it would be public).
+- First guess was wrong: the plugin's "does this PR need a review?" pre-check. It said "proceed" in three of three local tries.
+- Fix: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` for the review, a prompt that says every PR needs one, and a step that fails the
+  check when there is no review. Run against real PRs: 23 to 28 pass, 29 fails.
+- A PR that changes the review workflow can't be reviewed by it (the action refuses). Such a PR passes with a warning.
+- Still open: the plugin skips a PR that Claude has already commented on, so commits pushed after the first review aren't reviewed.
+- `code-reviewer` on 4f089b2: fixed that answers from the `@claude` job could count as a review. Waived: the same for its inline
+  comments, and the check depending on the plugin's heading "## Code review" (it would fail loudly).
+- Checks green on e004a8b; `claude-review` with the "not reviewed" warning, as expected.
+
+Approved for merge by Martin on 2026-12-09 (in chat)
