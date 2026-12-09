@@ -264,3 +264,45 @@ Lessons (details in `docs/work/7-priority/review.md`):
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
+
+## Martin's comments before a break (2026-12-09): discuss first when 4a continues
+
+Written down, not discussed. The comments are Martin's, shortened; "Claude" marks what Claude added.
+
+1. **Unclear permission prompts.** Prompts for pushing, merging and explicit approvals make sense. Others looked read-only: finding the
+   review's result in a log, waiting for checks, reading review comments. Either justify them or relax the rules.
+   - Claude, causes of the four examples (from screenshots):
+     - One was a **false alarm of our own hook**, not a write. `guard_bash.py` asks when a command names `.github/workflows` and contains a
+       `>` anywhere. Here the `>` was `2>/dev/null`, and the workflow file was only read.
+     - The other three contain `gh api`, which is on the "ask" list in `.claude/settings.json` because it can also write. Here it only read
+       inline review comments. One of them also had a shell variable, which the prompt gave as its reason.
+   - Claude, ideas: make the hook look at where the `>` points; a small read-only script for "wait for the checks and show the review"
+     that can be allowed by name; Claude keeps `gh api` out of commands that don't need it.
+2. **Worktree names.** A session with a worktree is named after the first message, which may not say what the session is about. Martin
+   saw no way to rename the worktree later. A note to himself: start such a session with a meaningful first message.
+3. **Pacing.** Pass 4 was split into 4a and 4b, and 4a is still too long: a lot of work, and maybe halfway. An observation, no action asked.
+4. **Two levels at once.** We kept jumping between real work on the to-do app and improving the process. Each step was clear, but it was
+   hard to keep track of the whole, and it isn't what a normal development cycle looks like. Still, in a real project process
+   improvements would also come up naturally during the work, so there will always be some of this meta level.
+5. **Idea: a "process improver" or "process doctor" skill.** It goes through recent work and what got in the way, and suggests what to
+   improve in the process. Started by hand, or automatically at some point, e.g. after each finished feature. Martin wants Claude's
+   opinion: useful, or overcomplicated?
+   - Claude, to consider then: it overlaps with the planned `journal` and `/triage-memory` skills, so maybe one skill instead of three.
+     It could also help with 4: collect process ideas during the work and handle them afterwards.
+6. **What is the result of the whole course?** It has to be clear at the end what is what. On GitHub the repo now looks like a to-do app
+   with some extra files under `.claude` and `docs`. Martin wants:
+   - **Learning material:** a blog article, a presentation or a multi-step guide.
+   - **The process itself** (skills, hooks and the rest) as a base or template for a real project, probably as the plugin.
+   - **The to-do app**, as the practice project.
+   - **A way to continue the course later:** practise more or improve the process on the same app.
+   - Open: one repo or several. Don't overcomplicate it, but explain and structure it.
+   - Claude: the plan covers part of this. Pass 6 has a guide, an optional slide deck, and a README as the entry point that also says how to
+     run the passes again; 4b has the plugin. Not planned: using the result as a template for a real project, and one repo or
+     several. Worth deciding before the plugin is built, because it affects where the plugin lives.
+
+Suggested places: 1 in 4a, before the remaining skills; 2 and 3 in the Pass 4 journal; 4 and 5 when the `journal` skill is designed;
+6 before 4b starts.
+
+Where 4a stands: `/intent`, `/spec`, `/plan-work` are done. Still to do: `/review-work`, `verify` and `journal` skills, the review-before-PR gate
+compared with `/open-pr`, trigger tests for the skills, the short comparison, `/triage-memory`. Claude's suggestion: `verify` first, with
+#31 as the trial item, which is also the first real run of the branch rule.
