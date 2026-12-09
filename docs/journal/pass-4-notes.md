@@ -256,3 +256,11 @@ Lessons (details in `docs/work/7-priority/review.md`):
 - The git commands were tried in a scratch clone. The skills themselves haven't run with the new rule yet; first trial: #31.
 - **`code-reviewer` must read every changed file** except generated ones and images, and starts its report with "Incomplete review" if
   it didn't. Its branch name pattern was from Pass 3 and is updated.
+
+## PR #33: skills handle their own branch (2026-12-09)
+
+- Checks green on 7beabbd: build-and-test 25 s, claude-review 1 m 2 s, "No issues found" (it also saw the fixes made after the
+  `code-reviewer` findings).
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-09 (in chat)
