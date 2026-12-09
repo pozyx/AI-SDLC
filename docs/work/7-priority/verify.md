@@ -40,6 +40,8 @@ Not checked here with their exact lists: AC9, AC10 and AC19. They are covered by
 ## Notes
 - Steps 9 and 10 used real key presses. In step 10 the delete was clicked by script, so that focus stayed in the box.
   The other steps were scripted clicks and change events, reading the browser's live state (what is ticked and selected).
+- The migration test for AC21 was green from the start, so it was tried once with a wrong default (-1) in the migration. It failed
+  with "Expected: Normal, Actual: Low"; the default was then restored.
 - The console shows a 404 and the "form field should have an id or name" notices. Both were already noted in #5.
 
 Screenshot: [smoke-test.png](smoke-test.png) (sorted by priority, after the fix)
