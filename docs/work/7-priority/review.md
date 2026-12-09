@@ -1,7 +1,7 @@
 # Review: Task priority, and sorting by priority (#7)
 
 PR: [#32](https://github.com/pozyx/AI-SDLC/pull/32), also closes [#18](https://github.com/pozyx/AI-SDLC/issues/18)
-Not approved for merge yet.
+Approved for merge by Martin on 2026-12-09 (in chat)
 
 ## Findings
 Martin agreed to the decisions on findings 3–8 in chat on 2026-12-09, before the PR was opened.
