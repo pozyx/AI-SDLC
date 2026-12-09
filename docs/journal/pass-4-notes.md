@@ -155,3 +155,10 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 - `code-reviewer` on 6c22a0e: no bugs, 5 suggestions. Fixed 4 in `/spec`: a changed spec means checking the plan and tests;
   stop when an answer changes the intent; remove the template's hints; "one scenario" per AC instead of "one
   behaviour". Waived: several folders for one issue (unlikely). For the #7 spec: *unticking* must move a task back up too.
+
+## PR #28: /spec skill (2026-12-09)
+
+- Checks green on 33c4fd3: build-and-test 32 s, claude-review 58 s, "No issues found".
+- No finished work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-09 (in chat)
