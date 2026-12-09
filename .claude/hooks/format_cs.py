@@ -14,6 +14,8 @@ import os
 import subprocess
 import sys
 
+from worktree import locate
+
 
 def digest(path: str) -> str:
     with open(path, "rb") as f:
@@ -26,8 +28,7 @@ def main() -> int:
     if not path.endswith(".cs"):
         return 0
 
-    project = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd", "."))
-    target = os.path.realpath(os.path.join(project, path))
+    project, target = locate(event, path)
     rel = os.path.relpath(target, project)
     if rel.startswith("..") or not os.path.isfile(target):
         return 0  # outside the repo, or deleted

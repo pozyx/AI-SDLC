@@ -1,0 +1,125 @@
+# Pass 4: raw notes (input for pass-4.md)
+
+## Carried over from the end of Pass 3 (2026-12-07)
+
+- **Fix the CI-watch rule** in `.claude/rules/work-items.md`. Its first real use (PR #26) failed: started right
+  after a push, `gh pr checks --watch` exited at once with "no checks reported" (GitHub hadn't registered the new
+  head's checks yet). Working form: inside the timeout, first wait until `gh pr checks <n>` lists checks, then
+  `--watch`. The second try woke the session once, both green; merged with `--match-head-commit`.
+- Open decisions from pass-3.md: strict status checks on `main`; Chrome DevTools MCP `--isolated`; a new issue for
+  the due date kept after a refused add; "Progress MCP" share of always-on context.
+- Pass 4 plan additions: review-before-PR gate (hook + skill comparison); visual phase indicator per session (all
+  options: title prefix, sidebar sections, statusLine, desktop mod).
+- Start Pass 4 in a **fresh session** (resuming this long one costs a full re-cache).
+
+## Usage baseline (start of Pass 4, 2026-12-09)
+
+- 5-hour limit 4% (resets 20:10), weekly 14% (resets Mon 16:00). Pass 3's parallel part ended at weekly 10%.
+- This session so far: $0.35, Opus 100%, cache hit 90%; cache read 272.2K, cache write 30.5K, output 2.7K.
+
+## Found at the start
+
+- The SessionStart hook reported "Branch: main; 1 uncommitted change(s)" in a session running in a clean worktree on
+  `claude/pass-4-3cf7f8`: it prefers `CLAUDE_PROJECT_DIR` (apparently the main checkout here) over the event's `cwd`. To fix.
+- These notes were untracked in the main checkout, so the worktree didn't have them; copied here.
+- Decision (Martin, 2026-12-09): split Pass 4 into **4a** (skills, review-before-PR gate, auto memory on) and **4b**
+  (plugin, phase indicator, F4 using only the plugin). Plan §8 updated.
+
+## Docs check: skills and auto memory (2026-12-09)
+
+By `claude-code-guide` (code.claude.com/docs: skills, memory, hooks). Settings reference and full worktrees page not read.
+- **Slash commands merged into skills**: `.claude/commands/*.md` still works, skills are recommended. So the plan's
+  comparison "skill vs slash command" is now "one mechanism, two ways to invoke it".
+- **`allowed-tools` grants, it doesn't restrict**: listed tools run without a prompt while the skill is active.
+  Restricting is `disallowed-tools`. (For a subagent, `tools` does restrict: easy to mix up.)
+- Who may invoke: `disable-model-invocation: true` = only the user (description also stays out of context);
+  `user-invocable: false` = only Claude. Default: both.
+- More fields than the plan lists: `when_to_use`, `argument-hint`, `arguments`, `effort`, `context: fork` + `agent`
+  (run in a subagent), `paths`, `hooks`.
+- Loading: descriptions every session (cut at 1,536 characters); body on invocation, then it stays in the
+  conversation; supporting files only when needed. Keep SKILL.md under 500 lines. After compaction: first 5,000 tokens
+  of each recent skill, 25,000 in total.
+- Skill edits load live; `/reload-skills` if a new one doesn't show up. A `.claude/skills` created after the session
+  started: not documented, we'll see. A worktree without `.claude/skills` uses the main checkout's.
+- A project skill replaces a built-in command or bundled skill of the same name (a few names are reserved).
+- Auto memory: `autoMemoryEnabled`; stored outside the repo in `~/.claude/projects/<project>/memory/`, shared by all
+  worktrees of the repo. The first 200 lines / 25 KB of `MEMORY.md` load at session start.
+- Hook bug explained: `CLAUDE_PROJECT_DIR` = where the session started, `cwd` = where Claude works. Use the first to
+  find the script, the second to look at the work. The desktop app's worktree case isn't documented.
+- The subagent claimed `/verify` already exists as a project skill here. Wrong: the repo has no `.claude/skills`.
+
+## Auto memory on (2026-12-09)
+
+- Martin asked what it's for, given that we keep notes anyway. Answer: notes are what we choose to record; auto memory
+  is what Claude saves by itself. The experiment: does it catch anything the notes and rules miss? Sorted in 4b.
+- `autoMemoryEnabled: true` in this branch's `.claude/settings.json`. Not yet confirmed that it takes effect: the
+  session may use the main checkout's settings (still `false`) until this is merged. Check in a new session.
+- Auto mode blocked Claude's first try: one command that changed the setting *and* listed `~/.claude/projects`. The
+  setting alone, through the Edit tool, went through.
+
+## First skill: /intent (2026-12-09)
+
+- `.claude/skills/intent/`: `SKILL.md` (the steps) + `template.md` (moved from `docs/templates/`, so the skill is
+  self-contained for the plugin; the `Issue:` line that past intents already had is now in it).
+- Martin's choice: both he and Claude can start it. Skills with consequences (opening a PR) may get a different answer.
+- The approval rules stay in `.claude/rules/work-items.md`; the skill points there. Open for 4b: the plugin needs
+  those rules too, so they must be bundled somehow.
+- Trial on #7 (priority, the spare item); #6 (CSV export) is kept for the plugin in 4b.
+- To fix with the SessionStart hook: `protect_paths.py` also resolves paths against `CLAUDE_PROJECT_DIR`. If that is the
+  main checkout, a file in a worktree becomes `.claude/worktrees/<name>/...` and matches none of its rules, so the
+  guard for file edits wouldn't apply there. From reading the code, not tested. The Bash guard does work here: it
+  blocked a command of Claude's that only named a protected path.
+
+## Agreed: clean-up step after the /intent trial (2026-12-09)
+
+1. Fix `session_context.py` and `protect_paths.py` for worktrees, with a test for each.
+2. Martin's idea: the instructions shouldn't name him; they should work for whoever uses them (and the plugin needs
+   that anyway). Files that name him: CLAUDE.md, `docs/claude/tutor-mode.md`, `rules/work-items.md`, both
+   `code-reviewer` and `test-writer` agents, three hooks, the `/intent` skill, the spec / plan / review templates.
+   Proposal: "the user", or the role where it matters ("approver"); approval lines get the approver's name from
+   `git config user.name`. The plan, journal and finished work items keep the name: they're a record of what happened.
+- VS Code question: with the main folder open, a worktree's changes don't show, because it's a separate working folder
+  (and `.claude/worktrees/` is git-ignored). Open the worktree folder, or turn on `git.detectWorktrees`.
+- First try of `/intent 7`: **not available in the session**, neither typed by Martin nor through Claude's Skill tool
+  ("Unknown skill"). The file is in the right place and its frontmatter parses. Likely cause: `.claude/skills` didn't
+  exist when the session started, so it isn't watched (the case the docs don't cover). Next: `/reload-skills`.
+- `/reload-skills` didn't help: "19 skills available (none added or removed)". A **fresh** headless session started in the
+  same worktree (terminal CLI 2.1.336, Haiku, $0.005) does list `intent`, so the skill is fine and the problem is this
+  running session (app, 2.1.335). Probable cause, not proven: the worktree had no `.claude/skills` at start, so the
+  session fell back to the main checkout's skills and stayed there. Lesson: after adding a repo's *first* skill in
+  a worktree, start a new session. The trial moves to a terminal session in this worktree.
+
+## Clean-up done (2026-12-09)
+
+- Martin stopped the workaround of opening a second session *inside* this worktree to try `/intent`: "It just confuses
+  me." Right: one session, one worktree, one branch, one PR. A skill reaches other sessions by being merged, like code.
+  So the clean-up comes first, then PR and merge, then `/intent 7` in a normal new session.
+- **The edit guard really didn't work for worktrees** when `CLAUDE_PROJECT_DIR` is the main checkout: new tests fail on the
+  old `protect_paths.py` (3) and `session_context.py` (2), and pass now. New `hooks/worktree.py` finds the checkout from
+  the event's `cwd` or the edited file; `stop_tests.py` and `format_cs.py` use it too.
+- Unclear: in this session the Stop hook did use the worktree (its stamp file is there) while SessionStart reported `main`.
+  So what the app passes may differ per event. Check the SessionStart line in the next worktree session.
+- Martin's name is gone from CLAUDE.md, tutor mode, rules, agents, hooks, templates and the skill. Approval lines use
+  `<approver>`, the first name from `git config user.name`.
+- CI-watch rule fixed (carried over from Pass 3): wait until checks are listed, then `--watch`.
+
+## code-reviewer on the 4a branch (2026-12-09, 53K tokens, 95 s)
+
+No new holes; 8 findings on 7b4bd4c.
+- Fixed: (1) `protect_paths.py` let the edit through if it crashed: now denies. (2) Its git calls could outlast the hook's
+  timeout: it no longer uses git, it matches the end of the path, so `worktree.py` now serves the other three hooks.
+  (3) A test that couldn't fail (both test repos were on `main`). (4) `<approver>` could have become a bot's name in a
+  GitHub Action. (7) The work-item rules now also load for `.claude/skills/**`.
+- Waived: (5) the CI-watch command may ask for permission and polls up to 15 minutes if no check ever appears: that's
+  what the timeout is for. (6) `Status:` line differs from the spec / plan templates until those become skills.
+  (8) Relative paths resolve from the checkout root in `format_cs`: edit tools send absolute paths.
+- The fixes were tested but not reviewed again by the agent; `claude-review` sees them on the PR.
+- Lesson: Claude's first fix added machinery (ask git which checkout); the review led to a simpler one that needs none.
+
+## PR #27: first part of 4a (2026-12-09)
+
+- Checks green on 2b1ef95: build-and-test 41 s, claude-review 1 m 13 s, "No issues found" (it also saw the fixes made
+  after the `code-reviewer` findings). The corrected CI-watch command worked on its first real use: one wake-up.
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-09 (in chat)

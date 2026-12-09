@@ -11,7 +11,7 @@ Practice repo for an AI-assisted SDLC. The to-do app is deliberately simple; the
   - `code-reviewer`: before opening a PR, or when asked to review; a fresh instance each time.
   - `codebase-explorer`: "where is / which files / how does it flow" questions spanning several files.
   Other subagents only when their output would be big and not needed verbatim later (docs lookups); say why.
-  Martin can override per session.
+  The user can override per session.
 - `docs/.answers/` is a sealed answer key. Never open, quote, link to or hint at it before Pass 6.
 
 ## Commands

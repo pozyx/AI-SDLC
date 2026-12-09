@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 
+from worktree import work_root
+
 
 def run(*cmd: str, cwd: str, timeout: float = 5) -> str:
     try:
@@ -23,7 +25,7 @@ def run(*cmd: str, cwd: str, timeout: float = 5) -> str:
 
 def main() -> int:
     event = json.load(sys.stdin)
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd", ".")
+    project = work_root(event)
     lines = [f"Session context ({event.get('source', 'startup')}), from .claude/hooks/session_context.py:"]
 
     branch = run("git", "branch", "--show-current", cwd=project)

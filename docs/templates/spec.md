@@ -1,6 +1,6 @@
 # Spec: <title> (#<issue>)
 
-Status: draft | approved by Martin on <date> (in chat)
+Status: draft | approved by <approver> on <date> (in chat)
 Intent: [intent.md](intent.md)
 
 ## Behaviour

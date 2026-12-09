@@ -76,7 +76,7 @@ def check_segment(tokens: list[str]):
         recursive = bool({"r", "R"} & short) or "recursive" in long_
         force = "f" in short or "force" in long_
         if recursive and force:
-            return DENY, "Recursive force delete. If it's really needed, Martin runs it himself."
+            return DENY, "Recursive force delete. If it's really needed, the user runs it themselves."
     if cmd == "git" and sub == "push":
         if "force" in long_ or "f" in short or any(a.startswith("+") for a in args[1:]):
             return DENY, "Force push rewrites shared history. Push a new commit instead."
