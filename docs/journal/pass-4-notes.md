@@ -162,3 +162,13 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 - No finished work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
+
+## After the merge of PR #28 (2026-12-09)
+
+- **Second sighting:** `/spec` appeared in the still-running 4a session right after the local `main` checkout was updated,
+  without a restart, as `/intent` did after PR #27. This supports the explanation that worktree sessions load their skills
+  from the main checkout. Still not confirmed by the docs.
+- The next worktree session (branch `claude/spec-notification-archive-6a002a`) lists `/spec` from the start.
+- `/spec 7` ran in that session: one round of three questions (order of finished tasks, how priority shows in a row, the
+  order switch), all answered with the suggested option. One draft, 21 ACs, five own decisions listed at approval,
+  approved without changes. Unticking is covered (AC14).
