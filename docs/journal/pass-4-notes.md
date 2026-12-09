@@ -196,7 +196,7 @@ By `claude-code-guide` (skills, permission modes, tools reference; some pages on
   nothing forces Claude to enter plan mode if it skips that step. Also to watch: where the plan-mode draft lands, worktree or main checkout.
 - Waived: `test-writer` checking the plan's status itself (the main session holds the gate). The #7 spec stays as approved: its
   order examples were recomputed and are consistent; how "highlighted" is tested and how AC21 gets an old database are for the plan.
-- Martin asked what happens if plan mode doesn't come on: he wants an automatic switch, and to be asked if it fails. The skill
+- Martin asked what happens if plan mode doesn't come on, and wants an automatic switch and a question if it fails. The skill
   now always says "Plan mode is on.", or asks and stops. Still an instruction, not a block: if that line is missing, Claude skipped it.
 
 ## PR #30: the review check was green without a review (2026-12-09)
@@ -214,5 +214,13 @@ By `claude-code-guide` (skills, permission modes, tools reference; some pages on
 - `code-reviewer` on 4f089b2: fixed that answers from the `@claude` job could count as a review. Waived: the same for its inline
   comments, and the check depending on the plugin's heading "## Code review" (it would fail loudly).
 - Checks green on e004a8b; `claude-review` with the "not reviewed" warning, as expected.
+
+Approved for merge by Martin on 2026-12-09 (in chat)
+
+## PR #29: /plan-work skill and the #7 spec (2026-12-09)
+
+- After merging `main` with the fix from PR #30, `claude-review` posted a real review: "No issues found", 6 turns (2 in the runs
+  that posted nothing). One good run; the setting and the prompt changed together, so it doesn't show which of them helped.
+- Checks green on 72e07e1. No finished work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
