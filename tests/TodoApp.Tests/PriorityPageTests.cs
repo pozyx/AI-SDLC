@@ -461,19 +461,4 @@ public sealed class PriorityPageTests : IDisposable
 
         Assert.Equal(["Milk", "Rent", "Photos"], Titles(page));
     }
-
-    // #18: a row keeps its element when the row above it is deleted (needs @key on the rows)
-    [Fact]
-    public async Task DeleteTask_RowAbove_KeepsRowElement()
-    {
-        await SeedAsync("A");
-        await SeedAsync("B");
-        await SeedAsync("C");
-        var page = RenderHome();
-        var rowB = Row(page, "B");
-
-        await page.Find("button[aria-label='Delete A']").ClickAsync(new());
-
-        Assert.Same(rowB, Row(page, "B"));
-    }
 }

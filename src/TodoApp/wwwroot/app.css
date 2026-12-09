@@ -25,7 +25,13 @@ html, body {
     font-size: 1rem;
 }
 
-/* The title gets its own line; date, tags and Add share the next one. */
+.todo-add select {
+    padding: 0.5rem;
+    font: inherit;
+    font-size: 1rem;
+}
+
+/* The title gets its own line; date, tags, priority and Add share the next one. */
 .todo-add input[aria-label="New task title"] {
     flex-basis: 100%;
 }
@@ -48,6 +54,27 @@ html, body {
     font: inherit;
     font-size: 0.875rem;
     color: #57606a;
+}
+
+.todo-priority {
+    font: inherit;
+    font-size: 0.875rem;
+    color: #57606a;
+}
+
+/* Dark orange, so it isn't mistaken for the red of an overdue task. */
+.todo-priority.high {
+    font-weight: 700;
+    color: #953800;
+    border-color: #953800;
+    background: #fff1e5;
+}
+
+/* The open list would otherwise inherit the highlight for every option. */
+.todo-priority option {
+    font-weight: 400;
+    color: #1f2328;
+    background: #fff;
 }
 
 .todo-list li.overdue .todo-due,
@@ -125,6 +152,11 @@ html, body {
     margin-bottom: 1rem;
 }
 
+.todo-sort {
+    margin-bottom: 1rem;
+}
+
+.todo-sort,
 .todo-filter button {
     font: inherit;
     font-size: 0.875rem;
@@ -135,6 +167,7 @@ html, body {
     cursor: pointer;
 }
 
+.todo-sort[aria-pressed="true"],
 .todo-filter button[aria-pressed="true"] {
     background: #0969da;
     border-color: #0969da;
