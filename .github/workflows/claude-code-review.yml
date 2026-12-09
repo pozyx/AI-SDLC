@@ -62,9 +62,10 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          # No findings: one summary comment. Findings: inline comments only.
+          # No findings: one comment with the plugin's heading "## Code review". Findings: inline comments only.
+          # The heading matters: answers from the @claude job come from claude[bot] too.
           summaries=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "claude[bot]" and (.body | test("code review"; "i"))) | .id' | wc -l)
+            --jq '.[] | select(.user.login == "claude[bot]" and (.body | test("^\\s*#+ *code review"; "i"))) | .id' | wc -l)
           inline=$(gh api --paginate "repos/$REPO/pulls/$PR/comments" \
             --jq '.[] | select(.user.login == "claude[bot]") | .id' | wc -l)
           echo "Claude's comments on PR $PR: $summaries summary, $inline inline"
