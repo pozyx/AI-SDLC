@@ -11,7 +11,7 @@ Issue: $ARGUMENTS
 
 The spec says exactly what the user sees and can do, so that it can be tested. How it's built belongs in the plan.
 
-1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Get on the
+1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Find the
    item's branch ("Branch" in `.claude/rules/work-items.md`), then look for `docs/work/<n>-*/`.
    - No `intent.md`, or one that isn't approved: say so and stop. The intent comes first.
    - `spec.md` already approved: say so and stop, unless the user asked to change it. A changed spec goes back to
@@ -26,7 +26,7 @@ The spec says exactly what the user sees and can do, so that it can be tested. H
    details with an obvious default: decide those and list them in step 5. Wait for the answers. No questions is fine.
    If an answer would change the intent's success criteria or scope, say so and stop: the intent has to be changed
    (`/intent <n>`) and approved again first.
-4. **Write `spec.md`** next to the intent, from [template.md](template.md). Keep `Status: draft` and fill in every section.
+4. **Write `spec.md`** next to the intent, from [template.md](template.md). First create the branch if there's none yet. Keep `Status: draft` and fill in every section.
    - Behaviour may name what's on the screen (boxes, buttons, messages), but no classes, methods or database columns.
    - Edge cases: go through the list in the template and write down the ones that apply. Remove the template's
      `<...>` hints, because `test-writer` reads this section as a list of cases to test.

@@ -28,7 +28,8 @@ don't try anything else.
    and styles included. If the output is cut off, go file by file. Only generated files (migration `.Designer.cs`, the model
    snapshot) and images may be skipped.
 2. The work item: the issue number is in the branch name (`<issue#>-<slug>`) or the caller names it.
-   Read `docs/work/<issue#>-<slug>/spec.md` (ACs) and `plan.md`.
+   Read `docs/work/<issue#>-<slug>/spec.md` (ACs) and `plan.md`. No work item (e.g. a change to the tooling): judge the
+   changes against what the caller says they're for, and leave out the AC coverage.
 3. The rules that apply: CLAUDE.md (already loaded), `tests/CLAUDE.md`, and the `.claude/rules/*.md` whose `paths:`
    match the changed files.
 4. Surrounding code only where you need it to judge a change.

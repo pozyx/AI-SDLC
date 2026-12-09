@@ -12,14 +12,14 @@ Issue: $ARGUMENTS
 The plan says how the spec gets built and how each acceptance criterion (AC) is tested. No production code or tests are
 written before it's approved.
 
-1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Get on the
+1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Find the
    item's branch ("Branch" in `.claude/rules/work-items.md`), then look for `docs/work/<n>-*/`.
-   Be on the branch before step 2: plan mode blocks switching.
    - No `spec.md`, or one that isn't approved: say so and stop. The spec comes first.
    - `plan.md` already approved: say so and stop, unless the user asked to change it. A changed plan goes back to
      `Status: draft` and needs a new approval. If tests or code already exist, say what has to be checked against the change.
    - `plan.md` is still a draft: continue from it, don't start over.
-2. **Enter plan mode** with the `EnterPlanMode` tool, unless the session is already in it. It blocks edits while you
+2. **Enter plan mode** with the `EnterPlanMode` tool, unless the session is already in it. First create the branch if there's
+   none yet, because plan mode is read-only; if the session is already in plan mode, create it right after step 6's `ExitPlanMode`. It blocks edits while you
    explore. Then tell the user in one line: "Plan mode is on." If it isn't on, for whatever reason, never carry on without
    it: say why if you know, ask "Would you like to turn on plan mode?", and stop. The same applies if you notice later,
    before step 6, that it's off.

@@ -27,18 +27,21 @@ paths:
 
 ## Branch
 
-One branch per work item, named `<issue#>-<slug>` like its folder. The work-item skills get on it themselves, before they look
-for the item's files, because those may exist only there:
-- **Not on `main`:** stay on the current branch (e.g. a worktree session's own). If it clearly belongs to another issue, ask.
-- **On `main` with uncommitted changes:** ask what to do with them first.
-- **On `main`, clean:** run `git pull --ff-only`, then look for the item's branch, local or on GitHub:
-  `git branch -a --no-merged origin/main --list '<issue#>-*' 'origin/<issue#>-*'`.
-  - One branch (local and `origin/` with the same name count as one): `git switch <branch>`.
-  - None: `main` has the item's current files, if there are any. Do the skill's checks on them first, so that a skill that stops
-    there leaves no empty branch. Then `git switch -c <issue#>-<slug>`, with the slug of the item's folder if it has
-    one. If the name is taken by a branch that's already merged, add `-2`.
-  - Several, or the pull or switch fails (e.g. the branch is open in another worktree): say so and ask.
-- Say in one line which branch you switched to or created. Don't push it yet.
+One branch per work item, named `<issue#>-<slug>` like its folder. The work-item skills handle it themselves, in two parts,
+and say in one line which branch they switched to or created. They don't push it.
+
+**Find it**, before looking for the item's files, because those may exist only there. The search, for a branch here or on GitHub:
+`git branch -a --no-merged origin/main --list '<issue#>-*' 'origin/<issue#>-*'` (the same name here and on `origin/` is one branch).
+- Already on `<issue#>-*`: stay.
+- On `main`: if there are uncommitted changes, ask what to do with them first. Then `git pull --ff-only` and search.
+  One branch: `git switch <branch>`. None: stay on `main` for now; it has the item's current files, if there are any.
+- On any other branch, or none (detached): `git fetch origin` and search. If the item has a branch, ask. If not, stay when the
+  current branch has no commits of its own (`git log origin/main..HEAD`) or only this item's, like a new worktree session's
+  branch; it's then the item's branch, whatever its name. Otherwise ask.
+- Several branches, or a command fails (e.g. the branch is open in another worktree): say so and ask.
+
+**Create it**, only if still on `main`, once the skill's checks have passed and before it writes anything:
+`git switch -c <issue#>-<slug>`, with the slug of the item's folder, or the one chosen for it now. If the name is taken, ask.
 
 ## Gates (approval in chat, since Pass 2)
 
