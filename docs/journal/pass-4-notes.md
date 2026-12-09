@@ -163,6 +163,42 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 
 Approved for merge by Martin on 2026-12-09 (in chat)
 
+## After the merge of PR #28 (2026-12-09)
+
+- **Second sighting:** `/spec` appeared in the still-running 4a session right after the local `main` checkout was updated,
+  without a restart, as `/intent` did after PR #27. This supports the explanation that worktree sessions load their skills
+  from the main checkout. Still not confirmed by the docs.
+- The next worktree session (branch `claude/spec-notification-archive-6a002a`) lists `/spec` from the start.
+- `/spec 7` ran in that session: one round of three questions (order of finished tasks, how priority shows in a row, the
+  order switch), all answered with the suggested option. One draft, 21 ACs, five own decisions listed at approval,
+  approved without changes. Unticking is covered (AC14).
+- Martin's feedback on `/spec` after the trial: nothing to change.
+
+## Docs check for /plan-work: skills and plan mode (2026-12-09)
+
+By `claude-code-guide` (skills, permission modes, tools reference; some pages only partly read).
+- It found no skill field that starts plan mode; `permissionMode` is for subagents. Claude can enter plan mode itself
+  (`EnterPlanMode`, listed as needing no permission). Whether a skill may tell it to: not documented, so the trial has to show it.
+- Leaving plan mode (`ExitPlanMode`) always asks the user. Edits stay blocked until then.
+- Not found: whether a skill's `allowed-tools` gets around plan mode's block, and how a relative `plansDirectory` resolves in a worktree.
+
+## Third skill: /plan-work (2026-12-09)
+
+- Same shape as `/spec`. Martin's choice: the skill switches to plan mode by itself, so edits are blocked while Claude
+  explores. Cost: two clicks, one to leave plan mode and one to approve `plan.md`. The skill says the first isn't the second.
+- `.claude/skills/plan-work/`: `SKILL.md` + `template.md` (moved from `docs/templates/`). New in the template: Context, Design
+  choices and Verification, which the #4 plan already had.
+- `test-writer` may not touch entities or migrations, so a plan that needs a new column puts those before the tests.
+- First trial: #7, in a new session after the merge. Not run yet. To watch: does Claude really enter plan mode because the
+  skill says so, and does it stop at the approval after leaving it?
+- `code-reviewer` on b36d997: 3 problems, some suggestions. Fixed: continue an existing draft plan; after saving, `plan.md` is the
+  only copy that counts; edge cases without an AC get a test row too (the #7 spec has a few). Accepted for the trial:
+  nothing forces Claude to enter plan mode if it skips that step. Also to watch: where the plan-mode draft lands, worktree or main checkout.
+- Waived: `test-writer` checking the plan's status itself (the main session holds the gate). The #7 spec stays as approved: its
+  order examples were recomputed and are consistent; how "highlighted" is tested and how AC21 gets an old database are for the plan.
+- Martin asked what happens if plan mode doesn't come on, and wants an automatic switch and a question if it fails. The skill
+  now always says "Plan mode is on.", or asks and stops. Still an instruction, not a block: if that line is missing, Claude skipped it.
+
 ## PR #30: the review check was green without a review (2026-12-09)
 
 - On PR #29 `claude-review` was green twice, but Claude had posted nothing. Noticed only because the result was read, not just
@@ -178,5 +214,13 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 - `code-reviewer` on 4f089b2: fixed that answers from the `@claude` job could count as a review. Waived: the same for its inline
   comments, and the check depending on the plugin's heading "## Code review" (it would fail loudly).
 - Checks green on e004a8b; `claude-review` with the "not reviewed" warning, as expected.
+
+Approved for merge by Martin on 2026-12-09 (in chat)
+
+## PR #29: /plan-work skill and the #7 spec (2026-12-09)
+
+- After merging `main` with the fix from PR #30, `claude-review` posted a real review: "No issues found", 6 turns (2 in the runs
+  that posted nothing). One good run; the setting and the prompt changed together, so it doesn't show which of them helped.
+- Checks green on 72e07e1. No finished work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
