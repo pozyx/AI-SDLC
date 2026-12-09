@@ -18,6 +18,14 @@ public interface ITodoService
     /// <summary>Sets the due date (date only), or clears it when <paramref name="dueDate"/> is null.</summary>
     Task SetDueDateAsync(int id, DateTime? dueDate);
 
+    Task SetPriorityAsync(int id, TodoPriority priority);
+
+    /// <summary>Unfinished tasks first, then finished; within each, high, normal, low. Ties keep the incoming order.</summary>
+    IEnumerable<TodoItem> SortByPriority(IEnumerable<TodoItem> items);
+
+    /// <summary>True for a high task that isn't finished.</summary>
+    bool IsHighlighted(TodoItem item);
+
     /// <summary>True when the task isn't done and its due date has passed.</summary>
     bool IsOverdue(TodoItem item);
 
