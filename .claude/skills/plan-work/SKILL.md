@@ -12,8 +12,9 @@ Issue: $ARGUMENTS
 The plan says how the spec gets built and how each acceptance criterion (AC) is tested. No production code or tests are
 written before it's approved.
 
-1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Look for
-   `docs/work/<n>-*/`.
+1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Get on the
+   item's branch ("Branch" in `.claude/rules/work-items.md`), then look for `docs/work/<n>-*/`.
+   Be on the branch before step 2: plan mode blocks switching.
    - No `spec.md`, or one that isn't approved: say so and stop. The spec comes first.
    - `plan.md` already approved: say so and stop, unless the user asked to change it. A changed plan goes back to
      `Status: draft` and needs a new approval. If tests or code already exist, say what has to be checked against the change.

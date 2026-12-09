@@ -24,8 +24,10 @@ don't try anything else.
 ## What to read
 
 1. The diff: `git diff main...HEAD` (plus `git diff` for uncommitted changes if the caller says so), and
-   `git log --oneline main..HEAD`.
-2. The work item: the issue number is in the branch name (`<pass>/<x>-<issue#>-<slug>`) or the caller names it.
+   `git log --oneline main..HEAD`. Start with `git diff --stat main...HEAD` and read the diff of **every** changed file, tests
+   and styles included. If the output is cut off, go file by file. Only generated files (migration `.Designer.cs`, the model
+   snapshot) and images may be skipped.
+2. The work item: the issue number is in the branch name (`<issue#>-<slug>`) or the caller names it.
    Read `docs/work/<issue#>-<slug>/spec.md` (ACs) and `plan.md`.
 3. The rules that apply: CLAUDE.md (already loaded), `tests/CLAUDE.md`, and the `.claude/rules/*.md` whose `paths:`
    match the changed files.
@@ -46,4 +48,5 @@ Skip style nits a formatter would catch. Don't pad: "no findings" is a valid res
 - Findings, most severe first. Each: **severity** (bug / spec / rule / test / suggestion), `file:line`, what's wrong,
   why it matters (the AC or rule it breaks), and a one-line fix idea. No patches.
 - AC coverage: one line per AC (implemented? tested by which test?).
-- What you didn't check (e.g. UI only verifiable in a browser).
+- What you didn't check (e.g. UI only verifiable in a browser), and every changed file you didn't read. If that's more than
+  generated files and images, start the report with "Incomplete review".

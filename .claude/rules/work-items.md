@@ -25,6 +25,21 @@ paths:
   Skip it when Auto-fix is on for that PR (one watcher only). Never wait for human reviewers: their comments arrive
   through Auto-fix or the user. This deliberately overrides the app's "don't watch CI" default (reasons: pass-3.md).
 
+## Branch
+
+One branch per work item, named `<issue#>-<slug>` like its folder. The work-item skills get on it themselves, before they look
+for the item's files, because those may exist only there:
+- **Not on `main`:** stay on the current branch (e.g. a worktree session's own). If it clearly belongs to another issue, ask.
+- **On `main` with uncommitted changes:** ask what to do with them first.
+- **On `main`, clean:** run `git pull --ff-only`, then look for the item's branch, local or on GitHub:
+  `git branch -a --no-merged origin/main --list '<issue#>-*' 'origin/<issue#>-*'`.
+  - One branch (local and `origin/` with the same name count as one): `git switch <branch>`.
+  - None: `main` has the item's current files, if there are any. Do the skill's checks on them first, so that a skill that stops
+    there leaves no empty branch. Then `git switch -c <issue#>-<slug>`, with the slug of the item's folder if it has
+    one. If the name is taken by a branch that's already merged, add `-2`.
+  - Several, or the pull or switch fails (e.g. the branch is open in another worktree): say so and ask.
+- Say in one line which branch you switched to or created. Don't push it yet.
+
 ## Gates (approval in chat, since Pass 2)
 
 - When a file is ready, Claude asks explicitly: "<file> is ready, please review it. Approve?" with a link, then waits.

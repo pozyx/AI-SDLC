@@ -11,8 +11,8 @@ Issue: $ARGUMENTS
 
 The spec says exactly what the user sees and can do, so that it can be tested. How it's built belongs in the plan.
 
-1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Look for
-   `docs/work/<n>-*/`.
+1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Get on the
+   item's branch ("Branch" in `.claude/rules/work-items.md`), then look for `docs/work/<n>-*/`.
    - No `intent.md`, or one that isn't approved: say so and stop. The intent comes first.
    - `spec.md` already approved: say so and stop, unless the user asked to change it. A changed spec goes back to
      `Status: draft` and needs a new approval. Keep the existing AC numbers and add new ones at the end, because tests

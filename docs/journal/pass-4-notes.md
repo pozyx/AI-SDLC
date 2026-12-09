@@ -224,3 +224,30 @@ Approved for merge by Martin on 2026-12-09 (in chat)
 - Checks green on 72e07e1. No finished work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
+
+## /plan-work trial and the build of #7 (2026-12-09)
+
+- `/plan-work 7` ran in a normal session on the main checkout, not a worktree. Both things to watch went well: Claude entered
+  plan mode because the skill says so, and after leaving it stopped at the approval, although the tool's answer said "User has
+  approved your plan. You can now start coding."
+- Two questions (how to store priority, `@key` from #18), both answered with the suggested option. Approved without changes.
+- The plan-mode draft landed in `docs/work/.plans/` as configured. Where it lands in a worktree session is still open.
+- Putting the column and migration before the tests worked: `test-writer` had 31 red tests and no database errors.
+- One step per approval from plan to merge; steps 2–5 in one turn because of the Stop hook. PR #32, also closes #18. New issue: #31.
+- `claude-review` on PR #32 posted a real review on its first run ("No issues found"), the second good run since PR #30.
+
+Lessons (details in `docs/work/7-priority/review.md`):
+- **Red before the fix isn't enough.** `test-writer` offered the #18 test as proof because it was red without `@key`. It was red with
+  `@key` too.
+- **Compare with a copy without the fix.** The same browser steps on a copy without `@key` failed, so they can catch the bug.
+- **Read what a reviewer didn't check.** The first `code-reviewer` report said "no bugs" but had skipped the tests and the CSS.
+
+## Follow-ups after #7 (2026-12-09)
+
+- **The work-item skills get on the item's branch themselves** (agreed earlier the same day: without a worktree a session starts on
+  `main`, and "create a branch" was an extra message each time). Martin's choice for `/spec` and `/plan-work` on `main`: switch or
+  create without asking, and say so in one line. The rule is in `work-items.md` ("Branch"), so there's one copy.
+  For 4b: the plugin needs this section too, like the approval rules.
+- The git commands were tried in a scratch clone. The skills themselves haven't run with the new rule yet; first trial: #31.
+- **`code-reviewer` must read every changed file** except generated ones and images, and starts its report with "Incomplete review" if
+  it didn't. Its branch name pattern was from Pass 3 and is updated.
