@@ -115,3 +115,11 @@ No new holes; 8 findings on 7b4bd4c.
   (8) Relative paths resolve from the checkout root in `format_cs`: edit tools send absolute paths.
 - The fixes were tested but not reviewed again by the agent; `claude-review` sees them on the PR.
 - Lesson: Claude's first fix added machinery (ask git which checkout); the review led to a simpler one that needs none.
+
+## PR #27: first part of 4a (2026-12-09)
+
+- Checks green on 2b1ef95: build-and-test 41 s, claude-review 1 m 13 s, "No issues found" (it also saw the fixes made
+  after the `code-reviewer` findings). The corrected CI-watch command worked on its first real use: one wake-up.
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-09 (in chat)
