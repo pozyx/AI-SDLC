@@ -14,12 +14,14 @@ import os
 import sys
 from fnmatch import fnmatch
 
-# (glob relative to the project root, decision, reason shown to Claude / the human)
+from worktree import locate
+
+# (glob relative to the root of the checkout holding the file, decision, reason shown to Claude / the human)
 RULES = [
     ("docs/.answers/*", "deny",
      "docs/.answers/ is the sealed answer key. It must not be changed before Pass 6."),
     (".github/workflows/*", "ask",
-     "Workflow files run with repo secrets on GitHub. Edit only when Martin asked for it."),
+     "Workflow files run with repo secrets on GitHub. Edit only when the user asked for it."),
 ]
 
 
@@ -30,10 +32,8 @@ def main() -> int:
     if not path:
         return 0
 
-    project = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd", "."))
-    # realpath resolves "..", "." and symlinks, so "src/../docs/.answers/x" is caught too.
-    target = os.path.realpath(os.path.join(project, path))
-    rel = os.path.relpath(target, project).replace(os.sep, "/")
+    root, target = locate(event, path)
+    rel = os.path.relpath(target, root).replace(os.sep, "/")
 
     for pattern, decision, reason in RULES:
         if fnmatch(rel, pattern):

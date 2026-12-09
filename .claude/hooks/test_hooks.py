@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(os.path.dirname(HERE))
@@ -89,5 +90,65 @@ for path, want in EDIT:
     got = decision("protect_paths.py", "Edit", {"file_path": path})
     failures += got != want
     print("ok  " if got == want else "FAIL", f"{str(got):5} Edit  {path}")
+
+
+def worktree_cases():
+    """Session started in the main checkout, work happens in a worktree below it (Pass 4)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        main = os.path.realpath(os.path.join(tmp, "repo"))
+        tree = os.path.join(main, ".claude", "worktrees", "wt")
+        other = os.path.join(os.path.realpath(tmp), "other")
+
+        def git(cwd, *args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                           cwd=cwd, check=True, capture_output=True)
+
+        for repo in (main, other):
+            os.makedirs(repo)
+            git(repo, "init", "-b", "main")
+            git(repo, "commit", "--allow-empty", "-m", "x")
+        git(main, "worktree", "add", "-b", "topic", tree)
+        os.makedirs(os.path.join(tree, "src"))
+
+        def hook(script, cwd, tool_input=None):
+            return subprocess.run(
+                [sys.executable, os.path.join(HERE, script)], capture_output=True, text=True,
+                input=json.dumps({"cwd": cwd, "tool_input": tool_input or {}}),
+                env={**os.environ, "CLAUDE_PROJECT_DIR": main},
+            ).stdout
+
+        for cwd, path, want in [
+            (tree, f"{tree}/docs/.answers/x.md", "deny"), (tree, "docs/.answers/x.md", "deny"),
+            (tree, f"{main}/docs/.answers/x.md", "deny"), (main, f"{tree}/docs/.answers/x.md", "deny"),
+            (tree, f"{tree}/.github/workflows/ci.yml", "ask"), (tree, f"{tree}/src/a.cs", None),
+            (tree, f"{other}/.github/workflows/ci.yml", None),
+        ]:
+            out = hook("protect_paths.py", cwd, {"file_path": path})
+            got = json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None
+            yield got == want, f"{str(got):5} Tree  {path.replace(tmp, '')} (cwd {cwd.replace(tmp, '')})"
+
+        for cwd, want in [(tree, "topic"), (f"{tree}/src", "topic"), (main, "main"), (other, "main")]:
+            yield f"- Branch: {want};" in hook("session_context.py", cwd), f"{want:5} Start {cwd.replace(tmp, '')}"
+
+        # stop_tests and format_cs run dotnet, so only the folder they pick is checked.
+        sys.path.insert(0, HERE)
+        import worktree
+        before = os.environ.get("CLAUDE_PROJECT_DIR")
+        os.environ["CLAUDE_PROJECT_DIR"] = main
+        try:
+            for cwd, want in [(tree, tree), (f"{tree}/src", tree), (main, main), (other, main), (tmp, main)]:
+                yield worktree.work_root({"cwd": cwd}) == want, f"      Root  {cwd.replace(tmp, '') or '(outside)'}"
+            got = worktree.locate({"cwd": main}, f"{tree}/src/a.cs")
+            yield got == (tree, f"{tree}/src/a.cs"), "      File  worktree file, cwd main"
+        finally:
+            if before is None:
+                del os.environ["CLAUDE_PROJECT_DIR"]
+            else:
+                os.environ["CLAUDE_PROJECT_DIR"] = before
+
+
+for ok, label in worktree_cases():
+    failures += not ok
+    print("ok  " if ok else "FAIL", label)
 print(f"{failures} failure(s)")
 sys.exit(1 if failures else 0)

@@ -1,6 +1,6 @@
 # Plan: <title> (#<issue>)
 
-Status: draft | approved by Martin on <date> (in chat)
+Status: draft | approved by <approver> on <date> (in chat)
 Spec: [spec.md](spec.md). Made in plan mode.
 
 ## Steps

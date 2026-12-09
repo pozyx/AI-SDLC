@@ -6,7 +6,7 @@ When Claude tries to stop, run `dotnet build` + `dotnet test`. If they fail, ans
 
 - Skip when the code is unchanged since the last green run (hash of code files under src/ and
   tests/), so chat-only turns cost nothing. Committed changes still count: it's a content hash.
-- Loop guard (Martin's choice): keep blocking even when stop_hook_active is true. Claude Code's own
+- Loop guard (deliberate): keep blocking even when stop_hook_active is true. Claude Code's own
   cap ends it after 8 blocks in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP).
 """
 import hashlib
@@ -15,6 +15,8 @@ import os
 import re
 import subprocess
 import sys
+
+from worktree import work_root
 
 CODE = re.compile(r"^(src|tests)/.*\.(cs|razor|csproj|json|props|targets)$|^[^/]+\.(slnx|props|targets)$")
 MAX_REASON = 4000
@@ -49,7 +51,7 @@ def summary(output: str) -> str:
 
 def main() -> int:
     event = json.load(sys.stdin)
-    project = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd", "."))
+    project = work_root(event)
     state_dir = os.path.join(project, ".claude", "hooks", ".state")
     stamp = os.path.join(state_dir, "last-green")
 
@@ -68,7 +70,7 @@ def main() -> int:
     print(json.dumps({
         "decision": "block",
         "reason": f"stop_tests: `dotnet test` is red{again}. Fix it before finishing, "
-                  f"or tell Martin why it can't be fixed now.\n\n{summary(result.stdout + result.stderr)}",
+                  f"or tell the user why it can't be fixed now.\n\n{summary(result.stdout + result.stderr)}",
     }))
     return 0
 

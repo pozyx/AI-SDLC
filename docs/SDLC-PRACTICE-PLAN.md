@@ -182,6 +182,9 @@ learned all at once.
   sessions, merge conflict). Together they made one very long lesson (two days).
 
 ### Pass 4: package the workflow (skills, then a plugin), proved on F4
+Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics in one pass made it too long.
+
+**Pass 4a: skills and the review gate**
 - **Skills** (`.claude/skills/<name>/SKILL.md`): turn the templates into `/intent`, `/spec`, `/plan-work`,
   `/review-work`, plus a `verify` skill (build + test + check acceptance criteria) and a `journal`
   skill (the §7 interview).
@@ -194,14 +197,17 @@ learned all at once.
 - **Review-before-PR gate** (from Pass 3): a hook can't call a subagent, only force Claude to. Build the gate
   (`SubagentStop` on `code-reviewer` records the reviewed commit; `PreToolUse` on `gh pr create` denies until it
   matches HEAD) and compare it with a `/open-pr` skill.
-- **Visual phase indicator per session** (Martin, Pass 3): see at a glance whether a session is at intent, spec,
-  plan, build, verify or review. Derive the phase from the work-item files (Status lines, which files exist, PR
-  state), not from Claude's memory. Consider all options: session-title prefix, sidebar sections per phase, a
-  `statusLine` script (terminal), a desktop-app mod (panel / band / status line). Natural part of the plugin.
 - **Experiment: auto memory as an inbox.** Turn auto memory on for this pass only, then add a
   `/triage-memory` skill that lists the memories and suggests promote (CLAUDE.md or a rule) or
   delete. Run it in the journal step and write up whether it was worth the effort. (Auto memory is
   off from Pass 0 to Pass 3, so all instructions are tracked.)
+  Auto memory goes on at the start of 4a, so it has time to collect; the triage runs in 4b's journal step.
+
+**Pass 4b: plugin, phase indicator, F4**
+- **Visual phase indicator per session** (Martin, Pass 3): see at a glance whether a session is at intent, spec,
+  plan, build, verify or review. Derive the phase from the work-item files (Status lines, which files exist, PR
+  state), not from Claude's memory. Consider all options: session-title prefix, sidebar sections per phase, a
+  `statusLine` script (terminal), a desktop-app mod (panel / band / status line). Natural part of the plugin.
 - **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
   it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
   plugin** to prove it works.
@@ -238,7 +244,7 @@ learned all at once.
 /.claude-plugin/ or /plugins/  plugin + local marketplace (Pass 4)
 /.github/workflows/          ci.yml, claude-review.yml, nightly.yml
 /docs/SDLC-PRACTICE-PLAN.md  this file
-/docs/templates/             intent/spec/plan/review templates
+/docs/templates/             templates not yet moved into their skill (Pass 4)
 /docs/work/<issue>-<slug>/   artefacts per work item
 /docs/journal/               pass-N.md
 /docs/guide/                 final learning material + equivalents.md
