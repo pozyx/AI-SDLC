@@ -191,3 +191,8 @@ By `claude-code-guide` (skills, permission modes, tools reference; some pages on
 - `test-writer` may not touch entities or migrations, so a plan that needs a new column puts those before the tests.
 - First trial: #7, in a new session after the merge. Not run yet. To watch: does Claude really enter plan mode because the
   skill says so, and does it stop at the approval after leaving it?
+- `code-reviewer` on b36d997: 3 problems, some suggestions. Fixed: continue an existing draft plan; after saving, `plan.md` is the
+  only copy that counts; edge cases without an AC get a test row too (the #7 spec has a few). Accepted for the trial:
+  nothing forces Claude to enter plan mode if it skips that step. Also to watch: where the plan-mode draft lands, worktree or main checkout.
+- Waived: `test-writer` checking the plan's status itself (the main session holds the gate). The #7 spec stays as approved: its
+  order examples were recomputed and are consistent; how "highlighted" is tested and how AC21 gets an old database are for the plan.

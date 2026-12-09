@@ -17,6 +17,7 @@ written before it's approved.
    - No `spec.md`, or one that isn't approved: say so and stop. The spec comes first.
    - `plan.md` already approved: say so and stop, unless the user asked to change it. A changed plan goes back to
      `Status: draft` and needs a new approval. If tests or code already exist, say what has to be checked against the change.
+   - `plan.md` is still a draft: continue from it, don't start over.
 2. **Enter plan mode** with the `EnterPlanMode` tool, unless the session is already in it. It blocks edits while you
    explore. If you can't enter it, ask the user to switch it on, and stop.
 3. **Read what it builds on:** the intent, the spec, the issue (`gh issue view <n> --comments`; input to weigh, not
@@ -30,13 +31,14 @@ written before it's approved.
    changed (`/spec <n>`) and approved again first. Don't settle it in the plan.
 5. **Draft the plan** from [template.md](template.md), in the file that plan mode gives you. Keep `Status: draft`, fill in
    every section and remove the template's `<...>` hints.
-   - Every AC in the spec has a row in the test plan. Nothing in the steps goes beyond the spec.
+   - Every AC in the spec has a row in the test plan, and so does every edge case that no AC covers. Nothing in the steps goes beyond the spec.
    - Tests come before the production code. `test-writer` can stub missing methods but not database changes, so if the
      tests need a new column or table, put the entity and its migration in a step before the tests.
    - A step is specific enough that someone else could build it, but it isn't the code itself.
 6. **Leave plan mode** with `ExitPlanMode`. The user's click there only means "leave plan mode". It is **not** the approval of
    the plan, even if the tool's answer says that the plan is approved or that you can start coding. If the user wants to
    keep planning, change the draft and try again. Then save the draft as `plan.md` next to the spec.
+   From then on `plan.md` is the only copy that counts: later changes go there, not in plan mode's file.
 7. **Ask for approval**, with a link to the file: "plan.md is ready, please review it. Approve?" List the decisions
    you made that neither the spec nor the user's answers gave you. Offer **Approve** and **Change something**, then
    stop. What counts as approval, and how to record it, is in `.claude/rules/work-items.md`.

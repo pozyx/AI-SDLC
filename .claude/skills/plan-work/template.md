@@ -17,7 +17,7 @@ Spec: [spec.md](spec.md). Made in plan mode.
 -
 
 ## Test plan
-<Every AC in the spec has a row: the test and its layer (service, page), or "browser" if only verify.md can check it.>
+<A row for every AC, and for every edge case no AC covers ("—" as its AC): the test and its layer (service, page), or "browser" if only verify.md can check it.>
 | AC | Test (where) |
 |---|---|
 
