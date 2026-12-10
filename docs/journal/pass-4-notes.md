@@ -331,3 +331,19 @@ Claude's proposals, then Martin's answers; everything else accepted as proposed.
   inline comments. Allowed by name in `settings.json`; the CI-watch rule now uses it. Tried on PR #33 and on the one failed run.
 - Because it runs without a prompt, both guards ask before any change under `.claude/scripts/`.
 - Not yet seen in a real PR wait: first use on the next PR.
+
+## code-reviewer on 99d0483 (2026-12-10)
+
+7 findings; it couldn't run the tests (its hook allows git only), so they came from reading. Fixed:
+- (1) `pr_status.sh` never reported a timeout: inside `if ! cmd; then`, `$?` is always 0. Confirmed, fixed. (2) A PR without checks, or
+  `gh` not logged in, waited 15 minutes in silence: now it stops after 2 minutes, or at once on a `gh` error. "Still running" with
+  `--now` gets its own exit code (8, like `gh`). Tested with a fake `gh`: green, failed, running, timeout, no checks, no login.
+- (3) to (5) Guard holes, where the old "any `>` near the folder name" asked: wrappers (`xargs`, `sudo`, `env`, `VAR=x`, `time`,
+  `timeout`), `bash -c '...'`, `find -delete/-exec`, `git -C`, a variable as the target, `cp -t`, a partial `cd` (`cd .claude && ...
+  scripts/x`). 28 new cases. Bonus: wrappers no longer hide the deny rules (`sudo rm -rf`).
+- (7) The answer-key deny is now checked before the ask, so a command doing both is denied.
+- (6) Checked in the docs (permissions page): each part of `&&`, `;`, `|` is matched separately, so the allow rule doesn't let a chained
+  command through. Probably only the relative path matches the rule, which is how the rule text writes it.
+Waived: `patch`, `git apply`, `perl -i` (the target files aren't in the command; the old guard missed them too); a `git pull` that
+brings a changed script (it went through a PR review); PR comments printed into the session are untrusted text (not new: `gh pr view`
+was already allowed).
