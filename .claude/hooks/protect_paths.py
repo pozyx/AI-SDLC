@@ -23,6 +23,8 @@ RULES = [
      "docs/.answers/ is the sealed answer key. It must not be changed before Pass 6."),
     (".github/workflows/*", "ask",
      "Workflow files run with repo secrets on GitHub. Edit only when the user asked for it."),
+    (".claude/scripts/*", "ask",
+     "Scripts here are allowed to run without a permission prompt, so a change to one needs the user's OK."),
 ]
 
 

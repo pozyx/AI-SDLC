@@ -19,8 +19,9 @@ paths:
   A text box that acts on Enter or on each keystroke is verified by **typing** in the browser, not by filling the value:
   bUnit doesn't type key by key, so Blazor Server round-trip bugs only show up there (Pass 3, tags).
 - After opening a PR or pushing to it, wait for the automated checks with **one** background command (no scheduled
-  wake-ups): `timeout 15m bash -c 'until gh pr checks <n> | grep -q .; do sleep 10; done; gh pr checks <n> --watch'`.
-  The `until` part is needed: right after a push GitHub lists no checks yet, and `--watch` alone exits at once.
+  wake-ups): `.claude/scripts/pr_status.sh <n>`. It waits up to 15 minutes, then shows the checks, the logs of failed jobs,
+  and the PR's comments, reviews and inline comments; `--now` skips the wait. It only reads, so it runs without a prompt.
+  Use it to read a PR's state and review instead of `gh api` or digging in logs.
   Then write `review.md` v1 (green) or report the failure (red).
   Skip it when Auto-fix is on for that PR (one watcher only). Never wait for human reviewers: their comments arrive
   through Auto-fix or the user. This deliberately overrides the app's "don't watch CI" default (reasons: pass-3.md).

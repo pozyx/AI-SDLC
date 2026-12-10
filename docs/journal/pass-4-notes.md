@@ -306,3 +306,28 @@ Suggested places: 1 in 4a, before the remaining skills; 2 and 3 in the Pass 4 jo
 Where 4a stands: `/intent`, `/spec`, `/plan-work` are done. Still to do: `/review-work`, `verify` and `journal` skills, the review-before-PR gate
 compared with `/open-pr`, trigger tests for the skills, the short comparison, `/triage-memory`. Claude's suggestion: `verify` first, with
 #31 as the trial item, which is also the first real run of the branch rule.
+
+## Comments discussed (2026-12-10)
+
+Claude's proposals, then Martin's answers; everything else accepted as proposed.
+1. Permission prompts: fix the hook's false alarm (`>` only counts when it writes to a workflow file); a read-only script that waits
+   for a PR's checks and shows the result and review comments, allowed by name, with the hooks asking before it is changed;
+   `gh api` stays on "ask" (it can write, and a prefix rule can't tell reading from writing).
+2. and 3. go into the Pass 4 journal.
+3. Claude suggested a smaller 4a: finish `verify`, `/review-work` and the gate, then decide on the rest. **Martin: nothing is skipped
+   because a pass felt long.** Everything that should be covered is covered; restructuring into other passes is fine. The goal is to
+   learn all of it and end with a useful process.
+4. Process ideas during feature work get one line in the notes and are handled after the merge, unless they block or are unsafe.
+5. The "process doctor" becomes part of `journal` (also covering `/triage-memory`): reads notes, reviews and memories, suggests
+   improvements, removals included. Started by hand. **Martin: no fixed number of suggestions** (Claude had said "at most three").
+   Give as many as are useful; if there are many, show the most important ones first and offer to go on.
+6. Leaning towards one repo; README points to guide, plugin and to-do app. Decided just before 4b.
+
+## Permission prompts fixed (2026-12-10)
+
+- `guard_bash.py` asks only when a command *writes* to `.github/workflows/` (a redirect to it, `tee`, `sed -i`, `rm`, `cp` into it,
+  or any write after `cd` into it). `2>/dev/null` next to a read no longer asks. 15 new test cases.
+- New `.claude/scripts/pr_status.sh <n>`: waits for the checks, then shows them, the failed jobs' logs and all PR comments, reviews and
+  inline comments. Allowed by name in `settings.json`; the CI-watch rule now uses it. Tried on PR #33 and on the one failed run.
+- Because it runs without a prompt, both guards ask before any change under `.claude/scripts/`.
+- Not yet seen in a real PR wait: first use on the next PR.

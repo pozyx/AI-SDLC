@@ -89,13 +89,50 @@ def check_segment(tokens: list[str]):
     return None
 
 
+WORKFLOWS = ".github/workflows"
+PROTECTED_SCRIPTS = ".claude/scripts"
+# `>`, `>>`, `2>`, `&>`, `>|` and the word after it; `>&2` (to another stream) isn't a file.
+REDIRECT = re.compile(r"(?:\d|&)?>>?\|?\s*(?!&)(['\"]?)([^\s;&|<>()'\"]+)\1")
+HARMLESS_TARGETS = {"/dev/null", "/dev/stdout", "/dev/stderr"}
+# Commands that change the files they name (cp and install only change the last one).
+WRITERS = {"tee", "mv", "rm", "truncate", "chmod", "ln", "touch", "mkdir", "rmdir"}
+
+
+def protected(text: str) -> bool:
+    return WORKFLOWS in text or PROTECTED_SCRIPTS in text
+
+
+def writes_protected(command: str) -> bool:
+    """True when the command may write to a workflow file or to .claude/scripts/; reading them is fine."""
+    parsed = segments(command)
+    # After `cd` into a protected folder, every write lands there, whatever it names.
+    inside = any(t[0] == "cd" and len(t) > 1 and protected(t[1].rstrip("/") + "/") for t in parsed)
+    for _, target in REDIRECT.findall(command):
+        if target not in HARMLESS_TARGETS and (inside or protected(target)):
+            return True
+    for tokens in parsed:
+        cmd, args = tokens[0], tokens[1:]
+        if cmd in WRITERS or (cmd == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args)):
+            named = args
+        elif cmd in ("cp", "install", "rsync") and args:
+            named = args[-1:]
+        elif cmd == "git" and args[:1] and args[0] in ("checkout", "restore", "rm", "mv"):
+            named = args
+        else:
+            continue
+        if inside or any(protected(a) for a in named):
+            return True
+    return False
+
+
 def check(command: str):
     command = strip_quoted_heredocs(command)
     # Protected paths: checked on the whole string, so redirections (`> file`) are covered too.
     if "docs/.answers" in command:
         return DENY, "docs/.answers/ is the sealed answer key: no shell access to it before Pass 6."
-    if ".github/workflows" in command and re.search(r">|\btee\b|\bsed\s+-i|\b(mv|cp|rm|truncate)\b", command):
-        return ASK, "Shell write to .github/workflows/. Workflow files run with repo secrets on GitHub."
+    if writes_protected(command):
+        return ASK, ("Shell write to .github/workflows/ or .claude/scripts/. Workflow files run with repo secrets on GitHub; "
+                     "the scripts are allowed to run without a prompt.")
 
     for tokens in segments(command):
         # Same check on the parsed words: bash joins quoted pieces ('.ans''wers') before running anything.
