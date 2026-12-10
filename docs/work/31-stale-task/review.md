@@ -1,6 +1,7 @@
 # Review: Changing a task that was deleted in another tab breaks the page (#31)
 
 PR: [#36](https://github.com/pozyx/AI-SDLC/pull/36)
+Approved for merge by Martin on 2026-12-10 (in chat)
 
 ## Findings
 Martin agreed to the decisions on findings 1–5 in chat on 2026-12-10, before the PR was opened.
