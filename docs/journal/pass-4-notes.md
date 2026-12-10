@@ -466,3 +466,15 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-10 (in chat)
+
+## Comparison: skill / subagent / hook / CLAUDE.md / rule (2026-12-10)
+
+- Written as `docs/guide/when-to-use-what.md` (the plan's "one short comparison"). Docs check by `claude-code-guide`
+  (code.claude.com/docs: skills, sub-agents, hooks, memory): commands are "the older format" of skills; description
+  always in context, body on use; subagents can nest up to three levels by default (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`;
+  leave `Agent` out of `tools` to prevent it); command and HTTP hooks are deterministic, prompt and agent hooks ask a
+  model; no documented way for a hook to start a skill or subagent; rules with `paths:` load when Claude works with
+  matching files; keep CLAUDE.md under about 200 lines.
+- Found on the way: a branch that changes only `docs/` still needs one recorded review, because the gate has no record
+  for a new branch. Docs are free only *after* a first review. Fine here (the guide makes claims worth checking);
+  worth a look in the retro if docs-only PRs become common.
