@@ -276,11 +276,6 @@ def review_gate_cases():
         pr = "gh pr create --title t --body-file b.md"
         yield gate(pr) == "deny", "deny  Gate  no review recorded"
         yield gate("git status") is None, "None  Gate  other commands pass"
-        for cmd in ["cd src && gh pr create --fill", "env GH_PROMPT_DISABLED=1 gh pr create --fill",
-                    "if true; then gh pr create --fill; fi", "! gh pr create", "{ gh pr create; }",
-                    "echo \"$(gh pr create --fill)\"", "bash -c 'gh pr create --fill'"]:
-            yield gate(cmd) == "deny", f"deny  Gate  {cmd}"
-        yield gate("gh pr create \"unclosed") == "deny", "deny  Gate  unparseable line (fallback)"
         for cmd in ["git commit -m 'gate: hold gh pr create'", "cat >> n.md <<'EOF'\nthen gh pr create\nEOF",
                     "python3 - <<'EOF'\nprint('$(gh pr create)')\nEOF"]:
             yield gate(cmd) is None, f"None  Gate  only mentioned: {cmd.splitlines()[0]}"
@@ -290,7 +285,16 @@ def review_gate_cases():
         yield gate(pr) == "deny", "deny  Gate  stated commit doesn't exist"
         review(field=True)
         yield gate(pr) is None, "None  Gate  reviewed HEAD (report in the event field)"
+        # From here the branch is reviewed, so a deny can only come from the form of the line (review of de613f9).
         yield gate("gh pr create --title 'Fix: a && b' --body-file b.md") is None, "None  Gate  operators inside quotes"
+        yield gate("cd src && gh pr create --fill") is None, "None  Gate  plain cd into the repo"
+        yield gate("gh pr create --title x --body \"\"") is None, "None  Gate  empty argument"
+        yield gate("gh pr create --title 'Fix `parser`, costs $5' --body-file b.md") is None, "None  Gate  $ and ` in single quotes"
+        for cmd in ["gh pr create --title \"Costs $5\"", "gh pr create --title \"Fix `parser`\"",
+                    "env GH_PROMPT_DISABLED=1 gh pr create --fill",
+                    "if true; then gh pr create --fill; fi", "! gh pr create", "{ gh pr create; }",
+                    "echo \"$(gh pr create --fill)\"", "bash -c 'gh pr create --fill'", "gh pr create \"unclosed"]:
+            yield gate(cmd) == "deny", f"deny  Gate  not the simple form: {cmd}"
         for cmd in [f"{pr} 2>&1", f"{pr} | cat", f"{pr}; echo done", f"git push && {pr}",
                     "gh pr create --title \"$(cat t)\"", f"cd - && {pr}", f"cd ~ && {pr}", f"pushd src && {pr}"]:
             yield gate(cmd) == "deny", f"deny  Gate  not on its own: {cmd}"

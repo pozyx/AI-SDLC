@@ -89,8 +89,12 @@ def mentions_pr_create(command: str) -> bool:
 def simple_form(command: str, cwd: str, project: str) -> tuple[str, list[str]] | str:
     """(checkout root, gh's arguments) for the one allowed form, or the reason it isn't that form."""
     text = command.strip()
-    if "\n" in text or "$" in text or "`" in text:
+    if "\n" in text:
         return ON_ITS_OWN
+    # Single-quoted text is literal; anywhere else bash expands $ and backticks, so the real arguments are unknown.
+    if re.search(r"[$`]", re.sub(r"'[^']*'", "''", text)):
+        return ("the line has $ or a backtick outside single quotes, so bash would change it before gh sees it. "
+                "Put such text in single quotes or in --body-file")
     try:
         lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
@@ -105,7 +109,7 @@ def simple_form(command: str, cwd: str, project: str) -> tuple[str, list[str]] |
         if not os.path.isdir(folder):
             return f"the folder in `cd {tokens[1]}` doesn't exist"
         tokens = tokens[3:]
-    if any(t in guard_bash.SEPARATORS or set(t) <= set("<>&|;()") for t in tokens):
+    if any(t in guard_bash.SEPARATORS or (t and set(t) <= set("<>&|;()")) for t in tokens):
         return ON_ITS_OWN
     while tokens and ASSIGNMENT.match(tokens[0]):
         if tokens[0].startswith("GH_REPO="):
