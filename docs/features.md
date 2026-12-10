@@ -40,8 +40,8 @@ Shaped by: [#1 remaining counter](work/1-remaining-counter/spec.md).
 
 - Optional, a calendar date with no time. Set in the add form or in the row's date box; changing a row's date saves
   it at once, and emptying the box clears it. A date in the past is allowed.
-- **Overdue:** a task that isn't done and whose due date is before today, by the server's local time (the same as yours when the app runs on your computer). Due today is not overdue; it
-  becomes overdue at 00:00 the next day. An overdue row shows its date in red and an "Overdue" label, so it doesn't
+- **Overdue:** a task that isn't done and whose due date is before today, by the server's local time (the same as
+  yours when the app runs on your computer). Due today is not overdue; it becomes overdue at 00:00 the next day. An overdue row shows its date in red and an "Overdue" label, so it doesn't
   rely on colour alone.
 - Ticking an overdue task done removes the highlight; unticking brings it back. Clearing the date removes it too.
 - A page left open over midnight updates the highlight by itself at 00:00, without a reload or a click.
@@ -73,7 +73,8 @@ Shaped by: [#4 tags](work/4-tags/spec.md).
   updates while typing, with no Search button. Done and open tasks are both searched.
 - **Matching:** upper and lower case are the same, also for letters like Č/č; accents are not ignored ("cesta" doesn't
   match "česta"). The text is matched literally: `%`, `_`, `*`, `?` and `.` mean themselves. Whitespace at the start and
-  end (spaces, tabs) is ignored, so a search of only whitespace counts as empty; spaces inside count ("buy m" matches "Buy milk").
+  end (spaces, tabs) is ignored, so a search of only whitespace counts as empty; spaces inside count ("buy m"
+  matches "Buy milk").
 - **No match:** `No tasks match "<text>".` When there are no tasks at all, the empty-list message shows instead.
 - Search and the tag filter combine: a task shows only if it has the chosen tag **and** matches the search. Neither
   resets the other, and the tag filter bar stays visible when nothing matches.
