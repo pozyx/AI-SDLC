@@ -437,3 +437,11 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   after a recorded review so they test the form (`9ad942e`). **Waived (Martin):** the quote stripping pairs apostrophes
   without tracking double quotes, so `--title "Don't crash" --body 'costs $5'` is denied. Rare, fails safe, and the message
   says what to do; a fix would mean a quote scanner and another review round, the hunt we agreed to stop.
+
+## PR #38: review stage (2026-12-10)
+
+- Checks green on 093f788: build-and-test 31 s, claude-review 1 m 7 s, "No issues found".
+- First PR opened through the review gate (review recorded at 9ad942e, only docs changed since).
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-10 (in chat)
