@@ -9,7 +9,8 @@ paths:
 # Work items and journal
 
 - Each piece of work lives in `docs/work/<issue#>-<slug>/`: `intent.md` → `spec.md` → `plan.md` (made in plan mode)
-  → code + tests on a branch → `verify.md` (browser smoke test) → PR linked to the issue → `review.md`. The user approves each gate.
+  → code + tests on a branch → `verify.md` (build and tests, AC coverage, browser smoke test) → PR linked to the issue → `review.md`.
+  The user approves each gate.
 - Spec acceptance criteria must be testable.
 - Journal: `docs/journal/pass-N.md` = facts Claude generates + the user's answers (marked as theirs) + lessons fed back.
 - Verify: run a second app instance on another port with a throwaway DB (`ConnectionStrings__Todos`,
@@ -56,10 +57,12 @@ and say in one line which branch they switched to or created. They don't push it
   from `git config user.name`), never a bot's name. The approver's responsibility for having read it is the same as
   with a file edit.
 - Where the gate is recorded: **where GitHub can record and enforce a gate, GitHub is the record; where it can't,
-  an explicit line in the file.** Intent, spec and plan come before any PR, so they are lines in the file. The merge
+  an explicit line in the file.** Intent, spec, plan and verify come before any PR, so they are lines in the file. The merge
   gate would be GitHub's Approve in a team, but a PR author can't approve their own PR, so here it's a line in
   `review.md`: on "approve for merge" Claude writes `Approved for merge by <approver> on <date> (in chat)`, commits and
   pushes it to the PR branch **before** the merge (a merge only takes what is on the branch). Who clicks merge is separate.
+- Verify gate (since Pass 4): an approved `verify.md` means "checked, the PR can be opened". If the code changes after it,
+  e.g. after `code-reviewer` findings, the rows the change touches are redone and approved again before the PR.
 - Plan gate: plan mode writes its draft to `docs/work/.plans/` (`plansDirectory`, git-ignored). The plan-mode button
   only means "leave plan mode": Claude saves `docs/work/<issue#>-<slug>/plan.md` as `Status: draft` and asks for
   approval as above. Build starts only after it.

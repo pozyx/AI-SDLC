@@ -87,7 +87,7 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 | Design | `spec.md`: behaviour, edge cases, acceptance criteria (written to be testable) | Martin approves |
 | Plan | `plan.md`: steps, files touched, test plan, risks. Made in **plan mode** | Martin approves |
 | Build | code + tests on a branch | `dotnet build && dotnet test` green |
-| Verify | `verify.md`: smoke test in a real browser, driven by Claude (one row per AC + obvious edge cases, screenshot), on a throwaway DB. Added in Pass 1 | Martin reads it |
+| Verify | `verify.md`: build and tests, a table mapping each AC to its tests or browser steps, and a smoke test in a real browser, driven by Claude (one row per AC + obvious edge cases, screenshot), on a throwaway DB. Added in Pass 1; AC table and gate since Pass 4 | Martin approves |
 | PR | PR linked to the issue | CI green |
 | Review | `review.md`: findings from the AI review, what was fixed, what was waived and why | Martin approves merge |
 | Close | issue closed, journal entry written, lessons fed back (§7) | — |
@@ -95,7 +95,7 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 **How a gate is given and recorded** (since Pass 2): Martin approves in chat with an explicit "approve"
 (for the merge gate, "approve for merge"); Claude then writes the dated line, marked "(in chat)". Rule for
 *where* a gate lives: where GitHub can record and enforce it, GitHub is the record (in a team: the reviewer's
-PR Approve); where it can't, it's an explicit line in the file. Intent, spec and plan come before any PR, and
+PR Approve); where it can't, it's an explicit line in the file. Intent, spec, plan and verify come before any PR, and
 a PR author can't approve their own PR, so here all gates are lines in the files, and the merge line must
 reach the PR branch before the merge. Details: `.claude/rules/work-items.md`.
 
