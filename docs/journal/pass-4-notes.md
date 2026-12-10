@@ -355,3 +355,17 @@ was already allowed).
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-10 (in chat)
+
+## Fourth skill: verify (2026-12-10)
+
+- Martin's choices: one report with three parts (build and tests, a table mapping every AC to its tests or browser steps, the browser
+  smoke test), and **the same approval gate as the other stages**. Claude first suggested no gate (verify reports on work already
+  done); Martin asked for consistency, and it also closes a gap: nothing stopped a PR while a verify row had failed. Bonus for 4b: the
+  phase indicator can read "verified" from its Status line.
+- `.claude/skills/verify/`: `SKILL.md` + `template.md` (moved from `docs/templates/`). New compared with what we did by hand: the AC
+  table checks test names in the test project, not only in the plan; a control copy for fixes no test shows (the #7 lesson); never Pass
+  for a step that didn't run; failures are reported and asked about, not fixed quietly; code changed after approval means redoing the
+  rows it touches.
+- Order kept as in Pass 3: verify, then `code-reviewer`, then the PR. A fix after the review redoes the verify rows it touches.
+- The skill appeared in this running session as soon as the file was written (main checkout, `.claude/skills` already existed).
+- First trial: #31, after this is merged, through the whole chain in a new session.
