@@ -9,7 +9,9 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
     public const int MaxTitleLength = 200;
     public const int MaxTagLength = 30;
 
-    public static string NoLongerExistsMessage(string title) => throw new NotImplementedException();
+    /// <summary>Shown when a row action finds that its task was deleted elsewhere, e.g. in another tab (#31).</summary>
+    public static string NoLongerExistsMessage(string title) =>
+        $"“{title}” no longer exists (it was deleted in another tab or window). The list has been updated.";
 
     /// <summary>
     /// Splits comma-separated input into tags in normal form: trimmed, inner whitespace collapsed to one space,

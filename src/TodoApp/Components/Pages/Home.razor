@@ -196,27 +196,45 @@
         }
     }
 
-    private async Task ToggleAsync(TodoItem item, bool isCompleted)
+    // Runs a row action. If the task was deleted elsewhere (another tab), the service throws KeyNotFoundException;
+    // left unhandled it would end the page's circuit (#31). Instead: say so, and re-read the list as it is now.
+    private async Task RunOnTaskAsync(TodoItem item, Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (KeyNotFoundException)
+        {
+            error = TodoService.NoLongerExistsMessage(item.Title);
+            rowTagInputs.Clear(item.Id);
+            items = [.. await Todos.GetAllAsync()];
+            filter.Reconcile(items);
+            await RefreshRemainingAsync();
+        }
+    }
+
+    private Task ToggleAsync(TodoItem item, bool isCompleted) => RunOnTaskAsync(item, async () =>
     {
         await Todos.SetCompletedAsync(item.Id, isCompleted);
         item.IsCompleted = isCompleted;
         await RefreshRemainingAsync();
-    }
+    });
 
-    private async Task SetDueDateAsync(TodoItem item, string? value)
+    private Task SetDueDateAsync(TodoItem item, string? value) => RunOnTaskAsync(item, async () =>
     {
         // The browser sends "yyyy-MM-dd", or "" when the date is cleared.
         DateTime? dueDate = DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsed) ? parsed : null;
         await Todos.SetDueDateAsync(item.Id, dueDate);
         item.DueDate = dueDate;
-    }
+    });
 
-    private async Task SetPriorityAsync(TodoItem item, TodoPriority priority)
+    private Task SetPriorityAsync(TodoItem item, TodoPriority priority) => RunOnTaskAsync(item, async () =>
     {
         await Todos.SetPriorityAsync(item.Id, priority);
         item.Priority = priority;
-    }
+    });
 
     private static string? RowClass(TodoItem item, bool overdue) =>
         (item.IsCompleted, overdue) switch
@@ -239,10 +257,13 @@
         error = null;
         try
         {
-            await Todos.AddTagsAsync(item.Id, rowTagInputs[item.Id]);
-            rowTagInputs.Clear(item.Id);
-            // Reload so the row shows the tags exactly as saved (normalised, sorted, no duplicates).
-            items = [.. await Todos.GetAllAsync()];
+            await RunOnTaskAsync(item, async () =>
+            {
+                await Todos.AddTagsAsync(item.Id, rowTagInputs[item.Id]);
+                rowTagInputs.Clear(item.Id);
+                // Reload so the row shows the tags exactly as saved (normalised, sorted, no duplicates).
+                items = [.. await Todos.GetAllAsync()];
+            });
         }
         catch (ArgumentException ex)
         {
