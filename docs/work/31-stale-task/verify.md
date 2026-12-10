@@ -1,10 +1,12 @@
 # Verify: Changing a task that was deleted in another tab breaks the page (#31)
 
 Status: approved by Martin on 2026-12-10 (in chat)
-Spec: [spec.md](spec.md), plan: [plan.md](plan.md). Verified on commit `c86ddcf`, 2026-12-10.
+Spec: [spec.md](spec.md), plan: [plan.md](plan.md). Verified on commit `c86ddcf`, 2026-12-10; AC16 row redone on `fe49627`
+(test-only change after code-reviewer finding 3; no production code changed, so the browser steps still hold).
 
 ## Build and tests
 `dotnet build && dotnet test` on `c86ddcf`: 0 warnings, 0 errors; 160 passed, 0 failed, 0 skipped.
+Again on `fe49627`: 0 warnings, 0 errors; 160 passed, 0 failed, 0 skipped.
 
 ## Acceptance criteria
 Tests are in `StaleTaskPageTests` (page, bUnit over a real in-memory SQLite DB) unless named otherwise.
@@ -26,7 +28,7 @@ Tests are in `StaleTaskPageTests` (page, bUnit over a real in-memory SQLite DB) 
 | AC13 | `AfterMessage_AddTask_ClearsMessage`, step 7 | Pass |
 | AC14 | `Delete_DeletedElsewhere_RemovesRowWithoutMessage`, step 8 | Pass |
 | AC15 | `RemoveTag_DeletedElsewhere_RemovesTagWithoutMessage`, step 8 | Pass |
-| AC16 | `AddTooLongTag_DeletedElsewhere_ShowsInvalidTagMessage`, step 8 | Pass |
+| AC16 | `AddTooLongTag_DeletedElsewhere_ShowsInvalidTagMessage` (since `fe49627` it also checks that the row stays), step 8 | Pass |
 | AC17 | `ActionsOnExistingTask_SaveWithoutMessage`, step 7 (tick on an existing task) | Pass |
 | — | Title with quotes and `Č` shown as is: `TodoServiceTests.NoLongerExistsMessage_UsesTitleAsGiven`, step 2 | Pass |
 | — | Enter in an empty "+ tag" box of a deleted task: `AddEmptyTag_DeletedElsewhere_ShowsMessage` | Pass (test only) |
@@ -67,6 +69,8 @@ None.
 - AC14–AC17 were green from the start, because they guard today's behaviour. During the build each was broken once on purpose
   (tag text checked after the lookup; remove-tag and delete throwing for a missing task; the priority not saved), each went
   red, and the code was restored.
+- After the review, the AC16 test got a check that the row stays (`fe49627`). That line was seen failing once: with the list
+  re-read after an invalid tag, it failed with "Collections differ". The code was then restored.
 - In step 8 the invalid-tag message from AC16 stays on screen after the delete. That's today's behaviour: Delete never clears
   the message line.
 - The new message uses the same red style as the existing error line, as the spec says.
