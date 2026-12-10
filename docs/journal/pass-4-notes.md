@@ -376,3 +376,11 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   unused `allowed-tools` removed, more exclusions in the description, a redo on an open PR goes to its branch.
 - Process idea for later: `guard_bash.py` still denies a search that names the answer folder only to *exclude* it
   (`grep --exclude-dir=.answers`). Safe, but a false alarm each time.
+
+## PR #35: verify skill (2026-12-10)
+
+- Checks green on f8cca8a: build-and-test 25 s, claude-review 1 m 0 s, "No issues found" (it saw the fixes made after the
+  `code-reviewer` findings).
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-10 (in chat)
