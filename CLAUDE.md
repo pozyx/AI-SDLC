@@ -8,7 +8,8 @@ Practice repo for an AI-assisted SDLC. The to-do app is deliberately simple; the
 - Subagents: small repo, so a lookup in one or two known files is done directly. Delegate to the project agents
   (`.claude/agents/`) when the step matches, without being asked:
   - `test-writer`: tests from `spec.md` once a work item's plan is approved, before production code.
-  - `code-reviewer`: before opening a PR, or when asked to review; a fresh instance each time.
+  - `code-reviewer`: before opening a PR (a hook holds `gh pr create` until a review covers everything outside `docs/`),
+    or when asked to review; a fresh instance each time.
   - `codebase-explorer`: "where is / which files / how does it flow" questions spanning several files.
   Other subagents only when their output would be big and not needed verbatim later (docs lookups); say why.
   The user can override per session.

@@ -223,7 +223,68 @@ def pr_status_cases():
             yield run.returncode == code and text in out, f"{run.returncode:<5} PR    {mode} {' '.join(args)}"
 
 
-for ok, label in [*worktree_cases(), *pr_status_cases()]:
+def review_gate_cases():
+    """review_record.py records the reviewed commit; review_gate.py holds `gh pr create` until it covers HEAD (Pass 4)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.realpath(os.path.join(tmp, "repo"))
+        tree = os.path.join(repo, ".claude", "worktrees", "wt")
+        os.makedirs(repo)
+
+        def git(cwd, *args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                           cwd=cwd, check=True, capture_output=True)
+
+        def commit(cwd, path):
+            os.makedirs(os.path.dirname(os.path.join(cwd, path)), exist_ok=True)
+            with open(os.path.join(cwd, path), "a") as f:
+                f.write("x\n")
+            git(cwd, "add", path)
+            git(cwd, "commit", "-m", path)
+
+        def run(script, event):
+            return subprocess.run([sys.executable, os.path.join(HERE, script)], capture_output=True, text=True,
+                                  input=json.dumps(event), env={**os.environ, "CLAUDE_PROJECT_DIR": repo}).stdout
+
+        def gate(command, cwd=repo):
+            out = run("review_gate.py", {"cwd": cwd, "tool_name": "Bash", "tool_input": {"command": command}})
+            return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None
+
+        def review(cwd=repo, report="No bugs found."):
+            run("review_record.py", {"cwd": cwd, "hook_event_name": "SubagentStop", "agent_type": "code-reviewer",
+                                     "last_assistant_message": report})
+
+        git(repo, "init", "-b", "main")
+        commit(repo, "src/a.cs")
+        git(repo, "switch", "-c", "31-x")
+        commit(repo, "src/a.cs")
+        pr = "gh pr create --title t --body-file b.md"
+        yield gate(pr) == "deny", "deny  Gate  no review recorded"
+        yield gate("git status") is None, "None  Gate  other commands pass"
+        yield gate("cd src && gh pr create --fill") == "deny", "deny  Gate  gh pr create later in a chain"
+        yield gate("env GH_PROMPT_DISABLED=1 gh pr create --fill") == "deny", "deny  Gate  behind env"
+        yield gate("git commit -m 'gate: hold gh pr create'") is None, "None  Gate  only mentioned in a message"
+        yield gate("cat >> n.md <<'EOF'\nthen gh pr create\nEOF") is None, "None  Gate  only mentioned in a heredoc"
+        review(report="   ")
+        yield gate(pr) == "deny", "deny  Gate  reviewer stopped without a report"
+        review()
+        yield gate(pr) is None, "None  Gate  reviewed HEAD"
+        commit(repo, "docs/work/31-x/verify.md")
+        yield gate(pr) is None, "None  Gate  docs-only commit after the review"
+        commit(repo, "tests/b.cs")
+        yield gate(pr) == "deny", "deny  Gate  test changed after the review"
+        review()
+        yield gate(pr) is None, "None  Gate  reviewed again"
+        git(repo, "commit", "--amend", "-m", "amended")
+        yield gate(pr) == "deny", "deny  Gate  reviewed commit amended away"
+        review()
+        git(repo, "worktree", "add", "-b", "32-y", tree)
+        commit(tree, "src/c.cs")
+        yield gate(pr, tree) == "deny", "deny  Gate  other branch in a worktree has no review"
+        review(tree)
+        yield gate(pr, tree) is None and gate(pr) is None, "None  Gate  review in a worktree, both branches pass"
+
+
+for ok, label in [*worktree_cases(), *pr_status_cases(), *review_gate_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label)
 print(f"{failures} failure(s)")

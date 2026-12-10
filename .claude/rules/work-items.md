@@ -63,6 +63,13 @@ and say in one line which branch they switched to or created. They don't push it
   pushes it to the PR branch **before** the merge (a merge only takes what is on the branch). Who clicks merge is separate.
 - Verify gate (since Pass 4): an approved `verify.md` means "checked, the PR can be opened". If the code changes after it,
   e.g. after `code-reviewer` findings, the rows the change touches are redone and approved again before the PR.
+- A late change reopens the **later** gates that made claims about what changed, never the earlier ones (since Pass 4,
+  #31): intent → everything after it; spec → the plan, tests and code for the changed ACs, their verify rows, the review;
+  plan → the tests and code of the changed steps, their verify rows, the review; code or tests → the verify rows they touch
+  and a fresh `code-reviewer`; only `docs/` → nothing. A changed file goes back to `Status: draft` and is approved again.
+- Review gate (since Pass 4): `gh pr create` is denied by a hook (`review_gate.py`) until a `code-reviewer` review,
+  recorded when the agent finishes (`review_record.py`), covers everything outside `docs/` on the branch. The
+  `/review-work` skill runs the whole stage, PR and merge included.
 - Plan gate: plan mode writes its draft to `docs/work/.plans/` (`plansDirectory`, git-ignored). The plan-mode button
   only means "leave plan mode": Claude saves `docs/work/<issue#>-<slug>/plan.md` as `Status: draft` and asks for
   approval as above. Build starts only after it.

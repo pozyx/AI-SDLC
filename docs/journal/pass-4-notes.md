@@ -390,7 +390,7 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 - Chain on branch `31-stale-task`: /intent → /spec → /plan-work → build (test-writer, red tests first) → /verify →
   `code-reviewer` → PR. Every gate approved in chat.
 - Intent: Martin widened the goal to "every tab always shows the current state" (live sync), then chose to **split** it:
-  #31 stays the bug fix, live sync gets its own issue (not created yet).
+  #31 stays the bug fix, live sync gets its own issue: #37.
 - The bug was seen in a browser for the first time on the red-tests commit (circuit terminated), and again as the
   verify control on the commit before the fix: all four row actions failed there, all passed on the fix.
 - `code-reviewer`: no bugs; 5 small points. Finding 3 fixed (`fe49627`, a test-only line, seen failing once), so the
@@ -403,3 +403,22 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   what to check after a change, verify redoes touched rows); **the review stage has no re-run rule**. Candidate: two lines in
   `.claude/rules/work-items.md`. Martin: not worth it now, decide in the retro. For #31: no second review (test-only change,
   suggested by the reviewer itself).
+
+## Review stage: /review-work skill and the review gate (2026-12-10)
+
+- Docs check (`claude-code-guide`; hooks, skills and sub-agents pages; the hooks reference only partly readable):
+  `SubagentStop` matches on the agent's `name` and gets `last_assistant_message`; `PreToolUse` can deny with
+  `permissionDecision: "deny"` and a reason Claude sees; the `if` field narrows by permission-rule syntax but can't see a
+  `gh` call later in a chain, so the gate script checks the parsed commands itself. **Differs from the plan:** hooks in a
+  skill's frontmatter stay on for the rest of the conversation once the skill is used, so the gate lives in `settings.json`.
+- Martin's decisions: the gate allows changes under `docs/` after a review (his re-run principle from #31, written into the
+  rule); one `/review-work` skill plus the gate, with the comparison written up instead of a second `/open-pr` skill; the skill
+  merges after "approve for merge", pinned to the approved commit, unless he says he'll merge.
+- Built: `review_record.py` (SubagentStop, `code-reviewer`: stores branch → reviewed commit in the git folder, shared by
+  worktrees), `review_gate.py` (PreToolUse on Bash: denies `gh pr create` without a review, after a rebase/amend, or with
+  changes outside `docs/` since), 14 cases in `test_hooks.py`; `/review-work` with `template.md` (moved from `docs/templates/`,
+  now empty); the re-run principle and the gate in `.claude/rules/work-items.md`; CLAUDE.md mentions the hook.
+- **Skill vs hook as the guard** (the planned `/open-pr` comparison): the skill holds the order of the steps and the judgement
+  (triage, which gates go back, what the PR says); it only works when it's used. The hook can't do any of that, but it holds
+  even when the skill is skipped or a session forgets: it's the one part that can't be talked around. Neither alone is
+  enough, so the stage uses both. A hook can't start the reviewer (it only reacts), which is why the skill runs it.
