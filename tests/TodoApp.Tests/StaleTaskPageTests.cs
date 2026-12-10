@@ -311,6 +311,7 @@ public sealed class StaleTaskPageTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(error));
         Assert.DoesNotContain("no longer exists", error);
         Assert.Contains("at most 30", error);
+        Assert.Equal(["Buy milk", "Call mum"], Titles(page));
     }
 
     // AC17: actions on an existing task save, no message
