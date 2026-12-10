@@ -4,7 +4,7 @@ Status: approved by Martin on 2026-12-10 (in chat)
 
 The current behaviour of the to-do app, one section per area, for the team: product owner, tester, developer, and
 Claude when it writes a spec ("as today" starts here). Each section links to the work items that shaped it; their
-`spec.md` has the acceptance criteria and the reasons. For how to *use* the app, see the user guide (planned).
+`spec.md` has the acceptance criteria and the reasons. For how to *use* the app, see the [user guide](user-guide.md).
 
 Kept by the chain (`docs/SDLC-PRACTICE-PLAN.md`, Pass 4a): a work item that changes behaviour updates this file on its
 own branch, and the review checks it. When this file and the code disagree, that's a bug in one of them.
