@@ -1,0 +1,51 @@
+---
+name: review-work
+description: Reviews a verified work item and takes it through the PR - runs a fresh code-reviewer, triages its findings with the user, opens the PR linked to the issue, waits for the automated checks, writes review.md, then asks for the merge approval and merges. Use when the user wants to review a work item, open or finish its PR, or continue a work item whose verify.md is approved but has no merged PR yet. Not for reviewing code outside a work item (use code-reviewer directly), for questions about a review or PR, for items that aren't verified yet, or for fixing review findings (that's the build stage).
+argument-hint: <issue number>
+---
+
+# Review a work item and take it through the PR
+
+Issue: $ARGUMENTS
+
+The review gate: someone other than the author looks at the change before it reaches `main`, and the user approves the
+merge. Here the reviewers are the `code-reviewer` agent (before the PR) and the `claude-review` check (on the PR); the user
+plays the approver. A hook enforces part of it: `gh pr create` is denied until a `code-reviewer` review covers everything
+outside `docs/` (`.claude/hooks/review_gate.py`).
+
+1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Find the item's branch
+   ("Branch" in `.claude/rules/work-items.md`), then look for `docs/work/<n>-*/`. Review never creates a branch.
+   - No `verify.md`, or one that isn't approved: say so and stop. Verify comes first.
+   - `verify.md` approved for an older commit: compare (`git diff --stat <sha> HEAD -- src tests`). Code or tests changed
+     since: say which rows that touches and stop; `/verify <n>` redoes them first.
+   - Uncommitted changes in the item's files or code: ask whether to commit them first. A review covers commits.
+   - PR already open: go on from step 5. Merged: say so and stop.
+2. **Run a fresh `code-reviewer`** on the branch: issue number, folder, what the change is for. Fresh each time, never resumed.
+   When it reports, check every finding against the code yourself and read what it says it did *not* check. If it skipped
+   changed files (other than generated ones and images), send it back to finish before going on.
+3. **Triage with the user.** Show the findings in a table: what, a concrete failure, your suggestion (fix, waive with a reason,
+   reject as wrong, or a new issue). Ask for the decisions; don't fix anything first.
+   - A fix is build-stage work: a test first if one could catch it, then the code, committed. It changes what was verified and
+     reviewed, so the work goes back:
+     - code or tests changed: redo the `verify.md` rows it touches and get them approved again;
+     - anything outside `docs/` changed: run a fresh `code-reviewer` on the new changes (the hook holds the PR until then);
+     - only `docs/` changed: nothing to redo.
+   - A new issue for something out of scope: draft it and create it (`gh issue create`, a fitting label), then link it.
+4. **Open the PR** when the triage is done. Push the branch, then `gh pr create` against `main` with "Closes #<n>" and a
+   body like earlier work-item PRs (`gh pr view <recent n>`): what changes, how it was checked (link `verify.md` on the
+   branch), what the reviewer should know (evidence only the browser has, waived findings). If the hook denies it, do what its
+   reason says; never work around it. Then bind the PR to the session (`get_status`, `bind_pr`).
+5. **Wait for the checks** as in `.claude/rules/work-items.md` (one background `pr_status.sh`; skip when Auto-fix is on).
+   Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments and reviews it shows.
+   `claude-review` that skipped itself (a workflow file changed, `.claude/rules/github.md`) is not a review: say so.
+6. **Write `review.md`** next to `verify.md`, from [template.md](template.md): every finding from step 2, the PR's reviews and
+   comments, the checks with their commit and time, and notes for the journal. Commit and push it to the PR branch.
+7. **Ask for the merge approval** with a link to the PR and to `review.md`: "PR #<n> is ready. Approve for merge?" Say
+   plainly what was waived. Offer **Approve for merge** and **Change something**, then stop. Only "approve for merge" in the
+   user's own message counts (`.claude/rules/work-items.md`).
+8. **On approval:** write `Approved for merge by <approver> on <date> (in chat)` under the PR line in `review.md`, commit,
+   push, and wait for the checks on that commit as in step 5. Then merge it yourself, pinned to that commit:
+   `gh pr merge <n> --merge --match-head-commit <sha>`, unless the user said they'll merge. Keep the branch (the PR links
+   to files on it). Check that the issue closed, switch to `main` and pull.
+
+After the merge, say what's left from the item (new issues, journal notes) and that the work item is done.

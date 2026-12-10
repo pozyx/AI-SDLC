@@ -223,7 +223,146 @@ def pr_status_cases():
             yield run.returncode == code and text in out, f"{run.returncode:<5} PR    {mode} {' '.join(args)}"
 
 
-for ok, label in [*worktree_cases(), *pr_status_cases()]:
+def review_gate_cases():
+    """review_record.py records the reviewed commit; review_gate.py holds `gh pr create` until it covers the branch (Pass 4)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = os.path.realpath(os.path.join(tmp, "repo"))
+        tree = os.path.join(repo, ".claude", "worktrees", "wt")
+        os.makedirs(repo)
+
+        def git(cwd, *args):
+            r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                               cwd=cwd, capture_output=True, text=True)
+            if r.returncode:
+                raise RuntimeError(f"git {' '.join(args)}: {r.stderr}{r.stdout}")
+            return r.stdout.strip()
+
+        def commit(cwd, path):
+            os.makedirs(os.path.dirname(os.path.join(cwd, path)), exist_ok=True)
+            with open(os.path.join(cwd, path), "a") as f:
+                f.write("x\n")
+            git(cwd, "add", path)
+            git(cwd, "commit", "-m", path)
+
+        def run(script, event):
+            return subprocess.run([sys.executable, os.path.join(HERE, script)], capture_output=True, text=True,
+                                  input=json.dumps(event), env={**os.environ, "CLAUDE_PROJECT_DIR": repo}).stdout
+
+        def gate(command, cwd=repo):
+            out = run("review_gate.py", {"cwd": cwd, "tool_name": "Bash", "tool_input": {"command": command}})
+            return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None
+
+        def review(cwd=repo, sha=None, report=None, field=False):
+            """A code-reviewer stop. The report sits in its transcript as the hand-back call, as seen live."""
+            sha = sha or git(cwd, "rev-parse", "HEAD")
+            text = report if report is not None else f"No bugs found.\n\nReviewed commit: {sha}"
+            event = {"cwd": cwd, "hook_event_name": "SubagentStop", "agent_type": "code-reviewer"}
+            if field:
+                event["last_assistant_message"] = text
+            else:
+                transcript = os.path.join(tmp, "agent.jsonl")
+                with open(transcript, "w") as f:
+                    f.write(json.dumps({"type": "assistant", "message": {"content": [
+                        {"type": "tool_use", "name": "Bash", "input": {"command": "git rev-parse HEAD"}}]}}) + "\n")
+                    f.write(json.dumps({"type": "assistant", "message": {"content": [
+                        {"type": "tool_use", "name": "SubagentHandback", "input": {"message": text}}]}}) + "\n")
+                event["agent_transcript_path"] = transcript
+            run("review_record.py", event)
+
+        git(repo, "init", "-b", "main")
+        commit(repo, "src/a.cs")
+        git(repo, "switch", "-c", "31-x")
+        commit(repo, "src/a.cs")
+        pr = "gh pr create --title t --body-file b.md"
+        yield gate(pr) == "deny", "deny  Gate  no review recorded"
+        yield gate("git status") is None, "None  Gate  other commands pass"
+        for cmd in ["git commit -m 'gate: hold gh pr create'", "cat >> n.md <<'EOF'\nthen gh pr create\nEOF",
+                    "python3 - <<'EOF'\nprint('$(gh pr create)')\nEOF"]:
+            yield gate(cmd) is None, f"None  Gate  only mentioned: {cmd.splitlines()[0]}"
+        review(report="Probe done.")
+        yield gate(pr) == "deny", "deny  Gate  reply without 'Reviewed commit:' (probe, crash)"
+        review(sha="0" * 40)
+        yield gate(pr) == "deny", "deny  Gate  stated commit doesn't exist"
+        review(field=True)
+        yield gate(pr) is None, "None  Gate  reviewed HEAD (report in the event field)"
+        # From here the branch is reviewed, so a deny can only come from the form of the line (review of de613f9).
+        yield gate("gh pr create --title 'Fix: a && b' --body-file b.md") is None, "None  Gate  operators inside quotes"
+        yield gate("cd src && gh pr create --fill") is None, "None  Gate  plain cd into the repo"
+        yield gate("gh pr create --title x --body \"\"") is None, "None  Gate  empty argument"
+        yield gate("gh pr create --title 'Fix `parser`, costs $5' --body-file b.md") is None, "None  Gate  $ and ` in single quotes"
+        for cmd in ["gh pr create --title \"Costs $5\"", "gh pr create --title \"Fix `parser`\"",
+                    "env GH_PROMPT_DISABLED=1 gh pr create --fill",
+                    "if true; then gh pr create --fill; fi", "! gh pr create", "{ gh pr create; }",
+                    "echo \"$(gh pr create --fill)\"", "bash -c 'gh pr create --fill'", "gh pr create \"unclosed"]:
+            yield gate(cmd) == "deny", f"deny  Gate  not the simple form: {cmd}"
+        for cmd in [f"{pr} 2>&1", f"{pr} | cat", f"{pr}; echo done", f"git push && {pr}",
+                    "gh pr create --title \"$(cat t)\"", f"cd - && {pr}", f"cd ~ && {pr}", f"pushd src && {pr}"]:
+            yield gate(cmd) == "deny", f"deny  Gate  not on its own: {cmd}"
+        os.makedirs(os.path.join(tmp, "elsewhere"))
+        yield gate(f"cd {tmp}/elsewhere && {pr}") == "deny", "deny  Gate  cd outside the repository"
+        yield gate(f"cd nowhere && {pr}") == "deny", "deny  Gate  cd into a folder that doesn't exist"
+        yield gate(f"GH_REPO=other/repo {pr}") == "deny", "deny  Gate  GH_REPO"
+        yield gate(f"GH_PROMPT_DISABLED=1 {pr}") is None, "None  Gate  harmless VAR= prefix"
+        for flag in ["-Rother/repo", "-R=other/repo", "--repo=other/repo"]:
+            yield gate(f"{pr} {flag}") == "deny", f"deny  Gate  {flag}"
+        for text in ["Plain text report.\n\nReviewed commit: SHA", "String content.\nReviewed commit: SHA"]:
+            git(repo, "commit", "--allow-empty", "-m", "bump")
+            sha = git(repo, "rev-parse", "HEAD")
+            transcript = os.path.join(tmp, "plain.jsonl")
+            content = text.replace("SHA", sha)
+            with open(transcript, "w") as f:
+                part = content if text.startswith("String") else [{"type": "text", "text": content}]
+                f.write(json.dumps({"type": "assistant", "message": {"content": part}}) + "\n")
+            run("review_record.py", {"cwd": repo, "agent_type": "code-reviewer", "agent_transcript_path": transcript})
+            stored = json.load(open(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
+                                    + "/claude-reviewed.json"))["31-x"]
+            yield stored == sha, f"      Rec   report as {text.split()[0].lower()} text"
+        commit(repo, "docs/work/31-x/verify.md")
+        yield gate(pr) is None, "None  Gate  docs-only commit after the review"
+        commit(repo, "src/move.cs")
+        review()
+        git(repo, "mv", "src/move.cs", "docs/move.cs")
+        git(repo, "commit", "-m", "move")
+        yield gate(pr) == "deny", "deny  Gate  file moved from src/ into docs/"
+        review()
+        before = git(repo, "rev-parse", "HEAD")
+        commit(repo, "tests/b.cs")
+        yield gate(pr) == "deny", "deny  Gate  test changed after the review"
+        review(sha=before)
+        yield gate(pr) == "deny", "deny  Gate  commit made while the review ran (reviewer states the older one)"
+        review()
+        yield gate(pr) is None, "None  Gate  reviewed again"
+        git(repo, "switch", "-q", "main")
+        commit(repo, "src/main-only.cs")
+        git(repo, "switch", "-q", "31-x")
+        git(repo, "merge", "-q", "--no-edit", "main")
+        yield gate(pr) is None, "None  Gate  main merged in: not the branch's own work"
+        commit(repo, "src/d.cs")
+        review()
+        git(repo, "commit", "--amend", "-m", "amended")
+        yield gate(pr) == "deny", "deny  Gate  reviewed commit amended away"
+        review()
+        yield gate("gh pr create --repo other/repo --fill") == "deny", "deny  Gate  --repo another repository"
+        git(repo, "branch", "33-never-reviewed")
+        yield gate("gh pr create --head 33-never-reviewed") == "deny", "deny  Gate  --head names an unreviewed branch"
+        yield gate("gh pr create -H33-never-reviewed") == "deny", "deny  Gate  -H attached to the value"
+        yield gate("gh pr create --head=me:31-x") is None, "None  Gate  --head owner:branch, reviewed"
+        git(repo, "worktree", "add", "-b", "32-y", tree)
+        commit(tree, "src/c.cs")
+        yield gate(pr, tree) == "deny", "deny  Gate  other branch in a worktree has no review"
+        yield gate(f"cd {tree} && {pr}") == "deny", "deny  Gate  cd into that worktree first"
+        review(tree)
+        yield gate(pr, tree) is None and gate(pr) is None, "None  Gate  review in a worktree, both branches pass"
+        yield gate(f"cd {tree} && {pr}") is None, "None  Gate  cd into the reviewed worktree"
+        git(repo, "switch", "-q", "--detach")
+        yield gate(pr) == "deny", "deny  Gate  detached HEAD"
+        git(repo, "switch", "-q", "31-x")
+        state = git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir") + "/claude-reviewed.json"
+        with open(state, "w") as f:
+            f.write("not json")
+        yield gate(pr) == "deny", "deny  Gate  record file corrupt"
+
+for ok, label in [*worktree_cases(), *pr_status_cases(), *review_gate_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label)
 print(f"{failures} failure(s)")
