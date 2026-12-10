@@ -9,6 +9,8 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
     public const int MaxTitleLength = 200;
     public const int MaxTagLength = 30;
 
+    public static string NoLongerExistsMessage(string title) => throw new NotImplementedException();
+
     /// <summary>
     /// Splits comma-separated input into tags in normal form: trimmed, inner whitespace collapsed to one space,
     /// lower-cased. Empty entries are dropped, duplicates removed, the result sorted. Throws when a tag is too long.
