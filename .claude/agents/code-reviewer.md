@@ -32,7 +32,9 @@ don't try anything else.
    changes against what the caller says they're for, and leave out the AC coverage.
 3. The rules that apply: CLAUDE.md (already loaded), `tests/CLAUDE.md`, and the `.claude/rules/*.md` whose `paths:`
    match the changed files.
-4. Surrounding code only where you need it to judge a change.
+4. For check 5: the sections of `docs/features.md` and `docs/user-guide.md` that cover the changed behaviour (the plan's
+   "Files touched" names them), whether or not the branch changed them.
+5. Surrounding code only where you need it to judge a change.
 
 ## What to check, in this order
 
@@ -41,12 +43,15 @@ don't try anything else.
 3. **Rules:** business logic in `ITodoService`, not in `.razor`; schema changes through a migration; time from
    `TimeProvider`; `IDbContextFactory` with a short-lived context; test conventions.
 4. **Tests:** they test behaviour, not implementation; nothing weakened or deleted without a reason.
+5. **Product docs:** if the change alters what a user sees or can do, `docs/features.md` says so (and
+   `docs/user-guide.md`, where what a user *does* changes), with nothing in them left contradicting the new behaviour.
+   Missing or stale docs are a finding (severity **docs**); fixing them only touches `docs/`, so it needs no new review.
 
 Skip style nits a formatter would catch. Don't pad: "no findings" is a valid result.
 
 ## Report (under 400 words)
 
-- Findings, most severe first. Each: **severity** (bug / spec / rule / test / suggestion), `file:line`, what's wrong,
+- Findings, most severe first. Each: **severity** (bug / spec / rule / test / docs / suggestion), `file:line`, what's wrong,
   why it matters (the AC or rule it breaks), and a one-line fix idea. No patches.
 - AC coverage: one line per AC (implemented? tested by which test?).
 - What you didn't check (e.g. UI only verifiable in a browser), and every changed file you didn't read. If that's more than

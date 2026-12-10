@@ -4,6 +4,8 @@ paths:
   - "docs/templates/**"
   - "docs/journal/**"
   - ".claude/skills/**"
+  - "docs/features.md"
+  - "docs/user-guide.md"
 ---
 
 # Work items and journal
@@ -12,6 +14,11 @@ paths:
   → code + tests on a branch → `verify.md` (build and tests, AC coverage, browser smoke test) → PR linked to the issue → `review.md`.
   The user approves each gate.
 - Spec acceptance criteria must be testable.
+- Product docs (since Pass 4): `docs/features.md` is what the app does now, for the team; `docs/user-guide.md` is how
+  to use it, for users. Specs are changes, these are the current state. A work item that changes behaviour updates
+  them on its own branch (plan names the sections, build edits them, `code-reviewer` checks them). They're scaled to the
+  project: one page each here, a hierarchy of pages for a bigger app. Their `Status` line records the first approval;
+  later changes are reviewed with the PR that makes them, not approved again on their own.
 - Journal: `docs/journal/pass-N.md` = facts Claude generates + the user's answers (marked as theirs) + lessons fed back.
 - Verify: run a second app instance on another port with a throwaway DB (`ConnectionStrings__Todos`,
   `ASPNETCORE_ENVIRONMENT=Development`, `--no-launch-profile --urls`), never the user's own `todos.db`.
@@ -64,9 +71,10 @@ and say in one line which branch they switched to or created. They don't push it
 - Verify gate (since Pass 4): an approved `verify.md` means "checked, the PR can be opened". If the code changes after it,
   e.g. after `code-reviewer` findings, the rows the change touches are redone and approved again before the PR.
 - A late change reopens the **later** gates that made claims about what changed, never the earlier ones (since Pass 4,
-  #31): intent → everything after it; spec → the plan, tests and code for the changed ACs, their verify rows, the review;
-  plan → the tests and code of the changed steps, their verify rows, the review; code or tests → the verify rows they touch
-  and a fresh `code-reviewer`; only `docs/` → nothing. A changed file goes back to `Status: draft` and is approved again.
+  #31): intent → everything after it; spec → the plan, tests and code for the changed ACs, their verify rows, the
+  product docs they touch, the review; plan → the tests and code of the changed steps, their verify rows, the review;
+  code or tests → the verify rows they touch and a fresh `code-reviewer`; only `docs/` → nothing. A changed file goes
+  back to `Status: draft` and is approved again, except the product docs (see above), which are reviewed with the PR.
 - Review gate (since Pass 4): `gh pr create` is denied by a hook (`review_gate.py`) until a `code-reviewer` review,
   recorded when the agent finishes (`review_record.py`, from the `Reviewed commit:` line of its report), covers the
   branch's own changes outside `docs/`. The `/review-work` skill runs the whole stage, PR and merge included. The gate is
