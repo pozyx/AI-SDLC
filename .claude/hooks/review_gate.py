@@ -7,23 +7,29 @@ review_record.py (SubagentStop on code-reviewer) stores the commit each review s
 (verify.md, review.md, the journal) don't need a new review: a change only reopens the later gates that made claims about
 what changed. Commits that came in by merging main aren't the branch's own work and don't count either.
 
-Which branch: the one checked out where the command runs, following a `cd` earlier in the line; `--head <branch>` names
-another branch, which is then checked instead. `--repo` (another repository) is denied: the gate can't see it.
+Finding it: guard_bash.py's splitter sees `gh pr create` anywhere in the line (`a && gh pr create`, `then gh pr create`,
+`bash -c '...'`, `$(...)`), but not text that only mentions it (a commit message, a quoted heredoc). The settings `if`
+field could narrow the hook to `Bash(gh pr create*)`, but that wouldn't see a call later in a chain.
 
-Matching uses guard_bash.py's splitter: any simple command in the line that is `gh pr create` (`cd x && gh pr create`,
-`env X=1 gh pr create`, `then gh pr create`), but not text that only mentions it (a commit message, a quoted heredoc).
-The settings `if` field could narrow the hook to `Bash(gh pr create*)`, but that wouldn't see a gh call later in a chain.
+Then it must stand in the simple form: `[cd <folder in this repo> &&] [VAR=x ...] gh pr create <args>`, one line, no
+other operators. Anything fancier (subshells, `||`, `;`, pipes, `pushd`, `cd -`, `$(...)` in the arguments) is denied
+with "run it on its own": following where such a line really runs is a guessing game (review of 95f9445). The PR's
+branch is the one checked out in that folder, or `--head`/`-H`; `--repo`/`-R` and `GH_REPO` are denied.
 
 A guardrail against forgetting the review, not a sandbox. Known holes: `gh api` POST to /pulls (asks for permission
-anyway), `eval` and scripts, a GitHub MCP tool, editing the record by hand. Fails closed: if git can't answer, it denies.
+anyway), `eval` and scripts, a GitHub MCP tool, editing the record by hand; merges that resolve conflicts by hand or bring
+in a branch other than main aren't counted as the branch's own changes, while a fast-forward of main into the branch is
+(a safe false alarm). Fails closed: if git can't answer within the time limit, it denies.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guard_bash  # noqa: E402
@@ -31,13 +37,20 @@ import worktree  # noqa: E402
 
 PR_CREATE = re.compile(r"(?:^|[\s;&|(`$])gh\s+pr\s+create\b")  # fallback when the line can't be parsed
 KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "}", "time"}
+ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 STATE_FILE = "claude-reviewed.json"
 FREE_PREFIX = "docs/"
+DEADLINE = time.monotonic() + 20  # the hook's own timeout is 30 s; a timeout would let the PR through
+ON_ITS_OWN = ("run `gh pr create` on its own (optionally after a plain `cd <folder> &&`), with the body in "
+              "--body-file, so the gate can tell which branch it is for")
 
 
 def git(root: str, *args: str) -> str | None:
+    left = DEADLINE - time.monotonic()
+    if left <= 0:
+        return None
     try:
-        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=4)
+        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=min(4, left))
     except (OSError, subprocess.TimeoutExpired):
         return None
     return r.stdout.strip() if r.returncode == 0 else None
@@ -58,60 +71,93 @@ def load(path: str) -> dict:
         return {}
 
 
-def pr_calls(command: str, cwd: str) -> list[tuple[str, list[str]]] | None:
-    """(folder it runs in, its arguments) for each `gh pr create` in the line; None if the line can't be parsed."""
+def mentions_pr_create(command: str) -> bool:
+    text = guard_bash.strip_quoted_heredocs(command)
     try:
-        text = guard_bash.strip_quoted_heredocs(command)
         commands = guard_bash.expand(text)
         commands += [t for sub in guard_bash.substitutions(text) for t in guard_bash.expand(sub)]
     except ValueError:
-        return None
-    calls, folder = [], cwd
+        return bool(PR_CREATE.search(text))
     for tokens in commands:
         while tokens and tokens[0] in KEYWORDS:
             tokens = guard_bash.unwrap(tokens[1:])
-        if tokens[:1] == ["cd"] and len(tokens) > 1:
-            folder = os.path.normpath(os.path.join(folder, os.path.expanduser(tokens[1])))
-        elif tokens[:3] == ["gh", "pr", "create"]:
-            calls.append((folder, tokens[3:]))
-    return calls
+        if tokens[:3] == ["gh", "pr", "create"]:
+            return True
+    return False
 
 
-def option(args: list[str], *names: str) -> str | None:
+def simple_form(command: str, cwd: str, project: str) -> tuple[str, list[str]] | str:
+    """(checkout root, gh's arguments) for the one allowed form, or the reason it isn't that form."""
+    text = command.strip()
+    if "\n" in text or "$" in text or "`" in text:
+        return ON_ITS_OWN
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return ON_ITS_OWN
+    folder = cwd
+    if tokens[:1] == ["cd"]:
+        if len(tokens) < 3 or tokens[2] != "&&" or tokens[1].startswith(("-", "~")):
+            return ON_ITS_OWN
+        folder = os.path.realpath(os.path.join(cwd, tokens[1]))
+        if not os.path.isdir(folder):
+            return f"the folder in `cd {tokens[1]}` doesn't exist"
+        tokens = tokens[3:]
+    if any(t in guard_bash.SEPARATORS or set(t) <= set("<>&|;()") for t in tokens):
+        return ON_ITS_OWN
+    while tokens and ASSIGNMENT.match(tokens[0]):
+        if tokens[0].startswith("GH_REPO="):
+            return "GH_REPO points at another repository, which the gate can't check"
+        tokens = tokens[1:]
+    if tokens[:3] != ["gh", "pr", "create"]:
+        return ON_ITS_OWN
+    root = worktree._checkout(folder, project)
+    if root is None:
+        return "the command runs outside this repository, which the gate can't check"
+    return root, tokens[3:]
+
+
+def option(args: list[str], long: str, short: str) -> str | None:
+    """Value of `--long x`, `--long=x`, `-s x`, `-sx` or `-s=x`."""
     for i, a in enumerate(args):
-        for n in names:
-            if a == n and i + 1 < len(args):
-                return args[i + 1]
-            if n.startswith("--") and a.startswith(n + "="):
-                return a[len(n) + 1:]
+        if a in (long, short):
+            return args[i + 1] if i + 1 < len(args) else ""
+        if a.startswith(long + "="):
+            return a[len(long) + 1:]
+        if a.startswith(short) and not a.startswith("--"):
+            return a[len(short):].removeprefix("=")
     return None
 
 
 def check(root: str, args: list[str] | None = None) -> str | None:
     """Return a reason to deny, or None to allow."""
     args = args or []
-    if option(args, "--repo", "-R"):
+    if option(args, "--repo", "-R") is not None:
         return "--repo points at another repository, which the gate can't check. Open the PR from that repository's checkout"
     current = git(root, "rev-parse", "--abbrev-ref", "HEAD")
-    branch = option(args, "--head", "-H") or current
-    branch = branch.split(":", 1)[-1] if branch else branch  # owner:branch
-    head = git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}") if branch else None
-    path = state_path(root)
+    named = option(args, "--head", "-H")
+    branch = (named or current or "").split(":", 1)[-1]  # owner:branch
     if not branch or branch == "HEAD":
         return "HEAD is detached, so there's no branch to check. Switch to the work item's branch first"
+    head = git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
+    path = state_path(root)
     if not head or not path:
-        return f"the review gate couldn't read branch {branch} with git, so the PR is held"
+        return f"the review gate couldn't read branch {branch} with git in time, so the PR is held"
     reviewed = load(path).get(branch)
     if not reviewed:
         return (f"no code-reviewer review is recorded for branch {branch}. Run a fresh code-reviewer on it "
                 "(the /review-work skill does), then open the PR")
     if git(root, "merge-base", "--is-ancestor", reviewed, head) is None:
-        return (f"the reviewed commit {reviewed[:7]} is no longer in {branch}'s history (rebase or amend?). "
-                "Run a fresh code-reviewer")
+        return (f"the reviewed commit {reviewed[:7]} is no longer in {branch}'s history (rebase or amend?), or git "
+                "didn't answer in time. Run a fresh code-reviewer")
     # The branch's own commits since the review: first parent only, so a merge of main brings nothing in.
-    changed = git(root, "log", "--first-parent", "--no-merges", "--format=", "--name-only", f"{reviewed}..{head}")
+    # No rename detection: a file moved from src/ into docs/ must show its src/ side too.
+    changed = git(root, "log", "--first-parent", "--no-merges", "--no-renames", "--format=", "--name-only",
+                  f"{reviewed}..{head}")
     if changed is None:
-        return "the review gate couldn't compare the reviewed commit with the branch, so the PR is held"
+        return "the review gate couldn't compare the reviewed commit with the branch in time, so the PR is held"
     outside = sorted({p for p in changed.splitlines() if p and not p.startswith(FREE_PREFIX)})
     if outside:
         shown = ", ".join(outside[:5]) + (f" and {len(outside) - 5} more" if len(outside) > 5 else "")
@@ -128,17 +174,14 @@ def main() -> None:
             raise TypeError
     except (ValueError, KeyError, TypeError):
         return  # not a Bash call this hook can read; guard_bash.py handles malformed input
-    cwd = event.get("cwd") or worktree.project_dir(event)
-    calls = pr_calls(command, cwd)
-    if calls is None:
-        calls = [(cwd, [])] if PR_CREATE.search(command) else []
-    for folder, args in calls:
-        reason = check(worktree.work_root({**event, "cwd": folder}), args)
-        if reason:
-            print(json.dumps({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse", "permissionDecision": "deny",
-                "permissionDecisionReason": f"Review gate: {reason}."}}))
-            return
+    if not mentions_pr_create(command):
+        return
+    form = simple_form(command, event.get("cwd") or worktree.project_dir(event), worktree.project_dir(event))
+    reason = form if isinstance(form, str) else check(*form)
+    if reason:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse", "permissionDecision": "deny",
+            "permissionDecisionReason": f"Review gate: {reason}."}}))
 
 
 if __name__ == "__main__":

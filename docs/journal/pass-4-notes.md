@@ -422,3 +422,14 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   (triage, which gates go back, what the PR says); it only works when it's used. The hook can't do any of that, but it holds
   even when the skill is skipped or a session forgets: it's the one part that can't be talked around. Neither alone is
   enough, so the stage uses both. A hook can't start the reviewer (it only reacts), which is why the skill runs it.
+- **Live test beat the docs check.** The docs (as read by `claude-code-guide`) name `last_assistant_message` in the
+  `SubagentStop` input; a live `code-reviewer` stop didn't have it, only `agent_transcript_path`, so no review was ever
+  recorded. Found by a probe reviewer with temporary logging of the raw event. Now the reviewer ends with
+  `Reviewed commit: <sha>` (the HEAD it read *before* the diff), and the hook takes it from the field or the transcript
+  (last assistant entry: text or the hand-back call's message; undocumented format). Live: recorded `95f9445`, the gate
+  then let `gh pr create` through for the first time.
+- Two `code-reviewer` rounds on the gate found bypasses only on the allow side (shell keywords, `--head`, `cd` leaking
+  through subshells, `-Hx`, `GH_REPO`, renames into `docs/`). Second-round decision (Martin): **stricter, not smarter** —
+  `gh pr create` only on its own or after a plain `cd <folder in the repo> &&`, everything else denied; merges with hand
+  resolved conflicts and other exotic routes documented as holes. One last review round, then only real bugs, not new
+  spellings. Lesson: a string guard invites an endless hunt; decide up front what it's for (forgetting, not malice).
