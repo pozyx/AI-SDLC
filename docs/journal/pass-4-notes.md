@@ -384,3 +384,22 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-10 (in chat)
+
+## #31 through the whole chain: first trial of all four skills (2026-12-10)
+
+- Chain on branch `31-stale-task`: /intent → /spec → /plan-work → build (test-writer, red tests first) → /verify →
+  `code-reviewer` → PR. Every gate approved in chat.
+- Intent: Martin widened the goal to "every tab always shows the current state" (live sync), then chose to **split** it:
+  #31 stays the bug fix, live sync gets its own issue (not created yet).
+- The bug was seen in a browser for the first time on the red-tests commit (circuit terminated), and again as the
+  verify control on the commit before the fix: all four row actions failed there, all passed on the fix.
+- `code-reviewer`: no bugs; 5 small points. Finding 3 fixed (`fe49627`, a test-only line, seen failing once), so the
+  verify AC16 row was redone and approved again. Findings 1, 2, 4, 5 waived (reasons in `review.md`).
+- **Martin's question (for the retro): when something is fixed late, which stages have to run again?** Here a test changed
+  after the review, and nothing says whether the review must run again. Proposed principle: a change reopens every *later*
+  gate that made a claim about what changed (intent → everything; spec → plan/tests/code for that AC, verify rows, review;
+  plan → touched steps' tests/code, verify rows, review; production code → touched verify rows + a review of the new changes;
+  test only → that verify row, review optional; docs only → nothing). The skills cover parts of it (/spec and /plan-work say
+  what to check after a change, verify redoes touched rows); **the review stage has no re-run rule**. Candidate: two lines in
+  `.claude/rules/work-items.md`. Martin: not worth it now, decide in the retro. For #31: no second review (test-only change,
+  suggested by the reviewer itself).
