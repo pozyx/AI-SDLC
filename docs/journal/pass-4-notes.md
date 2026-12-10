@@ -347,3 +347,11 @@ Claude's proposals, then Martin's answers; everything else accepted as proposed.
 Waived: `patch`, `git apply`, `perl -i` (the target files aren't in the command; the old guard missed them too); a `git pull` that
 brings a changed script (it went through a PR review); PR comments printed into the session are untrusted text (not new: `gh pr view`
 was already allowed).
+
+## PR #34: clearer permission prompts (2026-12-10)
+
+- Checks green on 4ce9b7e: build-and-test 31 s, claude-review 1 m 14 s, "No issues found" (it saw the fixes made after the
+  `code-reviewer` findings). First real use of `pr_status.sh`: one background run, both checks and the review in its output.
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-10 (in chat)
