@@ -445,3 +445,13 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-10 (in chat)
+
+## Product docs: decided to add them (2026-12-10)
+
+- Martin's question: should the SDLC maintain documentation, and is there any beyond the README? Finding: specs are
+  change records, so "what does the app do now" lives only in the code (`/spec` re-derives "as today" every time), and
+  the README already drifted (says the tests cover `TodoService` only; page tests exist since Pass 3).
+- Decision (Martin): two new docs, kept by the chain, not by a doc work item or a separate skill: `docs/features.md`
+  (current behaviour, for the team, links to issues) and `docs/user-guide.md` (for users, by task, no issue links).
+  Martin: a to-do app doesn't need a user guide, many apps don't, but the process should include one, **adapted to
+  the project's complexity**: a single page here, a hierarchy of pages for a complex app. Added to Pass 4a in the plan.

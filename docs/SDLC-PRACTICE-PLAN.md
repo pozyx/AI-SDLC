@@ -86,7 +86,7 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 | Intent | `intent.md`: problem, who it's for, success criteria, out of scope | Martin approves |
 | Design | `spec.md`: behaviour, edge cases, acceptance criteria (written to be testable) | Martin approves |
 | Plan | `plan.md`: steps, files touched, test plan, risks. Made in **plan mode** | Martin approves |
-| Build | code + tests on a branch | `dotnet build && dotnet test` green |
+| Build | code + tests on a branch, and the product docs it makes stale (`features.md`, `user-guide.md`). Docs since Pass 4 | `dotnet build && dotnet test` green |
 | Verify | `verify.md`: build and tests, a table mapping each AC to its tests or browser steps, and a smoke test in a real browser, driven by Claude (one row per AC + obvious edge cases, screenshot), on a throwaway DB. Added in Pass 1; AC table and gate since Pass 4 | Martin approves |
 | PR | PR linked to the issue | CI green |
 | Review | `review.md`: findings from the AI review, what was fixed, what was waived and why | Martin approves merge |
@@ -202,6 +202,19 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   delete. Run it in the journal step and write up whether it was worth the effort. (Auto memory is
   off from Pass 0 to Pass 3, so all instructions are tracked.)
   Auto memory goes on at the start of 4a, so it has time to collect; the triage runs in 4b's journal step.
+- **Living product docs** (Martin, Pass 4): the specs describe *changes*, so nothing says what the app does *now*,
+  and the README has already drifted. Three audiences, three documents, scaled to the project (one page each here; a
+  hierarchy of pages for a complex app):
+  - `README.md` + `CLAUDE.md`, for developers and Claude: how to run, test and change it.
+  - `docs/features.md`, for the team (product owner, tester, developer, `/spec`): the current behaviour, precise rules
+    and limits per area, each linking to the issues that shaped it. The source of truth.
+  - `docs/user-guide.md`, for people using the app: how to get things done, by task, plain words, screenshots, no
+    edge-case rules or issue links. Written from `features.md`; changes only when what a user *does* changes.
+  Not a doc work item per issue and not a skill to remember to run: part of the chain. First write `features.md` from
+  the existing specs and check it against the code, then the user guide, then fix the README and link all three.
+  After that `/plan-work` lists the docs a change touches, the build updates them on the same branch, and
+  `code-reviewer` flags behaviour that changed without its docs (the review gate counts `docs/` as free, so the fix
+  costs no new review). Maybe later: a whole-doc drift check, as part of the journal skill's process doctor.
 
 **Pass 4b: plugin, phase indicator, F4**
 - **Visual phase indicator per session** (Martin, Pass 3): see at a glance whether a session is at intent, spec,
@@ -244,6 +257,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 /.claude-plugin/ or /plugins/  plugin + local marketplace (Pass 4)
 /.github/workflows/          ci.yml, claude-review.yml, nightly.yml
 /docs/SDLC-PRACTICE-PLAN.md  this file
+/docs/features.md            what the app does now, for the team (Pass 4)
+/docs/user-guide.md          how to use it, for its users (Pass 4)
 /docs/templates/             templates not yet moved into their skill (Pass 4)
 /docs/work/<issue>-<slug>/   artefacts per work item
 /docs/journal/               pass-N.md
