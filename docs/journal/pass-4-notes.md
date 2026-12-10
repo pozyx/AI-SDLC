@@ -478,3 +478,7 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 - Found on the way: a branch that changes only `docs/` still needs one recorded review, because the gate has no record
   for a new branch. Docs are free only *after* a first review. Fine here (the guide makes claims worth checking);
   worth a look in the retro if docs-only PRs become common.
+- PR #40: checks green on 5a44bd4 (build-and-test 33 s, claude-review 1 m 14 s, "No issues found"). No work item, so
+  the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-10 (in chat)
