@@ -433,3 +433,7 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   `gh pr create` only on its own or after a plain `cd <folder in the repo> &&`, everything else denied; merges with hand
   resolved conflicts and other exotic routes documented as holes. One last review round, then only real bugs, not new
   spellings. Lesson: a string guard invites an endless hunt; decide up front what it's for (forgetting, not malice).
+- Third and fourth rounds: two false denials fixed (`--body ""`; `$`/backticks inside single quotes), form tests moved
+  after a recorded review so they test the form (`9ad942e`). **Waived (Martin):** the quote stripping pairs apostrophes
+  without tracking double quotes, so `--title "Don't crash" --body 'costs $5'` is denied. Rare, fails safe, and the message
+  says what to do; a fix would mean a quote scanner and another review round, the hunt we agreed to stop.
