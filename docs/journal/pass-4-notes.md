@@ -455,3 +455,14 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   (current behaviour, for the team, links to issues) and `docs/user-guide.md` (for users, by task, no issue links).
   Martin: a to-do app doesn't need a user guide, many apps don't, but the process should include one, **adapted to
   the project's complexity**: a single page here, a hierarchy of pages for a complex app. Added to Pass 4a in the plan.
+
+## PR #39: living product docs (2026-12-10)
+
+- `features.md` and `user-guide.md` approved by Martin; README fixed; chain hooks in `/spec`, `/plan-work`,
+  `code-reviewer` and the rules. Two `code-reviewer` rounds: 7 + 1 findings, all fixed. The last fix was docs-only, so
+  the gate let the PR through on the earlier review, as designed. The gate also denied my own `git push && gh pr create`
+  (not the simple form); split in two, it passed.
+- Checks green on 057af65: build-and-test 32 s, claude-review 1 m 17 s, "No issues found".
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-10 (in chat)
