@@ -1,6 +1,6 @@
 # Features: what the app does now
 
-Status: draft
+Status: approved by Martin on 2026-12-10 (in chat)
 
 The current behaviour of the to-do app, one section per area, for the team: product owner, tester, developer, and
 Claude when it writes a spec ("as today" starts here). Each section links to the work items that shaped it; their
