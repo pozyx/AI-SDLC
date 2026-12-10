@@ -4,6 +4,8 @@ paths:
   - "docs/templates/**"
   - "docs/journal/**"
   - ".claude/skills/**"
+  - "docs/features.md"
+  - "docs/user-guide.md"
 ---
 
 # Work items and journal
@@ -12,6 +14,11 @@ paths:
   → code + tests on a branch → `verify.md` (build and tests, AC coverage, browser smoke test) → PR linked to the issue → `review.md`.
   The user approves each gate.
 - Spec acceptance criteria must be testable.
+- Product docs (since Pass 4): `docs/features.md` is what the app does now, for the team; `docs/user-guide.md` is how
+  to use it, for users. Specs are changes, these are the current state. A work item that changes behaviour updates
+  them on its own branch (plan names the sections, build edits them, `code-reviewer` checks them). They're scaled to the
+  project: one page each here, a hierarchy of pages for a bigger app. Their `Status` line records the first approval;
+  later changes are reviewed with the PR that makes them, not approved again on their own.
 - Journal: `docs/journal/pass-N.md` = facts Claude generates + the user's answers (marked as theirs) + lessons fed back.
 - Verify: run a second app instance on another port with a throwaway DB (`ConnectionStrings__Todos`,
   `ASPNETCORE_ENVIRONMENT=Development`, `--no-launch-profile --urls`), never the user's own `todos.db`.

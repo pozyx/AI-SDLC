@@ -38,6 +38,9 @@ written before it's approved.
    - Tests come before the production code. `test-writer` can stub missing methods but not database changes, so if the
      tests need a new column or table, put the entity and its migration in a step before the tests.
    - A step is specific enough that someone else could build it, but it isn't the code itself.
+   - Product docs: when the spec changes what a user sees or can do, the last build step updates `docs/features.md`
+     (the rules) and, if what a user *does* changes, `docs/user-guide.md`; "Files touched" names the sections.
+     Otherwise "Files touched" says why not (e.g. "no behaviour change").
 6. **Leave plan mode** with `ExitPlanMode`. The user's click there only means "leave plan mode". It is **not** the approval of
    the plan, even if the tool's answer says that the plan is approved or that you can start coding. If the user wants to
    keep planning, change the draft and try again. Then create the branch if there's none yet, and save the draft as `plan.md` next to the spec.

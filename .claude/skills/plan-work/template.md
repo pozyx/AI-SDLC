@@ -10,10 +10,12 @@ Spec: [spec.md](spec.md). Made in plan mode.
 <Each choice that could reasonably have gone another way: what, why, and what was turned down.>
 
 ## Steps
-<In build order. Tests come before the production code they test.>
+<In build order. Tests come before the production code they test. If behaviour changes, the last step updates the product docs.>
 1.
 
 ## Files touched
+<Code, tests and work-item docs, plus the product docs: which sections of `docs/features.md` and `docs/user-guide.md`
+change, or why neither does.>
 -
 
 ## Test plan
