@@ -1,6 +1,6 @@
 # To-do: user guide
 
-Status: draft
+Status: approved by Martin on 2026-12-10 (in chat)
 
 A simple list of things you need to do. This page shows how to use it. (The exact rules, for the team, are in
 [features.md](features.md).)
