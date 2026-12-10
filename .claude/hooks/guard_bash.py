@@ -89,18 +89,115 @@ def check_segment(tokens: list[str]):
     return None
 
 
+WORKFLOWS = ".github/workflows"
+PROTECTED_SCRIPTS = ".claude/scripts"
+# `>`, `>>`, `2>`, `&>`, `>|` and the word after it; `>&2` (to another stream) isn't a file.
+REDIRECT = re.compile(r"(?:\d|&)?>>?\|?\s*(?!&)(['\"]?)([^\s;&|<>()'\"]+)\1")
+HARMLESS_TARGETS = {"/dev/null", "/dev/stdout", "/dev/stderr"}
+# Commands that change the files they name (cp and install only change the last one, unless -t says otherwise).
+WRITERS = {"tee", "mv", "rm", "truncate", "chmod", "ln", "touch", "mkdir", "rmdir"}
+# Commands that run the command after them: `sudo rm x` is `rm x`. Value = options that take an argument.
+WRAPPERS = {"sudo": {"u", "g"}, "env": {"u"}, "nohup": set(), "time": set(), "command": set(), "nice": {"n"},
+            "xargs": {"I", "n", "d", "L", "P", "s", "a", "E"}, "timeout": {"s", "k"}, "exec": set()}
+SHELLS = {"bash", "sh", "zsh", "dash"}
+
+
+def protected(text: str) -> bool:
+    return WORKFLOWS in text or PROTECTED_SCRIPTS in text
+
+
+def unwrap(tokens: list[str]) -> list[str]:
+    """Drop `VAR=x` prefixes and wrappers (sudo, env, xargs, ...), so the real command comes first.
+
+    After xargs, the real command also gets the files it reads from its input: they are unknown here,
+    so they are added as `$XARGS`, which the checks treat like any variable."""
+    i, extra = 0, []
+    while i < len(tokens):
+        t = tokens[i]
+        if re.match(r"^[A-Za-z_]\w*=", t):
+            i += 1
+        elif t in WRAPPERS:
+            takes = WRAPPERS[t]
+            i += 1
+            while i < len(tokens) and (tokens[i].startswith("-") or re.match(r"^[A-Za-z_]\w*=", tokens[i])):
+                i += 2 if tokens[i].lstrip("-")[:1] in takes and len(tokens[i]) == 2 else 1
+            if t == "timeout" and i < len(tokens):
+                i += 1  # the duration
+            if t == "xargs":
+                extra = ["$XARGS"]
+        else:
+            break
+    return tokens[i:] + extra if i < len(tokens) else []
+
+
+def expand(command: str) -> list[list[str]]:
+    """segments(), with wrappers dropped and the script of `bash -c '...'` checked as commands too."""
+    result = []
+    for tokens in segments(command):
+        tokens = unwrap(tokens)
+        if not tokens:
+            continue
+        result.append(tokens)
+        if tokens[0] in SHELLS and "-c" in tokens[1:-1]:
+            result.extend(expand(tokens[tokens.index("-c") + 1]))
+    return result
+
+
+def git_args(args: list[str]) -> list[str]:
+    """git's arguments without its global options (`git -C dir checkout ...` is a checkout)."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        i += 2 if args[i] in ("-C", "-c", "--git-dir", "--work-tree") else 1
+    return args[i:]
+
+
+def writes_protected(command: str) -> bool:
+    """True when the command may write to a workflow file or to .claude/scripts/; reading them is fine."""
+    parsed = expand(command)
+    # Folders the command cd's into: a relative target is checked as if joined to each of them.
+    dirs = [t[1].rstrip("/") + "/" for t in parsed if t[0] == "cd" and len(t) > 1]
+    inside = any(protected(d) for d in dirs)
+    named_somewhere = protected(command) or inside
+
+    def hits(target: str) -> bool:
+        if "$" in target or "`" in target:  # a variable: can't tell where it points, so ask if a protected folder is named
+            return named_somewhere
+        return inside or protected(target) or (not target.startswith("/") and any(protected(d + target) for d in dirs))
+
+    for _, target in REDIRECT.findall(command):
+        if target not in HARMLESS_TARGETS and hits(target):
+            return True
+    for tokens in parsed:
+        cmd, args = tokens[0], tokens[1:]
+        if cmd == "git":
+            args = git_args(args)
+            cmd, args = (f"git {args[0]}", args[1:]) if args else ("git", [])
+        if cmd in WRITERS or (cmd == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args)):
+            named = args
+        elif cmd in ("cp", "install", "rsync") and args:
+            target_dir = any(a.startswith("-t") or a.startswith("--target-directory") for a in args)
+            named = args if target_dir else args[-1:]
+        elif cmd == "find" and set(args) & {"-delete", "-exec", "-execdir", "-ok", "-okdir"}:
+            named = args
+        elif cmd in ("git checkout", "git restore", "git rm", "git mv"):
+            named = args
+        else:
+            continue
+        if any(hits(a) for a in named):
+            return True
+    return False
+
+
 def check(command: str):
     command = strip_quoted_heredocs(command)
-    # Protected paths: checked on the whole string, so redirections (`> file`) are covered too.
-    if "docs/.answers" in command:
+    # The answer key comes first: a command that also writes elsewhere must still be denied, not just asked about.
+    # Checked on the whole string (redirections) and on the parsed words: bash joins quoted pieces ('.ans''wers').
+    if "docs/.answers" in command or any(".answers" in t for tokens in expand(command) for t in tokens):
         return DENY, "docs/.answers/ is the sealed answer key: no shell access to it before Pass 6."
-    if ".github/workflows" in command and re.search(r">|\btee\b|\bsed\s+-i|\b(mv|cp|rm|truncate)\b", command):
-        return ASK, "Shell write to .github/workflows/. Workflow files run with repo secrets on GitHub."
-
-    for tokens in segments(command):
-        # Same check on the parsed words: bash joins quoted pieces ('.ans''wers') before running anything.
-        if any(".answers" in t for t in tokens):
-            return DENY, "docs/.answers/ is the sealed answer key: no shell access to it before Pass 6."
+    if writes_protected(command):
+        return ASK, ("Shell write to .github/workflows/ or .claude/scripts/. Workflow files run with repo secrets on GitHub; "
+                     "the scripts are allowed to run without a prompt.")
+    for tokens in expand(command):
         hit = check_segment(tokens)
         if hit:
             return hit

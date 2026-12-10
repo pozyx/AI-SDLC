@@ -264,3 +264,94 @@ Lessons (details in `docs/work/7-priority/review.md`):
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-09 (in chat)
+
+## Martin's comments before a break (2026-12-09): discuss first when 4a continues
+
+Written down, not discussed. The comments are Martin's, shortened; "Claude" marks what Claude added.
+
+1. **Unclear permission prompts.** Prompts for pushing, merging and explicit approvals make sense. Others looked read-only: finding the
+   review's result in a log, waiting for checks, reading review comments. Either justify them or relax the rules.
+   - Claude, causes of the four examples (from screenshots):
+     - One was a **false alarm of our own hook**, not a write. `guard_bash.py` asks when a command names `.github/workflows` and contains a
+       `>` anywhere. Here the `>` was `2>/dev/null`, and the workflow file was only read.
+     - The other three contain `gh api`, which is on the "ask" list in `.claude/settings.json` because it can also write. Here it only read
+       inline review comments. One of them also had a shell variable, which the prompt gave as its reason.
+   - Claude, ideas: make the hook look at where the `>` points; a small read-only script for "wait for the checks and show the review"
+     that can be allowed by name; Claude keeps `gh api` out of commands that don't need it.
+2. **Worktree names.** A session with a worktree is named after the first message, which may not say what the session is about. Martin
+   saw no way to rename the worktree later. A note to himself: start such a session with a meaningful first message.
+3. **Pacing.** Pass 4 was split into 4a and 4b, and 4a is still too long: a lot of work, and maybe halfway. An observation, no action asked.
+4. **Two levels at once.** We kept jumping between real work on the to-do app and improving the process. Each step was clear, but it was
+   hard to keep track of the whole, and it isn't what a normal development cycle looks like. Still, in a real project process
+   improvements would also come up naturally during the work, so there will always be some of this meta level.
+5. **Idea: a "process improver" or "process doctor" skill.** It goes through recent work and what got in the way, and suggests what to
+   improve in the process. Started by hand, or automatically at some point, e.g. after each finished feature. Martin wants Claude's
+   opinion: useful, or overcomplicated?
+   - Claude, to consider then: it overlaps with the planned `journal` and `/triage-memory` skills, so maybe one skill instead of three.
+     It could also help with 4: collect process ideas during the work and handle them afterwards.
+6. **What is the result of the whole course?** It has to be clear at the end what is what. On GitHub the repo now looks like a to-do app
+   with some extra files under `.claude` and `docs`. Martin wants:
+   - **Learning material:** a blog article, a presentation or a multi-step guide.
+   - **The process itself** (skills, hooks and the rest) as a base or template for a real project, probably as the plugin.
+   - **The to-do app**, as the practice project.
+   - **A way to continue the course later:** practise more or improve the process on the same app.
+   - Open: one repo or several. Don't overcomplicate it, but explain and structure it.
+   - Claude: the plan covers part of this. Pass 6 has a guide, an optional slide deck, and a README as the entry point that also says how to
+     run the passes again; 4b has the plugin. Not planned: using the result as a template for a real project, and one repo or
+     several. Worth deciding before the plugin is built, because it affects where the plugin lives.
+
+Suggested places: 1 in 4a, before the remaining skills; 2 and 3 in the Pass 4 journal; 4 and 5 when the `journal` skill is designed;
+6 before 4b starts.
+
+Where 4a stands: `/intent`, `/spec`, `/plan-work` are done. Still to do: `/review-work`, `verify` and `journal` skills, the review-before-PR gate
+compared with `/open-pr`, trigger tests for the skills, the short comparison, `/triage-memory`. Claude's suggestion: `verify` first, with
+#31 as the trial item, which is also the first real run of the branch rule.
+
+## Comments discussed (2026-12-10)
+
+Claude's proposals, then Martin's answers; everything else accepted as proposed.
+1. Permission prompts: fix the hook's false alarm (`>` only counts when it writes to a workflow file); a read-only script that waits
+   for a PR's checks and shows the result and review comments, allowed by name, with the hooks asking before it is changed;
+   `gh api` stays on "ask" (it can write, and a prefix rule can't tell reading from writing).
+2. and 3. go into the Pass 4 journal.
+3. Claude suggested a smaller 4a: finish `verify`, `/review-work` and the gate, then decide on the rest. **Martin: nothing is skipped
+   because a pass felt long.** Everything that should be covered is covered; restructuring into other passes is fine. The goal is to
+   learn all of it and end with a useful process.
+4. Process ideas during feature work get one line in the notes and are handled after the merge, unless they block or are unsafe.
+5. The "process doctor" becomes part of `journal` (also covering `/triage-memory`): reads notes, reviews and memories, suggests
+   improvements, removals included. Started by hand. **Martin: no fixed number of suggestions** (Claude had said "at most three").
+   Give as many as are useful; if there are many, show the most important ones first and offer to go on.
+6. Leaning towards one repo; README points to guide, plugin and to-do app. Decided just before 4b.
+
+## Permission prompts fixed (2026-12-10)
+
+- `guard_bash.py` asks only when a command *writes* to `.github/workflows/` (a redirect to it, `tee`, `sed -i`, `rm`, `cp` into it,
+  or any write after `cd` into it). `2>/dev/null` next to a read no longer asks. 15 new test cases.
+- New `.claude/scripts/pr_status.sh <n>`: waits for the checks, then shows them, the failed jobs' logs and all PR comments, reviews and
+  inline comments. Allowed by name in `settings.json`; the CI-watch rule now uses it. Tried on PR #33 and on the one failed run.
+- Because it runs without a prompt, both guards ask before any change under `.claude/scripts/`.
+- Not yet seen in a real PR wait: first use on the next PR.
+
+## code-reviewer on 99d0483 (2026-12-10)
+
+7 findings; it couldn't run the tests (its hook allows git only), so they came from reading. Fixed:
+- (1) `pr_status.sh` never reported a timeout: inside `if ! cmd; then`, `$?` is always 0. Confirmed, fixed. (2) A PR without checks, or
+  `gh` not logged in, waited 15 minutes in silence: now it stops after 2 minutes, or at once on a `gh` error. "Still running" with
+  `--now` gets its own exit code (8, like `gh`). Tested with a fake `gh`: green, failed, running, timeout, no checks, no login.
+- (3) to (5) Guard holes, where the old "any `>` near the folder name" asked: wrappers (`xargs`, `sudo`, `env`, `VAR=x`, `time`,
+  `timeout`), `bash -c '...'`, `find -delete/-exec`, `git -C`, a variable as the target, `cp -t`, a partial `cd` (`cd .claude && ...
+  scripts/x`). 28 new cases. Bonus: wrappers no longer hide the deny rules (`sudo rm -rf`).
+- (7) The answer-key deny is now checked before the ask, so a command doing both is denied.
+- (6) Checked in the docs (permissions page): each part of `&&`, `;`, `|` is matched separately, so the allow rule doesn't let a chained
+  command through. Probably only the relative path matches the rule, which is how the rule text writes it.
+Waived: `patch`, `git apply`, `perl -i` (the target files aren't in the command; the old guard missed them too); a `git pull` that
+brings a changed script (it went through a PR review); PR comments printed into the session are untrusted text (not new: `gh pr view`
+was already allowed).
+
+## PR #34: clearer permission prompts (2026-12-10)
+
+- Checks green on 4ce9b7e: build-and-test 31 s, claude-review 1 m 14 s, "No issues found" (it saw the fixes made after the
+  `code-reviewer` findings). First real use of `pr_status.sh`: one background run, both checks and the review in its output.
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-10 (in chat)

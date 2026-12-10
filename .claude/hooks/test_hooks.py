@@ -20,6 +20,34 @@ BASH = [
     ("ls -R docs | grep -v '^docs/.answers'", "deny"),
     ("echo '# x' >> .github/workflows/ci.yml", "ask"), ("sed -i 's/a/b/' .github/workflows/ci.yml", "ask"),
     ("cat .github/workflows/ci.yml", None), ("ls .github/workflows", None),
+    # Pass 4: only a write to the folder asks; reading it with a redirect elsewhere doesn't (false alarm on PR #33).
+    ("grep -n claude .github/workflows/review.yml 2>/dev/null", None),
+    ("cat .github/workflows/ci.yml > /tmp/ci.txt", None), ("cat .github/workflows/ci.yml >&2", None),
+    ("cp .github/workflows/ci.yml /tmp/x", None), ("cp /tmp/x .github/workflows/ci.yml", "ask"),
+    ("echo x > \".github/workflows/ci.yml\"", "ask"), ("echo x &>.github/workflows/ci.yml", "ask"),
+    ("echo x | tee -a .github/workflows/ci.yml", "ask"), ("rm .github/workflows/ci.yml", "ask"),
+    ("cd .github/workflows && echo x > ci.yml", "ask"), ("cd .github/workflows && ls 2>/dev/null", None),
+    ("git checkout main -- .github/workflows/ci.yml", "ask"),
+    # .claude/scripts/ is allowed to run without a prompt, so changing it asks.
+    ("echo x >> .claude/scripts/pr_status.sh", "ask"), ("chmod +x .claude/scripts/pr_status.sh", "ask"),
+    ("sed -i 's/a/b/' .claude/scripts/pr_status.sh", "ask"), (".claude/scripts/pr_status.sh 34 2>&1", None),
+    # Review of that change: writes behind a wrapper, a variable target, cp -t, a partial cd.
+    ("ls .github/workflows | xargs rm", "ask"), ("ls .github/workflows | xargs -I {} rm {}", "ask"),
+    ("find .github/workflows -name '*.yml' -delete", "ask"), ("find .claude/scripts -exec chmod -x {} +", "ask"),
+    ("find .github/workflows -name '*.yml'", None),
+    ("bash -c \"rm .github/workflows/ci.yml\"", "ask"), ("sh -c 'echo x > .claude/scripts/a.sh'", "ask"),
+    ("FOO=1 rm .github/workflows/ci.yml", "ask"), ("sudo rm .github/workflows/ci.yml", "ask"),
+    ("env -u X rm .claude/scripts/a.sh", "ask"), ("nohup tee .claude/scripts/a.sh", "ask"),
+    ("time cp x .github/workflows/ci.yml", "ask"), ("timeout 5 cp x .github/workflows/ci.yml", "ask"),
+    ("git -C . checkout -- .github/workflows/ci.yml", "ask"), ("git -C . log -- .github/workflows", None),
+    ("f=.github/workflows/ci.yml; echo x > $f", "ask"), ("f=.claude/scripts/a.sh; rm \"$f\"", "ask"),
+    ("echo x > $HOME/notes.txt", None),
+    ("cp -t .github/workflows ci.yml", "ask"), ("cp --target-directory=.claude/scripts a.sh", "ask"),
+    ("cd .claude && echo x > scripts/a.sh", "ask"), ("cd .github && rm workflows/ci.yml", "ask"),
+    ("cd .claude && cat scripts/pr_status.sh > /tmp/x", None),
+    # Wrappers don't hide the deny rules either, and the answer key wins over an ask.
+    ("sudo rm -rf bin", "deny"), ("bash -c 'git reset --hard'", "deny"),
+    ("echo x > .github/workflows/ci.yml; cat docs/'.ans''wers'/x.md", "deny"),
     ("dotnet build && dotnet test", None), ("echo \"rm -rf is dangerous\"", None),
     # Text is not a command: quoted heredoc bodies and single quotes are never executed.
     ("cat >> notes.md <<'EOF'\n- caught `rm -fr` and `git reset --hard`\nEOF", None),
@@ -58,6 +86,7 @@ REVIEWER = [
 EDIT = [
     ("docs/.answers/planted-bugs.md", "deny"), (f"{PROJECT}/.github/workflows/ci.yml", "ask"),
     ("src/../docs/.answers/new.md", "deny"), ("src/TodoApp/Program.cs", None), ("/tmp/x.txt", None),
+    (f"{PROJECT}/.claude/scripts/pr_status.sh", "ask"),
 ]
 
 
@@ -153,7 +182,48 @@ def worktree_cases():
                 os.environ["CLAUDE_PROJECT_DIR"] = before
 
 
-for ok, label in worktree_cases():
+FAKE_GH = r"""#!/usr/bin/env bash
+# Fake gh for pr_status.sh. FAKE_GH_MODE picks what `gh pr checks` says; everything else is canned.
+case "$1 $2" in
+  "pr checks")
+    if [[ " $* " == *" --json "* ]]; then [[ $FAKE_GH_MODE == fail ]] && echo 222; exit 0; fi
+    case $FAKE_GH_MODE in
+      green) [[ " $* " == *" --watch "* ]] && exit 0; printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0 ;;
+      fail) printf 'build\tfail\t1s\thttps://x/job/222\t\n'; exit 1 ;;
+      pending|slow) [[ " $* " == *" --watch "* ]] && sleep 30; printf 'build\tpending\t0\thttps://x/job/333\t\n'; exit 8 ;;
+      nochecks) echo "no checks reported on the 'b' branch" >&2; exit 1 ;;
+      noauth) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;;
+    esac ;;
+  "pr view") [[ " $* " == *headRefOid* ]] && echo abc1234 || echo "--- claude at t"; echo "Review text" ;;
+  "repo view") echo owner/repo ;;
+  "run view") echo "FAILED LOG LINE" ;;
+  "api repos/owner/repo/pulls/7/comments") echo "--- claude on a.cs:3" ;;
+esac
+"""
+
+
+def pr_status_cases():
+    """pr_status.sh against a fake gh, with the waits shortened (review of the first version, Pass 4)."""
+    script = os.path.join(PROJECT, ".claude", "scripts", "pr_status.sh")
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "gh"), "w") as f:
+            f.write(FAKE_GH)
+        os.chmod(os.path.join(tmp, "gh"), 0o755)
+        env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}",
+               "PR_STATUS_TIMEOUT": "3", "PR_STATUS_FIRST_WAIT": "1", "PR_STATUS_POLL": "1"}
+        for mode, args, code, text in [
+            ("green", ["7"], 0, "Review text"), ("green", ["7", "--now"], 0, "claude on a.cs:3"),
+            ("fail", ["7"], 1, "FAILED LOG LINE"), ("pending", ["7", "--now"], 8, "still running"),
+            ("slow", ["7"], 2, "Timed out"), ("nochecks", ["7"], 2, "No checks listed"),
+            ("noauth", ["7"], 2, "gh auth login"), ("green", ["x"], 2, "usage"),
+        ]:
+            run = subprocess.run([script, *args], capture_output=True, text=True, timeout=30,
+                                 env={**env, "FAKE_GH_MODE": mode})
+            out = run.stdout + run.stderr
+            yield run.returncode == code and text in out, f"{run.returncode:<5} PR    {mode} {' '.join(args)}"
+
+
+for ok, label in [*worktree_cases(), *pr_status_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label)
 print(f"{failures} failure(s)")
