@@ -315,4 +315,13 @@ public sealed class TodoServiceTests : IDisposable
         Assert.False(Matches("Buy milk", "_"));
         Assert.True(Matches("snake_case", "_"));
     }
+
+    // Message wording: the title is used exactly as given
+    [Fact]
+    public void NoLongerExistsMessage_UsesTitleAsGiven()
+    {
+        var message = TodoService.NoLongerExistsMessage("Buy \"milk\" Č");
+
+        Assert.Equal("\u201CBuy \"milk\" Č\u201D no longer exists (it was deleted in another tab or window). The list has been updated.", message);
+    }
 }
