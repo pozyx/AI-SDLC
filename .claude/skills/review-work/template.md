@@ -1,6 +1,7 @@
 # Review: <title> (#<issue>)
 
 PR: [#<n>](<PR URL>)
+<On "approve for merge": Approved for merge by <approver> on <date> (in chat)>
 
 ## Findings
 <Every review before and after the PR, one table: code-reviewer, claude-review, human reviewers, CI, and problems found by

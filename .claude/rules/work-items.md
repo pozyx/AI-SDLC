@@ -68,8 +68,9 @@ and say in one line which branch they switched to or created. They don't push it
   plan → the tests and code of the changed steps, their verify rows, the review; code or tests → the verify rows they touch
   and a fresh `code-reviewer`; only `docs/` → nothing. A changed file goes back to `Status: draft` and is approved again.
 - Review gate (since Pass 4): `gh pr create` is denied by a hook (`review_gate.py`) until a `code-reviewer` review,
-  recorded when the agent finishes (`review_record.py`), covers everything outside `docs/` on the branch. The
-  `/review-work` skill runs the whole stage, PR and merge included.
+  recorded when the agent finishes (`review_record.py`, from the `Reviewed commit:` line of its report), covers the
+  branch's own changes outside `docs/`. The `/review-work` skill runs the whole stage, PR and merge included. The gate is
+  a guardrail, not a sandbox: `gh api`, `eval`, scripts and an MCP tool can get past it; never use them to.
 - Plan gate: plan mode writes its draft to `docs/work/.plans/` (`plansDirectory`, git-ignored). The plan-mode button
   only means "leave plan mode": Claude saves `docs/work/<issue#>-<slug>/plan.md` as `Status: draft` and asks for
   approval as above. Build starts only after it.

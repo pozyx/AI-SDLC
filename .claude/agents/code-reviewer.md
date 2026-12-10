@@ -51,3 +51,6 @@ Skip style nits a formatter would catch. Don't pad: "no findings" is a valid res
 - AC coverage: one line per AC (implemented? tested by which test?).
 - What you didn't check (e.g. UI only verifiable in a browser), and every changed file you didn't read. If that's more than
   generated files and images, start the report with "Incomplete review".
+- Last line, exactly: `Reviewed commit: <sha>`, with the full sha from `git rev-parse HEAD` run **before** you read the
+  diff. A hook records it, and `gh pr create` is held until a review covers the branch. Leave the line out of an
+  incomplete review, and when the caller says it isn't a real review.
