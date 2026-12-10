@@ -12,7 +12,7 @@ A simple list of things you need to do. This page shows how to use it. (The exac
 1. Type what needs doing in **What needs doing?**
 2. If you like, also pick a **due date**, type some **tags** separated by commas (`home, garden`), and choose a
    **priority** (Low, Normal or High; Normal if you don't change it).
-3. Click **Add**. The task appears at the bottom of the list and the boxes are emptied for the next one.
+3. Click **Add**. The task appears at the bottom of the list (unless you're sorting by priority or it doesn't match your search or tag filter), and the boxes are emptied for the next one.
 
 If something isn't right, for example the title is empty, a short message in red says why and nothing is added.
 What you typed stays in the boxes, so you can fix it and click **Add** again.

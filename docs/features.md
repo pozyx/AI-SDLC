@@ -40,7 +40,7 @@ Shaped by: [#1 remaining counter](work/1-remaining-counter/spec.md).
 
 - Optional, a calendar date with no time. Set in the add form or in the row's date box; changing a row's date saves
   it at once, and emptying the box clears it. A date in the past is allowed.
-- **Overdue:** a task that isn't done and whose due date is before today (local time). Due today is not overdue; it
+- **Overdue:** a task that isn't done and whose due date is before today, by the server's local time (the same as yours when the app runs on your computer). Due today is not overdue; it
   becomes overdue at 00:00 the next day. An overdue row shows its date in red and an "Overdue" label, so it doesn't
   rely on colour alone.
 - Ticking an overdue task done removes the highlight; unticking brings it back. Clearing the date removes it too.
@@ -72,8 +72,8 @@ Shaped by: [#4 tags](work/4-tags/spec.md).
 - A "Search tasks" box above the list. Typing shows only the tasks whose title contains the text anywhere; the list
   updates while typing, with no Search button. Done and open tasks are both searched.
 - **Matching:** upper and lower case are the same, also for letters like Č/č; accents are not ignored ("cesta" doesn't
-  match "česta"). The text is matched literally: `%`, `_`, `*`, `?` and `.` mean themselves. Spaces at the start and
-  end are ignored and only spaces count as empty; spaces inside count ("buy m" matches "Buy milk").
+  match "česta"). The text is matched literally: `%`, `_`, `*`, `?` and `.` mean themselves. Whitespace at the start and
+  end (spaces, tabs) is ignored, so a search of only whitespace counts as empty; spaces inside count ("buy m" matches "Buy milk").
 - **No match:** `No tasks match "<text>".` When there are no tasks at all, the empty-list message shows instead.
 - Search and the tag filter combine: a task shows only if it has the chosen tag **and** matches the search. Neither
   resets the other, and the tag filter bar stays visible when nothing matches.
@@ -114,7 +114,8 @@ Shaped by: [#7 priority](work/7-priority/spec.md).
   The list is re-read as it is saved now, counter and filter bar included. Search, sort order and text half-typed in
   other rows' "+ tag" boxes stay; the tag filter stays unless no task has its tag any more. The message is cleared like
   the others (next **Add** or Enter in a "+ tag" box); a second such event replaces it.
-- Exceptions on such a task: **Delete** and removing a tag just make it disappear, with no message. A too-long tag
+- Exceptions on such a task, with no message and no re-read: **Delete** removes the row; removing a tag (✕) removes
+  only that chip, and the row stays until the next re-read or reload. A too-long tag
   shows the tag message, because the tag is checked first.
 
 Shaped by: [#31 deleted in another tab](work/31-stale-task/spec.md).

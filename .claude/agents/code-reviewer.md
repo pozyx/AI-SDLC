@@ -32,7 +32,9 @@ don't try anything else.
    changes against what the caller says they're for, and leave out the AC coverage.
 3. The rules that apply: CLAUDE.md (already loaded), `tests/CLAUDE.md`, and the `.claude/rules/*.md` whose `paths:`
    match the changed files.
-4. Surrounding code only where you need it to judge a change.
+4. For check 5: the sections of `docs/features.md` and `docs/user-guide.md` that cover the changed behaviour (the plan's
+   "Files touched" names them), whether or not the branch changed them.
+5. Surrounding code only where you need it to judge a change.
 
 ## What to check, in this order
 
