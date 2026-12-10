@@ -14,21 +14,23 @@ check it, and/or the browser step numbers below. An AC with neither is a finding
 | AC1 | `<TestClass.Method>`, step 1 | Pass / Fail / Not covered |
 
 ## Browser smoke test
-Driven by Claude (Chrome DevTools MCP). App: commit `<sha>`, Development mode, port <port>, throwaway SQLite DB
+Driven by Claude in a real browser (<browser tool>). App: commit `<sha>`, Development mode, port <port>, throwaway SQLite DB
 (not `todos.db`). Setup: <what was in the DB at the start, if anything>.
-<If a step needs proof that it can fail at all, e.g. a fix no test shows: the control, what was left out of it, and its port.>
+**Control:** <for a bug: the commit before the fix (`<sha>`); for a fix no test shows: the same commit without <what>.
+Port <port>, own DB. Or "None: <why no step needs one>".>
 
 | # | Step | Expected (AC) | Result |
 |---|---|---|---|
-| 1 | | | Pass / Fail |
+| 1 | | | Pass / Fail / Failed, fixed in `<sha>`, pass. Add "**Control fails:** <what it showed>" where a control ran |
 
 ## Findings
-<Every failed row, AC without coverage, or problem seen on the way: what happened, and what was done (fixed in `<sha>`,
-or waived and why). "None." if there are none.>
+<Every failed row, AC without coverage, control that didn't fail, or problem seen on the way: what happened, and what was
+done (fixed in `<sha>`, or waived and why). "None." if there are none.>
 1.
 
 ## Notes
-<How steps were driven (typed keys or scripted events), anything that limits what a Pass means. Observations that aren't failures.>
+<How steps were driven (typed keys or scripted events), anything that limits what a Pass means, tests that were broken on
+purpose to see them fail. Observations that aren't failures.>
 -
 
-Screenshot: [smoke-test.png](smoke-test.png)
+Screenshot: [smoke-test.png](smoke-test.png) (<what it shows>)

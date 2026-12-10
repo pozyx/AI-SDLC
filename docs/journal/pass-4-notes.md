@@ -369,3 +369,10 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 - Order kept as in Pass 3: verify, then `code-reviewer`, then the PR. A fix after the review redoes the verify rows it touches.
 - The skill appeared in this running session as soon as the file was written (main checkout, `.claude/skills` already existed).
 - First trial: #31, after this is merged, through the whole chain in a new session.
+- `code-reviewer` on e09d4bc: no contradictions, 10 suggestions, all taken except 7 (no stale paths: checked by hand). Biggest: a **control
+  is always needed for a bug** (the commit before the fix, in a temporary worktree on its own port), not only when no test shows the
+  fix. Also: steps with two tabs (#31 needs them), "built" and "unchanged" defined by commits, verify hands failures back to the build
+  stage and runs again after, the optional "see the single test fail" check from #7, a control note per row, no tool name hard-coded,
+  unused `allowed-tools` removed, more exclusions in the description, a redo on an open PR goes to its branch.
+- Process idea for later: `guard_bash.py` still denies a search that names the answer folder only to *exclude* it
+  (`grep --exclude-dir=.answers`). Safe, but a false alarm each time.
