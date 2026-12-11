@@ -190,8 +190,7 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   skill (the §7 interview).
 - Cover the frontmatter (`name`, `description`, `allowed-tools`, `model`, turning off model
   invocation), progressive disclosure (supporting files and scripts), and invoking a skill by name vs.
-  Claude picking it up automatically. Test that each description triggers when it should and doesn't
-  when it shouldn't.
+  Claude picking it up automatically. (Testing the descriptions moved to 4b, see "Trigger tests".)
 - One short comparison: skill vs subagent vs hook vs CLAUDE.md vs slash command, and when to use
   which.
 - **Review-before-PR gate** (from Pass 3): a hook can't call a subagent, only force Claude to. Build the gate
@@ -224,6 +223,11 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
   it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
   plugin** to prove it works.
+- **Trigger tests** (moved from 4a, Martin 2026-12-11): test that each skill description triggers when it should and
+  doesn't when it shouldn't, with `claude plugin eval` (`tool_used: Skill` graders, `max: 0` for the "should not"
+  cases, 3 runs each). It only runs on a plugin, so it waits for the plugin; a homemade `claude -p` script now would be
+  replaced a pass later. Start from the case list in `pass-4-notes.md`, and add the `journal` skill. Known gap: eval
+  runs load only the plugin, not CLAUDE.md, so they miss CLAUDE.md sending requests to subagents.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as

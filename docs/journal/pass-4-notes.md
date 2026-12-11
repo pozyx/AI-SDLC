@@ -482,3 +482,25 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-10 (in chat)
+
+## Trigger tests: moved to 4b (2026-12-11)
+
+- Docs check by `claude-code-guide` (code.claude.com/docs: plugin-evals, headless, skills, permission-modes, CLI
+  reference): `claude plugin eval` tests triggering (`tool_used` grader on `Skill`, `max: 0` for "should not"), but only
+  on a plugin, not on bare `.claude/skills`, and eval runs load only the plugin (no CLAUDE.md). `claude -p` loads project
+  skills; `--bare` skips them. Plan mode is not a sandbox (a shell command can still write); `--tools
+  "Skill,Read,Glob,Grep"` is the safe way. The stream-json shape of a Skill call and what `--max-turns` counts are not
+  documented.
+- Claude proposed a homemade `claude -p` script now. Martin asked whether Eval later would be easier. Decision (Martin):
+  move the trigger tests to 4b as the first use of `claude plugin eval`; plan updated.
+- Case list (prompt → expected skill). The "approved" prompts aren't true for #37 (no work item yet); if Claude checks
+  and declines, that's a finding, not noise.
+
+  | Skill | Should fire | Should not fire |
+  |---|---|---|
+  | intent | "Let's pick up issue #6, the CSV export." / "I want to start working on #37." | "What does issue #6 ask for?" / "Create an issue for a dark mode toggle." |
+  | spec | "The intent for #37 is approved, let's write the acceptance criteria." | "What do the acceptance criteria of #7 say about ties?" |
+  | plan-work | "The spec for #37 is approved, plan it." | "Plan what's left of Pass 4 for me." |
+  | verify | "I've finished building #37, check it against its spec." | "Just run the tests." |
+  | review-work | "#37 is verified, open the PR." | "Review the diff on this branch." / "Fix the reviewer's finding about blank titles." |
+  | none | | "Rename the Add button to Create." |
