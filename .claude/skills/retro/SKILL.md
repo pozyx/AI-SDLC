@@ -25,13 +25,19 @@ short record of what was decided and why. Removing something that costs more tha
 4. **Suggest.** Rank by how much it would have saved or prevented, most important first. Each suggestion in a few lines:
    - what happened (evidence), what to change, add or **remove**, where, and what it costs (always-on context,
      prompts, extra steps).
+   - its **layer**: **process** (true for any project using this process: the work-item skills, `code-reviewer`, the
+     review gate, the gate rules, this skill) or **project** (only this codebase: its stack, commands, data rules,
+     test conventions). Process changes go to where the process is kept (see step 6); project changes to the
+     project's own CLAUDE.md and `.claude/rules/`.
    - No fixed number. Show the top batch (about five), then offer to go on. Every open process-log line and every
      memory gets an answer, even if it is "drop it".
    The user decides on each: **accept**, **change** or **reject**. Don't argue a rejected one twice.
 5. **Memory triage.** For each memory: **promote** (write its rule into the tracked file where it belongs, then delete the
    memory), **keep** (still useful, not shared with the team; say why), or **delete**. Memory lives outside the repo:
    delete or edit a memory file only after the user's yes for that one, and update `MEMORY.md` with it.
-6. **Apply** the accepted changes on the retro's branch, one commit per topic. A change to hooks or scripts gets its tests
+6. **Apply** the accepted changes on the retro's branch, one commit per topic. Process changes go to the process's
+   source: while it lives in this repo's `.claude/`, edit it there; once it is a plugin whose source is in this repo,
+   edit the plugin source and bump its version; if the source is elsewhere, open an issue or PR there instead and link it. A change to hooks or scripts gets its tests
    (`python3 .claude/hooks/test_hooks.py`). Remove the handled lines from `docs/process-log.md`. If a change is too big for
    the retro (it needs its own design), create a GitHub issue for it instead and link it.
 7. **Write the record** `docs/retros/<today>.md` from [template.md](template.md): period, inputs, every suggestion with the

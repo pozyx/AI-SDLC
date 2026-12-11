@@ -228,6 +228,12 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
   it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
   plugin** to prove it works.
+  - **Two layers** (Martin, 2026-12-11): the plugin is the **process** (any project); this app keeps only its
+    **project** layer (stack, commands, data rules, test conventions) in its own CLAUDE.md and `.claude/rules/`. Sort
+    every file into one of the two when building the plugin.
+  - **`/retro` updates the plugin:** process changes go to the plugin source with a version bump; if the source lives
+    in another repo, `/retro` opens an issue or PR there. Docs check first: does an installed plugin run from a cache
+    copy, so a source edit only takes effect after an update or reinstall?
 - **Trigger tests** (moved from 4a, Martin 2026-12-11): test that each skill description triggers when it should and
   doesn't when it shouldn't, with `claude plugin eval` (`tool_used: Skill` graders, `max: 0` for the "should not"
   cases, 3 runs each). It only runs on a plugin, so it waits for the plugin; a homemade `claude -p` script now would be

@@ -524,3 +524,8 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   sequence followed by junk. Quoted. It mattered: per the docs, malformed frontmatter loads with **empty metadata**, so
   `disable-model-invocation` and `allowed-tools` would silently have been lost. All six skills now parse with a YAML
   parser. Lesson: square brackets (recommended over `<>` in hints) need quotes.
+- Martin: once everything is a plugin, should retros update the plugin? Yes, for the **process** layer (skills, agents,
+  hooks, gate rules); the **project** layer (this app's stack, commands, data and test rules) stays in the project.
+  Decision (Martin): `/retro` names the layer of every suggestion now (step 4, a Layer column in the record); plan 4b
+  sorts every file into a layer, has `/retro` write process changes to the plugin source with a version bump (or an
+  issue/PR on the plugin's repo if it lives elsewhere), and checks whether an installed plugin runs from a cache copy.

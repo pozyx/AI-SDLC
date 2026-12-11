@@ -12,9 +12,9 @@
 
 ## Suggestions and decisions
 
-| # | What happened (evidence) | Suggestion | Decision | Done in |
-|---|---|---|---|---|
-| 1 | <evidence, linked> | <change / add / remove, where> | <accepted / changed: how / rejected: why> | <commit sha or issue link, or -> |
+| # | What happened (evidence) | Suggestion | Layer | Decision | Done in |
+|---|---|---|---|---|---|
+| 1 | <evidence, linked> | <change / add / remove, where> | <process / project> | <accepted / changed: how / rejected: why> | <commit sha, issue or PR link, or -> |
 
 ## Memory triage
 
