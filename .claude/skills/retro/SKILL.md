@@ -1,7 +1,7 @@
 ---
 name: retro
 description: Retrospective on the process - reads the process log, review findings, recent work and auto memory, suggests what to change, add or remove in the rules, skills, hooks, agents and CLAUDE.md, triages each memory, applies what the user accepts, and writes a record to docs/retros/. Started by the user after one or more finished work items.
-argument-hint: [since YYYY-MM-DD] [extra notes files]
+argument-hint: "[since YYYY-MM-DD] [extra notes files]"
 disable-model-invocation: true
 allowed-tools: Bash(.claude/scripts/retro_gather.sh), Bash(.claude/scripts/retro_gather.sh *)
 ---

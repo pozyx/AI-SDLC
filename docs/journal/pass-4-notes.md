@@ -520,3 +520,7 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   read-only `retro_gather.sh`. The script lives in `.claude/scripts/`, not in the skill folder: the hooks already ask
   before any change there, and a script that runs without a prompt must be protected. In the plugin (4b) it moves with
   the skill.
+- Martin's VS Code showed "Failed to parse frontmatter" on `/retro`: `argument-hint: [since ...] [...]` is a YAML flow
+  sequence followed by junk. Quoted. It mattered: per the docs, malformed frontmatter loads with **empty metadata**, so
+  `disable-model-invocation` and `allowed-tools` would silently have been lost. All six skills now parse with a YAML
+  parser. Lesson: square brackets (recommended over `<>` in hints) need quotes.
