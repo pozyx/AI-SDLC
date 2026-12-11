@@ -13,6 +13,9 @@ Practice repo for an AI-assisted SDLC. The to-do app is deliberately simple; the
   - `codebase-explorer`: "where is / which files / how does it flow" questions spanning several files.
   Other subagents only when their output would be big and not needed verbatim later (docs lookups); say why.
   The user can override per session.
+- Process ideas: when something in the process gets in the way, or an idea to improve it comes up during any work,
+  add one dated line to `docs/process-log.md` and carry on. `/retro` handles them later. Fix it now only if it blocks
+  the work or is unsafe.
 - `docs/.answers/` is a sealed answer key. Never open, quote, link to or hint at it before Pass 6.
 
 ## Commands

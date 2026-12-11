@@ -504,3 +504,19 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   | verify | "I've finished building #37, check it against its spec." | "Just run the tests." |
   | review-work | "#37 is verified, open the PR." | "Review the diff on this branch." / "Fix the reviewer's finding about blank titles." |
   | none | | "Rename the Add button to Create." |
+
+## Journal skill → /retro (2026-12-11)
+
+- Martin questioned Claude's `journal` skill design: is it for learning or for the lifecycle? The output of the course
+  (the plugin) shouldn't be about learning. Claude: it mixed two things because the plan was a course plan and the
+  process doctor was attached to the journal on 2026-12-10 only because both read the same notes at the same time.
+- Decision (Martin): split. **`/retro`** (process doctor + memory triage) is part of the lifecycle and goes into the
+  plugin. The **pass journal** is the course and stays a manual §7 step, no skill; it uses the retro's record for
+  "Lessons fed back". Plan §5, §7, 4a, 4b and Pass 5 updated.
+- New: `docs/process-log.md` (product-level inbox for process ideas, one dated line, handled by `/retro`), the line about
+  it in CLAUDE.md (not in a path-scoped rule: it must be known during feature work in `src/` too), `docs/retros/<date>.md`
+  records.
+- `/retro` uses `disable-model-invocation: true` (first skill with it), a supporting checklist and template, and a
+  read-only `retro_gather.sh`. The script lives in `.claude/scripts/`, not in the skill folder: the hooks already ask
+  before any change there, and a script that runs without a prompt must be protected. In the plugin (4b) it moves with
+  the skill.

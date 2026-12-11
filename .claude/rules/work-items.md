@@ -6,6 +6,8 @@ paths:
   - ".claude/skills/**"
   - "docs/features.md"
   - "docs/user-guide.md"
+  - "docs/process-log.md"
+  - "docs/retros/**"
 ---
 
 # Work items and journal
