@@ -90,7 +90,7 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 | Verify | `verify.md`: build and tests, a table mapping each AC to its tests or browser steps, and a smoke test in a real browser, driven by Claude (one row per AC + obvious edge cases, screenshot), on a throwaway DB. Added in Pass 1; AC table and gate since Pass 4 | Martin approves |
 | PR | PR linked to the issue | CI green |
 | Review | `review.md`: findings from the AI review, what was fixed, what was waived and why | Martin approves merge |
-| Close | issue closed, journal entry written, lessons fed back (§7) | — |
+| Close | issue closed; process ideas logged in `docs/process-log.md`, handled by `/retro` after one or more items (since Pass 4) | — |
 
 **How a gate is given and recorded** (since Pass 2): Martin approves in chat with an explicit "approve"
 (for the merge gate, "approve for merge"); Claude then writes the dated line, marked "(in chat)". Rule for
@@ -122,6 +122,10 @@ clicked, what confused him, what he'd do differently, what he'd tell a colleague
 2. **Martin's answers**, quoted or lightly edited, clearly marked as his.
 3. **Lessons fed back:** any change this caused to CLAUDE.md, a skill, a hook or an agent. Make that
    change in the same pass. This is "closing the loop".
+
+Since Pass 4 (Martin, 2026-12-11): the journal is the **course** (learning, the meta level) and stays a manual step,
+no skill. Improving the process is part of the **lifecycle** itself, so it's the `/retro` skill, which ships with the
+plugin. At the end of a pass, run `/retro` first; its record is the source for "Lessons fed back".
 
 ## 8. The passes
 
@@ -186,22 +190,22 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 
 **Pass 4a: skills and the review gate**
 - **Skills** (`.claude/skills/<name>/SKILL.md`): turn the templates into `/intent`, `/spec`, `/plan-work`,
-  `/review-work`, plus a `verify` skill (build + test + check acceptance criteria) and a `journal`
-  skill (the §7 interview).
+  `/review-work`, plus a `verify` skill (build + test + check acceptance criteria) and a `/retro` skill
+  (process doctor: what got in the way, what to change or remove, memory triage). Not a `journal` skill: the
+  journal is the course, not the lifecycle (§7).
 - Cover the frontmatter (`name`, `description`, `allowed-tools`, `model`, turning off model
   invocation), progressive disclosure (supporting files and scripts), and invoking a skill by name vs.
-  Claude picking it up automatically. Test that each description triggers when it should and doesn't
-  when it shouldn't.
+  Claude picking it up automatically. (Testing the descriptions moved to 4b, see "Trigger tests".)
 - One short comparison: skill vs subagent vs hook vs CLAUDE.md vs slash command, and when to use
   which.
 - **Review-before-PR gate** (from Pass 3): a hook can't call a subagent, only force Claude to. Build the gate
   (`SubagentStop` on `code-reviewer` records the reviewed commit; `PreToolUse` on `gh pr create` denies until it
   matches HEAD) and compare it with a `/open-pr` skill.
-- **Experiment: auto memory as an inbox.** Turn auto memory on for this pass only, then add a
-  `/triage-memory` skill that lists the memories and suggests promote (CLAUDE.md or a rule) or
-  delete. Run it in the journal step and write up whether it was worth the effort. (Auto memory is
-  off from Pass 0 to Pass 3, so all instructions are tracked.)
-  Auto memory goes on at the start of 4a, so it has time to collect; the triage runs in 4b's journal step.
+- **Experiment: auto memory as an inbox.** Turn auto memory on for this pass only, then triage the
+  memories: promote (CLAUDE.md, a rule or a skill), keep, or delete. Write up whether it was worth the effort.
+  (Auto memory is off from Pass 0 to Pass 3, so all instructions are tracked.)
+  Auto memory goes on at the start of 4a, so it has time to collect. The triage is part of `/retro`, not a
+  `/triage-memory` skill of its own; its main run is at the end of 4b.
 - **Living product docs** (Martin, Pass 4): the specs describe *changes*, so nothing says what the app does *now*,
   and the README has already drifted. Three audiences, three documents, scaled to the project (one page each here; a
   hierarchy of pages for a complex app):
@@ -214,7 +218,7 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   the existing specs and check it against the code, then the user guide, then fix the README and link all three.
   After that `/plan-work` lists the docs a change touches, the build updates them on the same branch, and
   `code-reviewer` flags behaviour that changed without its docs (the review gate counts `docs/` as free, so the fix
-  costs no new review). Maybe later: a whole-doc drift check, as part of the journal skill's process doctor.
+  costs no new review). Maybe later: a whole-doc drift check, as part of `/retro`.
 
 **Pass 4b: plugin, phase indicator, F4**
 - **Visual phase indicator per session** (Martin, Pass 3): see at a glance whether a session is at intent, spec,
@@ -224,6 +228,20 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
   it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
   plugin** to prove it works.
+  - **Two layers** (Martin, 2026-12-11): the plugin is the **process** (any project); this app keeps only its
+    **project** layer (stack, commands, data rules, test conventions) in its own CLAUDE.md and `.claude/rules/`. Sort
+    every file into one of the two when building the plugin. Process-layer lines in CLAUDE.md ("Questions", "Process
+    ideas") must reach the plugin too, like the gate rules.
+  - **`/retro` updates the plugin:** process changes go to the plugin source with a version bump; if the source lives
+    in another repo, `/retro` opens an issue or PR there. Docs check first: does an installed plugin run from a cache
+    copy, so a source edit only takes effect after an update or reinstall?
+  - Same docs check, open from 4a (retro 2026-12-11): do worktree sessions load skills from the main checkout; where does
+    the plan-mode draft land in a worktree; why did SessionStart and Stop see different checkouts in one session?
+- **Trigger tests** (moved from 4a, Martin 2026-12-11): test that each skill description triggers when it should and
+  doesn't when it shouldn't, with `claude plugin eval` (`tool_used: Skill` graders, `max: 0` for the "should not"
+  cases, 3 runs each). It only runs on a plugin, so it waits for the plugin; a homemade `claude -p` script now would be
+  replaced a pass later. Start from the case list in `pass-4-notes.md`, and check that `/retro` never fires on its own (it has `disable-model-invocation`). Known gap: eval
+  runs load only the plugin, not CLAUDE.md, so they miss CLAUDE.md sending requests to subagents.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as
@@ -232,10 +250,12 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Multi-user events with Auto-fix** (from Pass 3): Martin, as another team member, leaves a late inline comment
   on a PR; Auto-fix (switched on by Martin; Claude can't from a WSL session) wakes the session, which answers and
   adds the `review.md` row.
+- **`claude-review` on later commits** (retro 2026-12-11, `docs/process-log.md`): it doesn't review commits pushed
+  after its first review on a PR. Find out why (the plugin's skip rule?) and fix it in the workflow.
 - **Nightly maintenance workflow** (Actions cron + Claude in headless mode, `claude -p`): report
   outdated packages, TODOs and test gaps as an issue. This is a cheap stand-in for scheduled agents.
-- **Retro:** read the journal entries and the review comments so far. Update CLAUDE.md, the skills
-  and the hooks with what was learned.
+- **Retro:** a big `/retro` over everything so far: the journal entries, the review comments and the
+  retro records. Update CLAUDE.md, the skills and the hooks with what was learned.
 - **Evals (light touch):** a small eval of *your own agent config*. Take 3–4 diffs with known
   problems (re-plant a bug on a throwaway branch) and check whether `code-reviewer` / the review
   workflow catches them. Record the hit rate and rerun it after changing the reviewer prompt. Show

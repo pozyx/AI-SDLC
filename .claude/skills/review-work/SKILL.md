@@ -24,7 +24,8 @@ outside `docs/` (`.claude/hooks/review_gate.py`).
    When it reports, check every finding against the code yourself and read what it says it did *not* check. If it skipped
    changed files (other than generated ones and images), send it back to finish before going on.
 3. **Triage with the user.** Show the findings in a table: what, a concrete failure, your suggestion (fix, waive with a reason,
-   reject as wrong, or a new issue). Ask for the decisions; don't fix anything first.
+   reject as wrong, or a new issue). Then ask for the decisions one finding at a time (CLAUDE.md, "Questions"); don't fix
+   anything first.
    - A fix is build-stage work: a test first if one could catch it, then the code, committed. It changes what was verified and
      reviewed, so the work goes back:
      - code or tests changed: redo the `verify.md` rows it touches and get them approved again;
@@ -39,13 +40,19 @@ outside `docs/` (`.claude/hooks/review_gate.py`).
    Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments and reviews it shows.
    `claude-review` that skipped itself (a workflow file changed, `.claude/rules/github.md`) is not a review: say so.
 6. **Write `review.md`** next to `verify.md`, from [template.md](template.md): every finding from step 2, the PR's reviews and
-   comments, the checks with their commit and time, and notes for the journal. Commit and push it to the PR branch.
+   comments, the checks with their commit and time, and notes (lessons from this item; a process idea also gets a line in
+   `docs/process-log.md`). Commit and push it to the PR branch.
 7. **Ask for the merge approval** with a link to the PR and to `review.md`: "PR #<n> is ready. Approve for merge?" Say
    plainly what was waived. Offer **Approve for merge** and **Change something**, then stop. Only "approve for merge" in the
    user's own message counts (`.claude/rules/work-items.md`).
 8. **On approval:** write `Approved for merge by <approver> on <date> (in chat)` under the PR line in `review.md`, commit,
    push, and wait for the checks on that commit as in step 5. Then merge it yourself, pinned to that commit:
    `gh pr merge <n> --merge --match-head-commit <sha>`, unless the user said they'll merge. Keep the branch (the PR links
-   to files on it). Check that the issue closed, switch to `main` and pull.
+   to files on it). Check that the issue closed, then update the local `main`:
+   - In the main checkout: switch to `main` and pull.
+   - In a worktree session (`main` is checked out elsewhere): pull the main checkout instead,
+     `git -C "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" pull --ff-only`, but only if it is on
+     `main` with no uncommitted changes; otherwise say so. Sessions seem to read skills from the main checkout (seen
+     twice in Pass 4, `docs/journal/pass-4-notes.md`; unconfirmed, on the 4b docs check), so keep it up to date. Say that this worktree can now be removed.
 
-After the merge, say what's left from the item (new issues, journal notes) and that the work item is done.
+After the merge, say what's left from the item (new issues, process-log lines) and that the work item is done.

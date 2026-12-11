@@ -18,7 +18,7 @@ The intent says what problem we solve and why, never how. It is the first gate: 
    unless the user asked to change it; a changed intent goes back to `Status: draft` and needs a new approval.
 3. **Ask what's unclear:** what changes the success criteria or the scope and what the issue doesn't answer.
    No fixed number: ask every question where a wrong guess would matter, the most important first, each with your
-   suggested answer. If there are many, ask in rounds, since answers often settle later questions. Don't ask about
+   suggested answer. Ask them one at a time (CLAUDE.md, "Questions"): answers often settle later questions. Don't ask about
    details with an obvious default: decide those and list them in step 5. Wait for the answers. No questions is fine.
 4. **Write `docs/work/<n>-<slug>/intent.md`** from [template.md](template.md). The slug is one to three words, like
    `4-tags`. First create the branch if there's none yet, with the same slug. Keep `Status: draft` and fill in every section.

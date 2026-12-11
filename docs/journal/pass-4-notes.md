@@ -482,3 +482,65 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-10 (in chat)
+
+## Trigger tests: moved to 4b (2026-12-11)
+
+- Docs check by `claude-code-guide` (code.claude.com/docs: plugin-evals, headless, skills, permission-modes, CLI
+  reference): `claude plugin eval` tests triggering (`tool_used` grader on `Skill`, `max: 0` for "should not"), but only
+  on a plugin, not on bare `.claude/skills`, and eval runs load only the plugin (no CLAUDE.md). `claude -p` loads project
+  skills; `--bare` skips them. Plan mode is not a sandbox (a shell command can still write); `--tools
+  "Skill,Read,Glob,Grep"` is the safe way. The stream-json shape of a Skill call and what `--max-turns` counts are not
+  documented.
+- Claude proposed a homemade `claude -p` script now. Martin asked whether Eval later would be easier. Decision (Martin):
+  move the trigger tests to 4b as the first use of `claude plugin eval`; plan updated.
+- Case list (prompt → expected skill). The "approved" prompts aren't true for #37 (no work item yet); if Claude checks
+  and declines, that's a finding, not noise.
+
+  | Skill | Should fire | Should not fire |
+  |---|---|---|
+  | intent | "Let's pick up issue #6, the CSV export." / "I want to start working on #37." | "What does issue #6 ask for?" / "Create an issue for a dark mode toggle." |
+  | spec | "The intent for #37 is approved, let's write the acceptance criteria." | "What do the acceptance criteria of #7 say about ties?" |
+  | plan-work | "The spec for #37 is approved, plan it." | "Plan what's left of Pass 4 for me." |
+  | verify | "I've finished building #37, check it against its spec." | "Just run the tests." |
+  | review-work | "#37 is verified, open the PR." | "Review the diff on this branch." / "Fix the reviewer's finding about blank titles." |
+  | none | | "Rename the Add button to Create." |
+
+## Journal skill → /retro (2026-12-11)
+
+- Martin questioned Claude's `journal` skill design: is it for learning or for the lifecycle? The output of the course
+  (the plugin) shouldn't be about learning. Claude: it mixed two things because the plan was a course plan and the
+  process doctor was attached to the journal on 2026-12-10 only because both read the same notes at the same time.
+- Decision (Martin): split. **`/retro`** (process doctor + memory triage) is part of the lifecycle and goes into the
+  plugin. The **pass journal** is the course and stays a manual §7 step, no skill; it uses the retro's record for
+  "Lessons fed back". Plan §5, §7, 4a, 4b and Pass 5 updated.
+- New: `docs/process-log.md` (product-level inbox for process ideas, one dated line, handled by `/retro`), the line about
+  it in CLAUDE.md (not in a path-scoped rule: it must be known during feature work in `src/` too), `docs/retros/<date>.md`
+  records.
+- `/retro` uses `disable-model-invocation: true` (first skill with it), a supporting checklist and template, and a
+  read-only `retro_gather.sh`. The script lives in `.claude/scripts/`, not in the skill folder: the hooks already ask
+  before any change there, and a script that runs without a prompt must be protected. In the plugin (4b) it moves with
+  the skill.
+- Martin's VS Code showed "Failed to parse frontmatter" on `/retro`: `argument-hint: [since ...] [...]` is a YAML flow
+  sequence followed by junk. Quoted. It mattered: per the docs, malformed frontmatter loads with **empty metadata**, so
+  `disable-model-invocation` and `allowed-tools` would silently have been lost. All six skills now parse with a YAML
+  parser. Lesson: square brackets (recommended over `<>` in hints) need quotes.
+- Martin: once everything is a plugin, should retros update the plugin? Yes, for the **process** layer (skills, agents,
+  hooks, gate rules); the **project** layer (this app's stack, commands, data and test rules) stays in the project.
+  Decision (Martin): `/retro` names the layer of every suggestion now (step 4, a Layer column in the record); plan 4b
+  sorts every file into a layer, has `/retro` write process changes to the plugin source with a version bump (or an
+  issue/PR on the plugin's repo if it lives elsewhere), and checks whether an installed plugin runs from a cache copy.
+- First `/retro` run (since 2026-12-09, pass-4 notes as extra input). Martin's changes to the skill during the run:
+  process items too big for a retro stay in the process log, not GitHub issues (issues are the product backlog); and a
+  retro must **ask the user** what got in the way, not only present Claude's findings (new step 6, "The user's view"
+  in the record). Course items like the answer-key guard are "project" layer from the skill's point of view.
+- `code-reviewer` on a15ba27: no bugs, 6 suggestions, triaged one at a time (the new rule's first use). Fixed 1–5: a
+  second retro the same day gets a suffix and the start day is inclusive; `/review-work` says the main-checkout skill
+  loading is unconfirmed; `review.md` notes send process ideas to the process log; memory triage decides and the apply
+  step does it; the gather script takes the date only. Waived 6: old step numbers in these notes (a record of its time).
+
+## PR #41: /retro skill and the first retro (2026-12-11)
+
+- Checks green on 22a70af: build-and-test 34 s, claude-review 1 m 11 s, "No issues found".
+- No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-11 (in chat)
