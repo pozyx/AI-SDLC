@@ -46,6 +46,11 @@ outside `docs/` (`.claude/hooks/review_gate.py`).
 8. **On approval:** write `Approved for merge by <approver> on <date> (in chat)` under the PR line in `review.md`, commit,
    push, and wait for the checks on that commit as in step 5. Then merge it yourself, pinned to that commit:
    `gh pr merge <n> --merge --match-head-commit <sha>`, unless the user said they'll merge. Keep the branch (the PR links
-   to files on it). Check that the issue closed, switch to `main` and pull.
+   to files on it). Check that the issue closed, then update the local `main`:
+   - In the main checkout: switch to `main` and pull.
+   - In a worktree session (`main` is checked out elsewhere): pull the main checkout instead,
+     `git -C "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" pull --ff-only`, but only if it is on
+     `main` with no uncommitted changes; otherwise say so. Sessions read skills from the main checkout, so it must not
+     fall behind. Say that this worktree can now be removed.
 
-After the merge, say what's left from the item (new issues, journal notes) and that the work item is done.
+After the merge, say what's left from the item (new issues, process-log lines) and that the work item is done.
