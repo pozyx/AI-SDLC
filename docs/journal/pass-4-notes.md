@@ -542,3 +542,5 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 
 - Checks green on 22a70af: build-and-test 34 s, claude-review 1 m 11 s, "No issues found".
 - No work item, so no `review.md`; the merge gate is recorded here.
+
+Approved for merge by Martin on 2026-12-11 (in chat)
