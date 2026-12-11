@@ -234,6 +234,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   - **`/retro` updates the plugin:** process changes go to the plugin source with a version bump; if the source lives
     in another repo, `/retro` opens an issue or PR there. Docs check first: does an installed plugin run from a cache
     copy, so a source edit only takes effect after an update or reinstall?
+  - Same docs check, open from 4a (retro 2026-12-11): do worktree sessions load skills from the main checkout; where does
+    the plan-mode draft land in a worktree; why did SessionStart and Stop see different checkouts in one session?
 - **Trigger tests** (moved from 4a, Martin 2026-12-11): test that each skill description triggers when it should and
   doesn't when it shouldn't, with `claude plugin eval` (`tool_used: Skill` graders, `max: 0` for the "should not"
   cases, 3 runs each). It only runs on a plugin, so it waits for the plugin; a homemade `claude -p` script now would be
@@ -247,6 +249,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Multi-user events with Auto-fix** (from Pass 3): Martin, as another team member, leaves a late inline comment
   on a PR; Auto-fix (switched on by Martin; Claude can't from a WSL session) wakes the session, which answers and
   adds the `review.md` row.
+- **`claude-review` on later commits** (retro 2026-12-11, `docs/process-log.md`): it doesn't review commits pushed
+  after its first review on a PR. Find out why (the plugin's skip rule?) and fix it in the workflow.
 - **Nightly maintenance workflow** (Actions cron + Claude in headless mode, `claude -p`): report
   outdated packages, TODOs and test gaps as an issue. This is a cheap stand-in for scheduled agents.
 - **Retro:** a big `/retro` over everything so far: the journal entries, the review comments and the
