@@ -16,7 +16,8 @@ Practice repo for an AI-assisted SDLC. The to-do app is deliberately simple; the
 - Process ideas: when something in the process gets in the way, or an idea to improve it comes up during any work,
   add one dated line to `docs/process-log.md` and carry on. `/retro` handles them later. Fix it now only if it blocks
   the work or is unsafe.
-- `docs/.answers/` is a sealed answer key. Never open, quote, link to or hint at it before Pass 6.
+- `docs/.answers/` is a sealed answer key. Never open, quote, link to or hint at it before Pass 6. A command that
+  names it is denied, even to exclude it: to search `docs/`, name the folders to search instead.
 
 ## Commands
 
