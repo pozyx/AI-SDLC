@@ -14,5 +14,6 @@ verify that were fixed. Label the source exactly as below. Say once above the ta
 | — | `claude-review` | Pass on `<sha>` (<time>), PR comment: "<first line>" | — | <whether it really ran> |
 
 ## Notes
-<Anything the review taught us that should change CLAUDE.md, a rule, a template or a skill.>
+<Lessons from this item. A process idea (something that should change CLAUDE.md, a rule, a template or a skill) also
+gets a dated line in `docs/process-log.md`, where `/retro` picks it up.>
 -
