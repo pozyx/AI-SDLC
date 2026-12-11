@@ -40,7 +40,8 @@ outside `docs/` (`.claude/hooks/review_gate.py`).
    Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments and reviews it shows.
    `claude-review` that skipped itself (a workflow file changed, `.claude/rules/github.md`) is not a review: say so.
 6. **Write `review.md`** next to `verify.md`, from [template.md](template.md): every finding from step 2, the PR's reviews and
-   comments, the checks with their commit and time, and notes for the journal. Commit and push it to the PR branch.
+   comments, the checks with their commit and time, and notes (lessons from this item; a process idea also gets a line in
+   `docs/process-log.md`). Commit and push it to the PR branch.
 7. **Ask for the merge approval** with a link to the PR and to `review.md`: "PR #<n> is ready. Approve for merge?" Say
    plainly what was waived. Offer **Approve for merge** and **Change something**, then stop. Only "approve for merge" in the
    user's own message counts (`.claude/rules/work-items.md`).
