@@ -230,7 +230,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   plugin** to prove it works.
   - **Two layers** (Martin, 2026-12-11): the plugin is the **process** (any project); this app keeps only its
     **project** layer (stack, commands, data rules, test conventions) in its own CLAUDE.md and `.claude/rules/`. Sort
-    every file into one of the two when building the plugin.
+    every file into one of the two when building the plugin. Process-layer lines in CLAUDE.md ("Questions", "Process
+    ideas") must reach the plugin too, like the gate rules.
   - **`/retro` updates the plugin:** process changes go to the plugin source with a version bump; if the source lives
     in another repo, `/retro` opens an issue or PR there. Docs check first: does an installed plugin run from a cache
     copy, so a source edit only takes effect after an update or reinstall?

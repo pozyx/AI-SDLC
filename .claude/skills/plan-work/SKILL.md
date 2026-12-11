@@ -27,7 +27,7 @@ written before it's approved.
    members that you've seen or that the plan creates.
 4. **Ask what's unclear:** technical choices that are costly to undo or that the user would want a say in, such as how
    data is stored or a new dependency. No fixed number: ask every question where a wrong guess would matter, the most
-   important first, each with your suggested answer. Don't ask about details with an obvious default: decide those and
+   important first, each with your suggested answer, one at a time (CLAUDE.md, "Questions"). Don't ask about details with an obvious default: decide those and
    list them in step 7. Wait for the answers. No questions is fine.
    If the spec turns out to be wrong, unclear or impossible to build as written, say so and stop: the spec has to be
    changed (`/spec <n>`) and approved again first. Don't settle it in the plan.

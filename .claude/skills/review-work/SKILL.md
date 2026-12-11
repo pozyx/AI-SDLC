@@ -24,7 +24,8 @@ outside `docs/` (`.claude/hooks/review_gate.py`).
    When it reports, check every finding against the code yourself and read what it says it did *not* check. If it skipped
    changed files (other than generated ones and images), send it back to finish before going on.
 3. **Triage with the user.** Show the findings in a table: what, a concrete failure, your suggestion (fix, waive with a reason,
-   reject as wrong, or a new issue). Ask for the decisions; don't fix anything first.
+   reject as wrong, or a new issue). Then ask for the decisions one finding at a time (CLAUDE.md, "Questions"); don't fix
+   anything first.
    - A fix is build-stage work: a test first if one could catch it, then the code, committed. It changes what was verified and
      reviewed, so the work goes back:
      - code or tests changed: redo the `verify.md` rows it touches and get them approved again;

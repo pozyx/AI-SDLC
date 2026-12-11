@@ -23,7 +23,7 @@ The spec says exactly what the user sees and can do, so that it can be tested. H
    disagree, say so.
 3. **Ask what's unclear:** what changes what the user sees and what the intent doesn't answer.
    No fixed number: ask every question where a wrong guess would matter, the most important first, each with your
-   suggested answer. If there are many, ask in rounds, since answers often settle later questions. Don't ask about
+   suggested answer. Ask them one at a time (CLAUDE.md, "Questions"): answers often settle later questions. Don't ask about
    details with an obvious default: decide those and list them in step 5. Wait for the answers. No questions is fine.
    If an answer would change the intent's success criteria or scope, say so and stop: the intent has to be changed
    (`/intent <n>`) and approved again first.

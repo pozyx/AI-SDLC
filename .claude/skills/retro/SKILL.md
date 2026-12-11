@@ -33,8 +33,8 @@ short record of what was decided and why. Removing something that costs more tha
      review gate, the gate rules, this skill) or **project** (only this codebase: its stack, commands, data rules,
      test conventions). Process changes go to where the process is kept (see step 8); project changes to the
      project's own CLAUDE.md and `.claude/rules/`.
-   - No fixed number. Show the top batch (about five), then offer to go on. Every open process-log line and every
-     memory gets an answer, even if it is "drop it".
+   - No fixed number. Say how many there are, then present them one at a time (CLAUDE.md, "Questions"). Every open
+     process-log line and every memory gets an answer, even if it is "drop it".
    The user decides on each: **accept**, **change** or **reject**. Don't argue a rejected one twice.
 6. **Memory triage.** For each memory: **promote** (write its rule into the tracked file where it belongs, then delete the
    memory), **keep** (still useful, not shared with the team; say why), or **delete**. Memory lives outside the repo:
