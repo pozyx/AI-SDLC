@@ -22,7 +22,7 @@ short record of what was decided and why. Removing something that costs more tha
    the last retro, `docs/retros/<date>.md`"), and go on; the user corrects it if it's wrong. No record yet (first retro):
    ask once, offering **the last two weeks** and **the whole history**. The start day is included, so the previous
    retro's own day shows up again: skip what its record already covers.
-3. **Gather.** Run `.claude/scripts/retro_gather.sh [since]` (read-only; without a date it starts at the newest record,
+3. **Gather.** Run `.claude/scripts/retro_gather.sh [since]`, with the date only (`YYYY-MM-DD`) (read-only; without a date it starts at the newest record,
    or at the beginning if there is none, which is the "whole history" choice). Then read: every open line of
    `docs/process-log.md`, each listed `review.md`, every memory file, the CLAUDE.md files and `.claude/rules/`, and any extra notes files named in the arguments, only the part in the period.
    Read the merged PRs' review comments only where a `review.md` points to something worth following up.
