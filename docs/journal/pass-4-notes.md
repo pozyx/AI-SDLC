@@ -533,3 +533,7 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   process items too big for a retro stay in the process log, not GitHub issues (issues are the product backlog); and a
   retro must **ask the user** what got in the way, not only present Claude's findings (new step 6, "The user's view"
   in the record). Course items like the answer-key guard are "project" layer from the skill's point of view.
+- `code-reviewer` on a15ba27: no bugs, 6 suggestions, triaged one at a time (the new rule's first use). Fixed 1–5: a
+  second retro the same day gets a suffix and the start day is inclusive; `/review-work` says the main-checkout skill
+  loading is unconfirmed; `review.md` notes send process ideas to the process log; memory triage decides and the apply
+  step does it; the gather script takes the date only. Waived 6: old step numbers in these notes (a record of its time).
