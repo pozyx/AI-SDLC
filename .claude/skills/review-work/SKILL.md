@@ -51,7 +51,7 @@ outside `docs/` (`.claude/hooks/review_gate.py`).
    - In the main checkout: switch to `main` and pull.
    - In a worktree session (`main` is checked out elsewhere): pull the main checkout instead,
      `git -C "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" pull --ff-only`, but only if it is on
-     `main` with no uncommitted changes; otherwise say so. Sessions read skills from the main checkout, so it must not
-     fall behind. Say that this worktree can now be removed.
+     `main` with no uncommitted changes; otherwise say so. Sessions seem to read skills from the main checkout (seen
+     twice, unconfirmed; 4b docs check), so keep it up to date. Say that this worktree can now be removed.
 
 After the merge, say what's left from the item (new issues, process-log lines) and that the work item is done.
