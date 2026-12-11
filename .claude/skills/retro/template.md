@@ -22,6 +22,11 @@
 |---|---|---|
 | <file> | <promote / keep: why / delete> | <file it was promoted to, or -> |
 
+## The user's view
+
+<Their answers about friction, what could be better and what to remove, marked as theirs (in a team, one block per
+person). Suggestions that came from them are in the table above.>
+
 ## Left open
 
 - <hunches without evidence yet, suggestions postponed, issues created>

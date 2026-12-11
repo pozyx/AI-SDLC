@@ -27,7 +27,7 @@ short record of what was decided and why. Removing something that costs more tha
      prompts, extra steps).
    - its **layer**: **process** (true for any project using this process: the work-item skills, `code-reviewer`, the
      review gate, the gate rules, this skill) or **project** (only this codebase: its stack, commands, data rules,
-     test conventions). Process changes go to where the process is kept (see step 6); project changes to the
+     test conventions). Process changes go to where the process is kept (see step 7); project changes to the
      project's own CLAUDE.md and `.claude/rules/`.
    - No fixed number. Show the top batch (about five), then offer to go on. Every open process-log line and every
      memory gets an answer, even if it is "drop it".
@@ -35,14 +35,19 @@ short record of what was decided and why. Removing something that costs more tha
 5. **Memory triage.** For each memory: **promote** (write its rule into the tracked file where it belongs, then delete the
    memory), **keep** (still useful, not shared with the team; say why), or **delete**. Memory lives outside the repo:
    delete or edit a memory file only after the user's yes for that one, and update `MEMORY.md` with it.
-6. **Apply** the accepted changes on the retro's branch, one commit per topic. Process changes go to the process's
+6. **Ask the user.** The evidence shows only what left a trace. Ask, one question at a time: what got in the way for them,
+   what felt like friction or wasted effort, what could be better, and what they would remove. In a team, ask each
+   person who took part. Record the answers as theirs. Anything they raise that needs a change becomes a suggestion,
+   decided like the others. This step concludes the discussion; then apply.
+7. **Apply** the accepted changes on the retro's branch, one commit per topic. Process changes go to the process's
    source: while it lives in this repo's `.claude/`, edit it there; once it is a plugin whose source is in this repo,
    edit the plugin source and bump its version; if the source is elsewhere, open an issue or PR there instead and link it. A change to hooks or scripts gets its tests
-   (`python3 .claude/hooks/test_hooks.py`). Remove the handled lines from `docs/process-log.md`. If a change is too big for
-   the retro (it needs its own design), create a GitHub issue for it instead and link it.
-7. **Write the record** `docs/retros/<today>.md` from [template.md](template.md): period, inputs, every suggestion with the
-   decision and the commit or issue, the memory triage, and what is left open. Commit it.
-8. **Review and PR.** If anything outside `docs/` changed, run a fresh `code-reviewer` before the PR (the review gate
+   (`python3 .claude/hooks/test_hooks.py`). Remove the handled lines from `docs/process-log.md`. A change too big for the
+   retro (it needs its own design) stays in the process log, marked "needs its own design", or goes to the plugin's
+   repo as an issue if the process lives there. GitHub issues in the project are its product backlog, not process.
+8. **Write the record** `docs/retros/<today>.md` from [template.md](template.md): period, inputs, every suggestion with the
+   decision and the commit or issue, the memory triage, the user's view, and what is left open. Commit it.
+9. **Review and PR.** If anything outside `docs/` changed, run a fresh `code-reviewer` before the PR (the review gate
    requires it). Then open the PR as usual. A retro needs no approval gate of its own: the user decided each suggestion,
    and the merge approval covers the whole.
 

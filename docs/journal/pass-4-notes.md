@@ -529,3 +529,7 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   Decision (Martin): `/retro` names the layer of every suggestion now (step 4, a Layer column in the record); plan 4b
   sorts every file into a layer, has `/retro` write process changes to the plugin source with a version bump (or an
   issue/PR on the plugin's repo if it lives elsewhere), and checks whether an installed plugin runs from a cache copy.
+- First `/retro` run (since 2026-12-09, pass-4 notes as extra input). Martin's changes to the skill during the run:
+  process items too big for a retro stay in the process log, not GitHub issues (issues are the product backlog); and a
+  retro must **ask the user** what got in the way, not only present Claude's findings (new step 6, "The user's view"
+  in the record). Course items like the answer-key guard are "project" layer from the skill's point of view.
