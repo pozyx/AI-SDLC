@@ -537,3 +537,8 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   second retro the same day gets a suffix and the start day is inclusive; `/review-work` says the main-checkout skill
   loading is unconfirmed; `review.md` notes send process ideas to the process log; memory triage decides and the apply
   step does it; the gather script takes the date only. Waived 6: old step numbers in these notes (a record of its time).
+
+## PR #41: /retro skill and the first retro (2026-12-11)
+
+- Checks green on 22a70af: build-and-test 34 s, claude-review 1 m 11 s, "No issues found".
+- No work item, so no `review.md`; the merge gate is recorded here.
