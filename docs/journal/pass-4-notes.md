@@ -790,3 +790,24 @@ the gate (15), Claude follows the hook-delivered instructions as it followed CLA
 B4 (Martin left it to Claude, 2026-12-13): moved out of the F4 PR to Pass 5's evals, planted secretly on a throwaway
 branch. The plugin trial stays plain work, and a problem in it can't be confused with the planted bug. Plan §4 and
 Pass 5 updated.
+
+## Pre-build checks (2026-12-13)
+
+By `claude-code-guide` (code.claude.com/docs: hooks, sub-agents, skills, plugins manifest/components/loading,
+marketplace reference, memory, permissions, worktrees). **Test at build** = the docs are silent, so a small live test
+decides it before we rely on it.
+
+| # | Question | Answer | Consequence |
+|---|---|---|---|
+| 1 | Hook input names the calling agent; `SubagentStop` matcher | `PreToolUse` input has `agent_id` and `agent_type` for a subagent's calls; plugin hooks fire inside subagents. Matchers use the plugin-scoped name, anchored: `^sdlc:code-reviewer$`. The exact `agent_type` string for a plugin agent isn't documented | items 13 and 15 hold. **Test at build** with a debug hook; until then the scripts accept `sdlc:code-reviewer` and `code-reviewer` |
+| 2 | `${CLAUDE_PLUGIN_ROOT}` in `allowed-tools` | yes, for plugin skills (with `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SKILL_DIR}`); not in the Bash tool's environment | a shared folder could be pre-approved by both skills |
+| 3 | plugin `bin/` | on the Bash tool's PATH while the plugin is enabled, after the user's own entries (can't shadow `git`); whether `Bash(name *)` pre-approves it isn't documented | items 21–22 go to `bin/` as `sdlc-pr-status`, `sdlc-retro-gather`, approved through the skills' `allowed-tools` and the setup's allow rule. **Test at build**; fallback: skill folders |
+| 4 | nested CLAUDE.md | root CLAUDE.md: not loaded, `validate` warns. Subfolders: not documented. In a project, a subfolder's CLAUDE.md loads once Claude reads, writes or edits a file there | items 25 and 39 hold. **Test at build** with `claude plugin validate` |
+| 5 | subagents and context | SessionStart output reaching subagents: not documented. Subagents load the whole CLAUDE.md hierarchy and project rules (not Explore/Plan). **`SubagentStart` can add context** at the start of a subagent's conversation. A subagent in a default-location worktree doesn't load that worktree's CLAUDE.md or rules | new: the plugin's `SubagentStart` hook gives its agents the process rules they need, instead of hoping SessionStart reaches them. Watch in the trial: `test-writer` in a worktree may miss `tests/CLAUDE.md` |
+| 6 | `additionalContext` | supported on `PreToolUse` and `PostToolUse`; after a Read in particular: not documented | item 40 holds. **Test at build** |
+| 7 | `Read` deny vs Grep and Glob | best effort, yes; `Grep(...)`/`Glob(...)` rules don't exist | item 12 holds: hook + the setup's `Read(...)` deny rules |
+| 8 | local marketplace paths, worktrees, `--plugin-dir` | relative `directory` path base: not documented; plugin sources resolve from the marketplace root. Project-scope plugins also load in the repo's worktrees; which copy of an in-place plugin: not documented. `--plugin-dir` silently replaces an installed plugin of the same name | **Test at build** (which copy a worktree session gets). Trying a plugin change before merge: `claude --plugin-dir plugins/sdlc` in a terminal session |
+| 9 | when native path rules load | on Read, Write or Edit of a matching file (also a Bash `cat`/`head` of one file); Grep/Glob: not documented | `plugin_rules.py` matches Read, Write, Edit, MultiEdit, like native rules |
+
+Five live tests at build: `agent_type` value, `bin/` approval, nested CLAUDE.md in `validate`, context after a Read,
+which plugin copy a worktree loads.
