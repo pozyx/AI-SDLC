@@ -226,8 +226,12 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   state), not from Claude's memory. Consider all options: session-title prefix, sidebar sections per phase, a
   `statusLine` script (terminal), a desktop-app mod (panel / band / status line). Natural part of the plugin.
 - **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
-  it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
-  plugin** to prove it works.
+  it in a local marketplace in the repo, install it with `/plugin`, then prove it in the trial below.
+  - **Reusable, without losing anything** (Martin, 2026-12-13): anyone can install it and get the full workflow.
+    Everything general goes in the plugin; for anything specific, a general version goes in the plugin and only the
+    specific part (read from the project profile `.claude/sdlc.json`) stays in the project. What a plugin can't do,
+    `/sdlc:setup` does with the user. The project keeps only the app and the course. Layer sort and its review:
+    `pass-4-notes.md`.
   - **Two layers** (Martin, 2026-12-11): the plugin is the **process** (any project); this app keeps only its
     **project** layer (stack, commands, data rules, test conventions) in its own CLAUDE.md and `.claude/rules/`. Sort
     every file into one of the two when building the plugin. Process-layer lines in CLAUDE.md ("Questions", "Process
@@ -240,8 +244,15 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Trigger tests** (moved from 4a, Martin 2026-12-11): test that each skill description triggers when it should and
   doesn't when it shouldn't, with `claude plugin eval` (`tool_used: Skill` graders, `max: 0` for the "should not"
   cases, 3 runs each). It only runs on a plugin, so it waits for the plugin; a homemade `claude -p` script now would be
-  replaced a pass later. Start from the case list in `pass-4-notes.md`, and check that `/retro` never fires on its own (it has `disable-model-invocation`). Known gap: eval
-  runs load only the plugin, not CLAUDE.md, so they miss CLAUDE.md sending requests to subagents.
+  replaced a pass later. Start from the case list in `pass-4-notes.md`, and check that `/retro` never fires on its own (it has `disable-model-invocation`). Eval runs load only the
+  plugin, not CLAUDE.md; with the subagent routing in the plugin's SessionStart instructions (layer sort), that part
+  can now be tested too.
+- **Plugin trial, no tutoring** (Martin, 2026-12-13): after the plugin is built and installed, one full pass with only
+  the plugin, as plain work: F4 (#6) and #37, each from `/sdlc:intent` to merge, then `/sdlc:retro`. Tutor mode is off
+  in those sessions (`tutor-mode.md`), and the course notes are written afterwards, not during the work. Something
+  that blocks the work is fixed at once in its own plugin PR; anything else goes to the process log for the retro.
+  Before it, `/sdlc:setup check` on this repo, and `/sdlc:setup` on a throwaway project with another stack, to show
+  the plugin isn't tied to this app.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as

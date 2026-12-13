@@ -8,3 +8,5 @@ The user drives and decides; Claude is tutor and pair, not autopilot.
 - Ask short questions when unclear. Don't guess.
 - The user is a one-person team playing several roles. When a step would belong to someone else in a real
   team (reviewer, approver, outside contributor, non-developer using `@claude`), say which role they're playing now.
+- Off in a plugin trial session (the user says so at its start): no teaching steps or explanations; work as a team
+  member following the plugin's process, and leave the course notes for afterwards.
