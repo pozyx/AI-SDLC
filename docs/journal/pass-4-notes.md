@@ -544,3 +544,131 @@ Approved for merge by Martin on 2026-12-10 (in chat)
 - No work item, so no `review.md`; the merge gate is recorded here.
 
 Approved for merge by Martin on 2026-12-11 (in chat)
+
+# Pass 4b: plugin, phase indicator, F4
+
+## Docs check (2026-12-11)
+
+By `claude-code-guide` (code.claude.com/docs: plugins, marketplace and manifest reference, plugin loading, hooks,
+skills, worktrees, statusline, plugin-evals, mods). Differences from the plan are marked **Plan:**.
+
+- **Layout:** `.claude-plugin/plugin.json` (only `name` required). Components sit at the plugin root: `skills/`,
+  `agents/`, `hooks/hooks.json`, `output-styles/`, `bin/`. Skills are named `/<plugin>:<skill>` and agents
+  `<plugin>:<agent>`.
+- **No CLAUDE.md or rules in a plugin.** A plugin-root CLAUDE.md is not loaded, and shipping rules is not documented.
+  For always-on instructions, the docs recommend a `SessionStart` hook whose stdout becomes context (at most 10,000
+  chars). **Plan:** the process lines in CLAUDE.md ("Questions", "Process ideas", subagent routing) and the
+  process-layer rules have to reach the plugin that way, or move into skills.
+- **No permissions in a plugin.** A plugin `settings.json` is not documented. Skill `allowed-tools` works, and so do
+  agent `tools` and `disallowedTools`. `permissions` stay in the project's `settings.json`.
+- **Plugin agents ignore `hooks`, `permissionMode`, `mcpServers` and `initialPrompt`.** **Plan:** `code-reviewer`'s
+  `PreToolUse` hook (`reviewer_git_only.py`) would be silently lost, so it has to move to the plugin's `hooks.json`,
+  scoped to the agent.
+- **Paths:** `${CLAUDE_PLUGIN_ROOT}` expands in hook commands and in skill and agent bodies. Skills also get
+  `${CLAUDE_SKILL_DIR}`. Neither variable is set in the Bash tool environment. Hooks get `${CLAUDE_PROJECT_DIR}`.
+  Nothing can point outside the plugin root (`../` is rejected), so `.claude/scripts/` moves into the plugin.
+- **Local marketplace:** `.claude-plugin/marketplace.json` has `name`, `owner` and `plugins[]`, each plugin with a
+  `source: "./path"`. Add and install with `claude plugin marketplace add <path> --scope project` and
+  `claude plugin install <plugin>@<mkt> --scope project` (or `/plugin`). The repo declares it with
+  `extraKnownMarketplaces` and `enabledPlugins` in `.claude/settings.json`. Whether a relative path there resolves
+  from the project root is not documented.
+- **Cache (the 4a question):** git, GitHub, URL and npm sources are copied to
+  `~/.claude/plugins/cache/<mkt>/<plugin>/<version>/`. A relative-path plugin in a **local directory marketplace loads
+  in place**: edits apply at the next session start or after `/reload-plugins`, with no version bump. For one session,
+  `claude --plugin-dir ./x` also loads in place. **Plan:** a version bump only matters once another project installs
+  the plugin from git. For this repo, `/retro` edits the source and then runs `/reload-plugins`.
+- **Worktrees (the 4a questions):**
+  - `CLAUDE.md` and `rules` load from the worktree.
+  - Skills and agents load from the worktree if it has its own `.claude/skills`, otherwise from the main checkout.
+  - The desktop app reads settings, hooks, skills, agents and `.mcp.json` from the main checkout.
+  - `${CLAUDE_PROJECT_DIR}` stays at the start directory, while the hook's `cwd` follows Claude into the worktree. That
+    probably explains SessionStart and Stop seeing different checkouts.
+  - Where the plan file goes is not documented.
+- **Evals:** cases go in `evals/<case>/prompt.md` (`runs` 3 by default), with `graders/*.md`. The `tool_used` grader
+  checks `tool: Skill`; "must not fire" is `min: 0, max: 0`. Each run is an isolated `claude -p` with only the plugin:
+  no CLAUDE.md, hooks, memory or project `.claude/`. This confirms the known gap.
+- **Phase indicator options:**
+  - `statusLine`: a settings key. Its stdin has `cwd`, `session_name` and `worktree.*`. A plugin shipping one is not
+    documented, and the terminal shows it, not the desktop app.
+  - Setting the session title from a hook is not documented.
+  - Desktop mods ship through `modules` in the plugin's `hooks.json` and can draw panes and a band. **They don't run in
+    WSL desktop sessions**, which is Martin's setup.
+
+## Plugin without losing anything (2026-12-11)
+
+- Martin: a plugin can't carry CLAUDE.md or rules, so wouldn't packaging make the process worse? His idea was an init
+  skill that copies the instructions and hooks into the repo on first use.
+- Claude: hooks aren't lost. `hooks.json` in the plugin covers them; only hooks in agent frontmatter are ignored (one
+  case). Instructions are the real gap. Two options: (A) an init skill copies them into CLAUDE.md and rules: native
+  loading, but copies that drift and mix the layers again; (B) the plugin delivers them itself, the always-on lines by
+  a `SessionStart` hook (it fires again after compaction) and `work-items.md` as a supporting file of the skills, with
+  one source of truth.
+- Decision (Martin): **B, plus a small init skill** for only what can't live in a plugin (the `permissions` block,
+  `enabledPlugins` and the marketplace entry, a project CLAUDE.md skeleton). The skill asks before it writes and can
+  be run again as a doctor check. Open check: does Claude follow hook-delivered context as well as CLAUDE.md? Test it
+  with `claude plugin eval`.
+- Next: go through every item in `.claude/` and `.github/` one at a time, deciding for each where it goes and how it is
+  handled, including the ones that stay out of the plugin.
+
+## Layer sort, item by item (2026-12-11)
+
+Order: skills, agents, hooks (+ `.state/`), scripts, rules, `CLAUDE.md` + `tutor-mode.md`, `settings.json`, `.github/`
+(33 items). Martin decides each one.
+
+| # | Item | Layer | Where / how |
+|---|---|---|---|
+| 1 | skill `intent` | process | plugin `skills/intent/` as is; the link to `work-items.md` → plugin shared file via `${CLAUDE_PLUGIN_ROOT}`; "CLAUDE.md, Questions" → name the rule, not the file |
+| 2 | skill `spec` | process | plugin `skills/spec/`, same two link fixes; template edge cases made general (no `Č/č`, "counter"); this app's own edge cases go to a project rule scoped to `docs/work/**`. **Pattern (Martin):** the plugin holds the general version, and the project adds its own lines in its rules, which still load as usual |
+| 3 | skill `plan-work` | process | plugin `skills/plan-work/`, same link fixes; "entity and its migration" → "a schema change", test layers "(service, page)" → "its layer" (the project rules name them). `plansDirectory` + `.gitignore` line → **init skill** (optional: plan mode's default place works too). Plan file location in a worktree: watch in F4 |
+| 4 | skill `verify` | process | plugin `skills/verify/`, made general: "the project's build and test commands (CLAUDE.md)", "a second instance on throwaway data as the project's verify rule says" (ask if there's none), browser smoke test "if the project has a UI", 390px stays. This app's details (dotnet, port, `ConnectionStrings__Todos`, typing in Blazor, `src`/`tests`, `@key` #7) → a project rule (shape at the rules items) |
+| 5 | skill `review-work` | process | plugin `skills/review-work/`; gate hooks and `pr_status.sh` by plugin path (decided at their items); `claude-review` → "the PR's automated review, if the project has one" (setup: `.github` items); its skip-on-workflow-change note moves from `github.md` into the skill; `get_status`/`bind_pr` "if available"; `src tests` → the project's code and test folders; main-checkout note now confirmed by the docs, so pulling it after merge is required |
+| 6 | skill `retro` | process | plugin `skills/retro/` + `retro_gather.sh` in the skill folder, `allowed-tools: Bash(${CLAUDE_SKILL_DIR}/retro_gather.sh *)` (protection: at `protect_paths`); Apply edits the plugin source, then `/reload-plugins`; a version bump is how other projects (git install, cached) get it; hook tests by plugin path; Gather also reads the plugin's injected instructions; `docs/process-log.md` and `docs/retros/` stay in the project |
+
+Plugin name (Martin): **`sdlc`** (`/sdlc:spec 37`, `sdlc:code-reviewer`). Marketplace in this repo: `ai-sdlc`.
+
+| # | Item | Layer | Where / how |
+|---|---|---|---|
+| 7 | agent `code-reviewer` | process | plugin `agents/` (`sdlc:code-reviewer`); check 3 → "the project's rules" (the app's rules stay in CLAUDE.md / `data-and-migrations.md`); `tests/CLAUDE.md` → nested CLAUDE.md files; generated files named in a project rule; frontmatter `hooks:` (ignored in plugins) → plugin `hooks.json` scoped to the agent (**check** the hook input names the agent); body reads the process rules from `${CLAUDE_PLUGIN_ROOT}` (subagents may not get SessionStart context: test) |
+| 8 | agent `test-writer` | process (method) | plugin `agents/` as a general agent: tests from ACs before code, `// ACn`, a stub that only throws, never stub a schema change, red for the right reason, report table. This app's details (xUnit, `TestDb`, `FixedClock`, bUnit, `NotImplementedException`, EF limits, `ITodoService`, naming) → `tests/CLAUDE.md` + a project rule. Risk: does it find them reliably? Watch in F4 |
+| 9 | agent `codebase-explorer` | project | stays in `.claude/agents/`, unchanged: its value is this repo's map, `omitClaudeMd` keeps it cheap, the answer-key rule is the course's; no skill needs it. Its routing line stays in the project CLAUDE.md; the routing lines for `code-reviewer`/`test-writer` move to the plugin's instructions |
+| 10 | hook `format_cs.py` | project | stays in `.claude/hooks/` + project `settings.json` (C#/dotnet only). Imports `worktree.locate`: decided at item 19 (a project hook can't import from the plugin) |
+| 11 | hook `guard_bash.py` | process | plugin `hooks/`: destructive-command rules + workflow writes (ask) + writes to the plugin's own scripts (by `${CLAUDE_PLUGIN_ROOT}`). Project paths from an optional **`.claude/sdlc.json`** (`sealedPaths` deny, `protectedPaths` ask); here: the answer key. Init skill creates it. **Pattern (Martin):** a project config file the plugin reads, used case by case |
+| 12 | hook `protect_paths.py` | process | plugin `hooks/`, like item 11: built in only workflows (ask) and the plugin's own scripts (ask, by `${CLAUDE_PLUGIN_ROOT}`); sealed/protected paths from `.claude/sdlc.json` (shared helper with `guard_bash`); fail-closed stays; plugin hooks not protected (as today: PR + review). Martin checked the answer key stays out of the plugin: yes, only this project's config names it |
+| 13 | hook `reviewer_git_only.py` | process | plugin `hooks.json` `PreToolUse` Bash, acts only when the caller is `sdlc:code-reviewer` (**check** first; fallback: `code-reviewer` stays a project agent, back to Martin); `.answers` → `sealedPaths` from `.claude/sdlc.json`; the limit (history can print a sealed file) stays |
+| 14 | hook `review_gate.py` | process | plugin `hooks/`, unchanged (imports `guard_bash`/`worktree` also move; record stays in the git folder); free paths default `docs/`, overridable as `reviewFreePaths` in `.claude/sdlc.json`; `code-reviewer` and `review-work` say "outside the free paths (default `docs/`)" |
+| 15 | hook `review_record.py` | process | plugin `hooks/`; `SubagentStop` matcher → `sdlc:code-reviewer` (**check** which name the event sees; a wrong matcher fails closed: every PR denied; F4's first PR is the live test); transcript fallback stays |
+| 16 | hook `session_context.py` | process | plugin `hooks/`; prints (1) the process instructions from a plugin file (e.g. `instructions.md`: questions, process log, subagent routing, core gate rules; under the 10,000-char cap, the long `work-items.md` detail goes to the skills) and (2) the work status (branch, PR, work item; later the phase). `main` → default branch. The pass-notes line is the course's → one static line in the project CLAUDE.md |
+| 17 | hook `stop_tests.py` | process (rule), configured by the project | plugin `hooks/`, general; `.claude/sdlc.json` `stopTests: {command, codePaths, failureLines}`; no entry → the hook does nothing. Option A (Martin), over keeping a project hook |
+| 18 | `.claude/hooks/.state/` (`last-green`) | process (state) | moves to each worktree's git folder (`git rev-parse --git-dir`): never committed, one stamp per worktree; delete `.state/` and its `.gitignore` line |
+| 19 | helper `worktree.py` | process | plugin `hooks/`, unchanged. `format_cs` (project) gets its own ~5-line lookup (`git -C <file's folder> rev-parse --show-toplevel`) instead of a copy that would drift; making `format_cs` a plugin hook was turned down (formatting isn't a process rule) |
+| 20 | `test_hooks.py` | process | plugin (e.g. `tests/test_hooks.py`); answer-key cases → sealed paths from a temp `.claude/sdlc.json` (with and without); `.claude/scripts/` cases → the plugin's script paths; new cases for item 13 (agent scope) and item 17 (config / none); `format_cs` folder check → tiny project test. An existing case already sends `agent_type: code-reviewer` on SubagentStop. Not run in CI: raise at `ci.yml` |
+| 21 | script `pr_status.sh` | process | plugin `skills/review-work/pr_status.sh`, `allowed-tools: Bash(${CLAUDE_SKILL_DIR}/pr_status.sh *)`; outside `/review-work` it asks once. **Check:** if `${CLAUDE_PLUGIN_ROOT}` works in `allowed-tools`, a shared `scripts/` pre-approved by `review-work` and `retro`. Project permission line + `.claude/scripts/` removed |
+| 22 | script `retro_gather.sh` | process | plugin `skills/retro/retro_gather.sh` (pre-approved via `${CLAUDE_SKILL_DIR}`, item 6); also lists commits to the plugin source when it's in the repo (found through `.claude-plugin/marketplace.json`); memory lookup unchanged. `.claude/scripts/` disappears |
+| 23 | rule `data-and-migrations.md` | project | stays, unchanged; also takes `test-writer`'s EF stub limit (item 8). Already holds the rules `code-reviewer` check 3 named (item 7) |
+| 24 | rule `github.md` | split | bullet 1 (green `claude-review` on a workflow-changing PR is not a review) → `plugins/sdlc/skills/review-work/SKILL.md`; bullets 2–4 (ruleset copy, action versions, `workflow` scope) stay in `.claude/rules/github.md` |
+| 25 | rule `hooks.md` | plugin development | `.claude/rules/hooks.md` → `plugins/sdlc/hooks/CLAUDE.md` (text unchanged), rule file deleted. Claude proposed keeping it in the project; Martin pushed back ("not project-specific, a plugin should be improvable gradually"). **Third kind (Martin):** instructions for developing the plugin live in its source as nested CLAUDE.md files: they load while editing the plugin here, never for its users. **Check:** `claude plugin validate` accepts a nested CLAUDE.md |
+| 26 | rule `work-items.md` | split | → `plugins/sdlc/instructions.md`: the chain, ACs testable, product docs (short), what counts as approval, `/compact` tip. → `plugins/sdlc/reference/work-items.md`: Branch, how gates are recorded, merge/verify gate, what a late change reopens. → skills: snapshot + one-at-a-time (`verify`), PR checks wait and review gate (`review-work`), plan gate (`plan-work`). → project: journal line (`CLAUDE.md`), verify instance details (new `.claude/rules/verify.md`). Rule file deleted |
+| 27 | `CLAUDE.md` | split | → `plugins/sdlc/instructions.md`: subagent routing (general rule, `sdlc:test-writer`, `sdlc:code-reviewer`), Questions, Process ideas. Stays: intro, `@tutor-mode` import, `codebase-explorer` line, answer key, Commands, Architecture; gains the journal line (item 26) and the pass-notes line (item 16) |
+| 28 | `docs/claude/tutor-mode.md` | project (course) | stays, unchanged, with its `@` import in `CLAUDE.md` |
+| 29 | `.claude/settings.json` | split | hook entries for items 11–17 → `plugins/sdlc/hooks/hooks.json` (`${CLAUDE_PLUGIN_ROOT}`); `format_cs` entry stays; `pr_status.sh` allow deleted; stays in the project: `$schema`, `autoMemoryEnabled` (4b retro decides), `plansDirectory`, all permissions; the init skill offers the process ones (`plansDirectory`, read-only git/gh allows, the `ask` list, `.env`/force-push/reset/`rm -rf` denies); new: `extraKnownMarketplaces` + `enabledPlugins` (`sdlc@ai-sdlc`) |
+| 30 | workflow `ci.yml` | project | `build-and-test` stays; new job `hook-tests` (`python3 plugins/sdlc/tests/test_hooks.py`, every PR, no path filter; required: item 33); moves with the plugin if it gets its own repo. The PR that adds it makes `claude-review` skip itself |
+| 31 | workflow `claude-code-review.yml` | process idea, project file | live file stays; template (the master) → `plugins/sdlc/templates/github/claude-code-review.yml`; init skill offers to install it (after asking; the user sets `CLAUDE_CODE_OAUTH_TOKEN`); a retro that changes it updates the template and the live copy in one PR; the doctor check flags drift. Re-review gap: Pass 5 |
+| 32 | workflow `claude.yml` | project | stays, unchanged (stock `/install-github-app` file); init skill points to `/install-github-app`. For Pass 5 (added to the plan): load the `sdlc` plugin in `@claude` runs (`plugins:` input), so the agent follows the process |
+| 33 | ruleset `main.json` | process idea, project file | copy stays; gains `hook-tests` as a required check, applied live with `gh api -X PUT` (ask Martin first) only **after** the `ci.yml` job is on `main`; template → `plugins/sdlc/templates/github/ruleset.json` (`claude-review` + placeholder for the project's CI check); init skill offers it |
+
+### Summary of the layer sort
+
+- **Plugin `plugins/sdlc/`:** 6 skills (with `retro_gather.sh` and `pr_status.sh` in their folders), `code-reviewer`,
+  `test-writer`, 7 hooks + `worktree.py` + tests, `instructions.md` (always on, via SessionStart),
+  `reference/work-items.md`, `hooks/CLAUDE.md` (plugin development), `templates/github/` (review workflow, ruleset).
+- **Project:** `codebase-explorer`, `format_cs` (own lookup + tiny test), `data-and-migrations.md` (+ EF stub limit),
+  `github.md` (bullets 2–4), new `verify.md` rule, new `.claude/sdlc.json` (sealed paths, `stopTests`), CLAUDE.md
+  (trimmed + journal and pass-notes lines), `tutor-mode.md`, `settings.json` (permissions, `plansDirectory`,
+  marketplace), `.github/` (+ `hook-tests` job and required check).
+- **Init skill offers:** `plansDirectory` + ignore line, `.claude/sdlc.json`, the process permissions, marketplace +
+  `enabledPlugins`, CLAUDE.md skeleton, review workflow and ruleset templates, a pointer to `/install-github-app`;
+  doctor check for drift.
+- **Checks before building:** the hook input names the calling agent on `PreToolUse` (item 13) and the plugin name on
+  `SubagentStop` (item 15); `${CLAUDE_PLUGIN_ROOT}` in `allowed-tools` (item 21); `claude plugin validate` and a nested
+  CLAUDE.md (item 25); does a subagent get SessionStart context (item 7). **Watch in F4:** plan file in a worktree
+  (item 3), `test-writer` finds the project's conventions (item 8), first PR passes the gate (item 15).

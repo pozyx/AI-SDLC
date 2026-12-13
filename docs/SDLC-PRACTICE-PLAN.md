@@ -247,6 +247,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as
   an issue; otherwise use another real bug or spare item. Mention `@claude` on that issue and let it open the PR. Martin
   reviews it as a gatekeeper rather than an author. Compare how that feels with Passes 1–3.
+  Load the `sdlc` plugin in the `@claude` workflow (`plugins:` input, like `claude-code-review.yml`) so the agent
+  follows the process rather than working without it (layer sort, 2026-12-13).
 - **Multi-user events with Auto-fix** (from Pass 3): Martin, as another team member, leaves a late inline comment
   on a PR; Auto-fix (switched on by Martin; Claude can't from a WSL session) wakes the session, which answers and
   adds the `review.md` row.
