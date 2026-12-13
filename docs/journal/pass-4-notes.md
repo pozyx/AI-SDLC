@@ -811,3 +811,16 @@ decides it before we rely on it.
 
 Five live tests at build: `agent_type` value, `bin/` approval, nested CLAUDE.md in `validate`, context after a Read,
 which plugin copy a worktree loads.
+
+## Live tests at build (2026-12-13)
+
+A throwaway plugin in the scratchpad, loaded with `--plugin-dir` into `claude -p` (haiku) sessions, with hooks that log
+their input; test 5 in a throwaway repo with a local marketplace, removed afterwards.
+
+| # | Test | Result | Consequence |
+|---|---|---|---|
+| 1 | name a hook sees for a plugin agent | `agent_type` is `<plugin>:<agent>` (`lt:checker`) on `SubagentStart`, on `PreToolUse` inside the subagent and on `SubagentStop`; matchers `^lt:checker$` and `lt:checker` fire, `checker` doesn't. `SubagentStop` now has `last_assistant_message` (and `agent_transcript_path`). The subagent got the `SubagentStart` context but **not** the `SessionStart` context | hooks check `sdlc:code-reviewer` exactly; the `SubagentStart` hook is required for the agents to get the process rules |
+| 2 | `bin/` approval | `bin/` is on the Bash PATH; a `Bash(lt-hello *)` allow rule approves it, and so does a skill's `allowed-tools`; without a rule it needs approval. `validate` warns that claude.ai's plugin directory refuses a plugin with files in `bin/` (Claude Code loads it) | `bin/sdlc-pr-status`, `bin/sdlc-retro-gather`; the README says what publishing to that directory would need |
+| 3 | nested CLAUDE.md in `validate` | `hooks/CLAUDE.md` and `skills/CLAUDE.md` pass without a warning. `validate` also asks for `author`, and its directory checks for a README, a licence and an icon | items 25 and 39 hold |
+| 4 | context after a Read | a `PostToolUse` hook on Read adds context Claude sees | `plugin_rules.py` works as designed |
+| 5 | which copy a worktree loads | a plugin from a local directory marketplace loads in place from the registered checkout (`CLAUDE_PLUGIN_ROOT` = its source folder), also in that repo's worktrees; `--plugin-dir <worktree copy>` replaces it for one session. `marketplace add ./ --scope project` writes an **absolute** path into the committed settings; `--scope local` keeps it in `settings.local.json`, and `install --scope project` commits only `enabledPlugins`. A declaration alone doesn't load anything in `-p` | this repo commits only `enabledPlugins`; each machine adds the marketplace once with local scope. A plugin change on a branch is tried with `--plugin-dir`, and is live for every session once merged and pulled into the main checkout |
