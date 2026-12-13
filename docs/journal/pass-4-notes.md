@@ -786,3 +786,7 @@ One file the plugin reads, written by `/sdlc:setup`; every key optional, with th
 
 Watch in the trial: plan file in a worktree (3), `test-writer` finds this app's conventions (8), the first PR passes
 the gate (15), Claude follows the hook-delivered instructions as it followed CLAUDE.md.
+
+B4 (Martin left it to Claude, 2026-12-13): moved out of the F4 PR to Pass 5's evals, planted secretly on a throwaway
+branch. The plugin trial stays plain work, and a problem in it can't be confused with the planted bug. Plan §4 and
+Pass 5 updated.

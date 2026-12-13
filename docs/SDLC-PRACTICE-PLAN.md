@@ -65,9 +65,9 @@ practises all of it **end to end** on a small, deliberately boring product.
   - **B2:** a title made only of whitespace is accepted and shows as a blank row.
   - **B3:** (introduced together with F1) a task due *today* shows as overdue. This is a date/time
     boundary bug. *(Pass 1: Martin caught it at the review gate before merge, and it was fixed there.)*
-  - **B4:** (added in Pass 1, replaces B3's role in Pass 5) planted in Pass 4 inside the F4 PR, as an
-    honest-looking mistake, to test whether the Claude review flags it inline. Claude adds it to the
-    answer key when planting it, without telling Martin where.
+  - **B4:** (added in Pass 1, replaces B3's role in Pass 5) an honest-looking mistake, to test whether the
+    Claude review flags it inline. Claude adds it to the answer key when planting it, without telling Martin where.
+    Planned for the F4 PR; moved to Pass 5's evals (2026-12-13), so the Pass 4b plugin trial stays plain work.
 - **Feature backlog** (also as GitHub issues, written as user stories):
   - **F1:** due dates, with overdue tasks highlighted.
   - **F2:** tags, plus filtering by tag.
@@ -255,8 +255,7 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   the plugin isn't tied to this app.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
-- **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as
-  an issue; otherwise use another real bug or spare item. Mention `@claude` on that issue and let it open the PR. Martin
+- **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
   reviews it as a gatekeeper rather than an author. Compare how that feels with Passes 1–3.
   Load the `sdlc` plugin in the `@claude` workflow (`plugins:` input, like `claude-code-review.yml`) so the agent
   follows the process rather than working without it (layer sort, 2026-12-13).
@@ -270,7 +269,7 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Retro:** a big `/retro` over everything so far: the journal entries, the review comments and the
   retro records. Update CLAUDE.md, the skills and the hooks with what was learned.
 - **Evals (light touch):** a small eval of *your own agent config*. Take 3–4 diffs with known
-  problems (re-plant a bug on a throwaway branch) and check whether `code-reviewer` / the review
+  problems (re-plant a bug on a throwaway branch; B4 is one of them, planted secretly) and check whether `code-reviewer` / the review
   workflow catches them. Record the hit rate and rerun it after changing the reviewer prompt. Show
   the idea of "continuous evals" without building infrastructure. The full evals course comes later
   in the API track.
