@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""SessionStart hook: the process instructions and where the work stands, at every start, resume, /clear and compaction.
+
+For SessionStart, plain stdout on exit 0 is added to Claude's context (at most 10,000 characters). It prints:
+  1. where the work stands: branch, uncommitted changes, the branch's PR and work item;
+  2. the project profile's sealed paths, as an instruction (the guard hooks enforce them), or what is missing;
+  3. the plugin's always-on instructions (instructions.md): a plugin can't ship CLAUDE.md, so they come this way.
+After /clear and compaction it also forgets which plugin rules the session has seen (plugin_rules.py), because their
+text has left the context. Best effort: a failing command just leaves its line out, never blocks.
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plugin_rules  # noqa: E402
+import sdlc_config as cfg  # noqa: E402
+from worktree import work_root  # noqa: E402
+
+INSTRUCTIONS = os.path.join(cfg.PLUGIN_ROOT, "instructions.md")
+
+
+def run(*cmd: str, cwd: str, timeout: float = 5) -> str:
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def status(root: str) -> list[str]:
+    lines = []
+    branch = run("git", "branch", "--show-current", cwd=root)
+    default = cfg.default_branch(root)
+    changes = run("git", "status", "--porcelain", cwd=root).splitlines()
+    lines.append(f"- Branch: {branch or '(detached)'}; {len(changes)} uncommitted change(s); default branch {default}")
+    if branch and branch != default:
+        prs = run("gh", "pr", "list", "--head", branch, "--state", "all",
+                  "--json", "number,title,state,closingIssuesReferences", cwd=root)
+        try:
+            found = json.loads(prs or "[]")[:1]
+        except ValueError:
+            found = []
+        for pr in found:
+            issues = ", ".join(f"#{i['number']} {i.get('title', '')}".strip()
+                               for i in pr.get("closingIssuesReferences", []))
+            lines.append(f"- PR #{pr['number']} ({pr['state'].lower()}): {pr['title']}"
+                         + (f"; closes {issues}" if issues else ""))
+        # Work-item folder named after an issue number in the branch, e.g. 4-tags -> docs/work/4-*
+        for num in re.findall(r"(?<![a-z])(\d+)-", branch.split("/")[-1]):
+            for folder in sorted(glob.glob(os.path.join(root, "docs", "work", f"{num}-*"))):
+                lines.append(f"- Work item: {os.path.relpath(folder, root)}/")
+    return lines
+
+
+def profile_lines(root: str) -> list[str]:
+    try:
+        profile = cfg.load(root)
+        sealed = cfg.sealed_paths(profile)
+    except cfg.ProfileError as exc:
+        return [f"- The project profile can't be used: {exc}. The guard hooks ask before every call until it is "
+                "fixed."]
+    if not profile:
+        return [f"- No project profile ({cfg.PROFILE}): build and test commands, sealed paths and the smoke-test "
+                f"setup are unknown, and the Stop hook doesn't run the tests. /{cfg.plugin_name()}:setup writes one."]
+    if not sealed:
+        return []
+    return [f"- Sealed paths ({cfg.PROFILE}): {', '.join(sealed)}. Never open, quote, link to or hint at them, and "
+            "don't name them in a command, not even to leave them out: to search, name the folders to search "
+            "instead. The hooks deny any access."]
+
+
+def instructions() -> str:
+    try:
+        with open(INSTRUCTIONS, encoding="utf-8") as f:
+            return f.read().replace("${CLAUDE_PLUGIN_ROOT}", cfg.PLUGIN_ROOT).strip()
+    except OSError:
+        return ""
+
+
+def main() -> int:
+    event = json.load(sys.stdin)
+    source = event.get("source", "startup")
+    if source in ("clear", "compact"):
+        plugin_rules.forget(event.get("session_id") or "")
+    elif source == "startup":
+        plugin_rules.prune()
+    root = work_root(event)
+    lines = [f"Session context ({source}), from the {cfg.plugin_name()} plugin:"]
+    lines += status(root) + profile_lines(root)
+    text = instructions()
+    print("\n".join(lines) + (f"\n\n{text}" if text else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -97,7 +97,8 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 *where* a gate lives: where GitHub can record and enforce it, GitHub is the record (in a team: the reviewer's
 PR Approve); where it can't, it's an explicit line in the file. Intent, spec, plan and verify come before any PR, and
 a PR author can't approve their own PR, so here all gates are lines in the files, and the merge line must
-reach the PR branch before the merge. Details: `.claude/rules/work-items.md`.
+reach the PR branch before the merge. Details: the sdlc plugin's `rules/work-items.md` (in `plugins/sdlc/` since
+Pass 4b).
 
 Start with plain templates in `docs/templates/`. In Pass 4 they become skills. Doing it by hand first
 and automating it second is part of the lesson.
@@ -285,13 +286,15 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 
 ```
 /src, /tests                 the app
-/.claude/                    settings.json, agents/, skills/, (hooks scripts)
-/.claude-plugin/ or /plugins/  plugin + local marketplace (Pass 4)
-/.github/workflows/          ci.yml, claude-review.yml, nightly.yml
+/.claude/                    settings.json, sdlc.json (the project profile), rules/
+/.claude-plugin/             marketplace.json: the local marketplace (Pass 4b)
+/plugins/sdlc/               the process as a plugin: skills, agents, hooks, rules, templates (Pass 4b)
+/.github/workflows/          ci.yml, claude-code-review.yml, claude.yml, nightly.yml
 /docs/SDLC-PRACTICE-PLAN.md  this file
 /docs/features.md            what the app does now, for the team (Pass 4)
 /docs/user-guide.md          how to use it, for its users (Pass 4)
-/docs/templates/             templates not yet moved into their skill (Pass 4)
+/docs/process-log.md         open process ideas, for /sdlc:retro (Pass 4)
+/docs/retros/                retro records (Pass 4)
 /docs/work/<issue>-<slug>/   artefacts per work item
 /docs/journal/               pass-N.md
 /docs/guide/                 final learning material + equivalents.md

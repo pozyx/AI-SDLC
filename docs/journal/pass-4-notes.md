@@ -824,3 +824,20 @@ their input; test 5 in a throwaway repo with a local marketplace, removed afterw
 | 3 | nested CLAUDE.md in `validate` | `hooks/CLAUDE.md` and `skills/CLAUDE.md` pass without a warning. `validate` also asks for `author`, and its directory checks for a README, a licence and an icon | items 25 and 39 hold |
 | 4 | context after a Read | a `PostToolUse` hook on Read adds context Claude sees | `plugin_rules.py` works as designed |
 | 5 | which copy a worktree loads | a plugin from a local directory marketplace loads in place from the registered checkout (`CLAUDE_PLUGIN_ROOT` = its source folder), also in that repo's worktrees; `--plugin-dir <worktree copy>` replaces it for one session. `marketplace add ./ --scope project` writes an **absolute** path into the committed settings; `--scope local` keeps it in `settings.local.json`, and `install --scope project` commits only `enabledPlugins`. A declaration alone doesn't load anything in `-p` | this repo commits only `enabledPlugins`; each machine adds the marketplace once with local scope. A plugin change on a branch is tried with `--plugin-dir`, and is live for every session once merged and pulled into the main checkout |
+
+## Build (2026-12-13)
+
+Built on `pass4/plugin` as "Target layout" says. What the build changed or added:
+
+| What | Decision | Why |
+|---|---|---|
+| Old project hooks | `.claude/hooks/*.py` and the `.claude/hooks/.state/` ignore line stay until a follow-up commit in the next session | the building session runs them by path: a missing script makes `python3` exit 2, and a PreToolUse exit 2 blocks every call |
+| `guard_bash.py` | also asks before shell writes aimed at the plugin's own `bin/` folder by its repo path (`cp -t plugins/sdlc/bin`, `find … -exec`) when the plugin runs from a checkout | the `bin/sdlc-` text check missed the folder named as a target |
+| `worktree.locate` | a relative path counts from the event's `cwd`, as for the tool itself (was: the checkout root) | found by a new case: `../` from a subfolder of a worktree resolved to the wrong place |
+| Hook tests | `plugins/sdlc/tests/test_hooks.py` builds its own throwaway repos and profiles, with a throwaway `CLAUDE_CONFIG_DIR` and `CLAUDE_PLUGIN_DATA`: 326 cases, covering the new hooks and a package check of the plugin's own files (scripts in `hooks.json` exist, frontmatter parses, `bin/` executable) | runs anywhere; CI job `hook-tests` |
+| `/sdlc:setup` | the ruleset waits until the CI and review checks have run on the default branch, i.e. after the setup PR's merge (a second run picks it up). `docs/work/` and `docs/retros/` aren't created by setup: the first work item and retro create them | a required check that never ran blocks every PR; git doesn't commit an empty folder (item 36 changed) |
+| Allow rules | the bare command too (`Bash(dotnet build)` beside `Bash(dotnet build *)`), as setup writes them | `/sdlc:setup check` sees no drift here |
+| `validate` | passes. Warnings: `bin/` (claude.ai directory only), no LICENSE, no icon (directory only) | the licence is Martin's call |
+
+Next: Martin installs the plugin in a new session; then the follow-up commit removes `.claude/hooks/`; then trigger
+tests, the phase indicator and the plugin trial.

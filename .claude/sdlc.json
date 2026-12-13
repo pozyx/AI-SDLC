@@ -1,0 +1,33 @@
+{
+  "commands": {
+    "build": "dotnet build",
+    "test": "dotnet test",
+    "format": [
+      {"match": "\\.cs$", "run": "dotnet format whitespace --folder --include {file}"}
+    ]
+  },
+  "paths": {
+    "code": ["src/", "TodoApp.slnx", "global.json"],
+    "tests": ["tests/"],
+    "generated": ["src/TodoApp/Migrations/*.Designer.cs", "src/TodoApp/Migrations/*ModelSnapshot.cs"],
+    "reviewFree": ["docs/"]
+  },
+  "sealedPaths": ["docs/.answers"],
+  "protectedPaths": [],
+  "stopTests": {
+    "failureLines": "error [A-Z]+\\d+|^\\s*Failed |Assert\\.|Expected|Actual|^\\s*at .*Tests|^\\s*(Passed|Failed)!"
+  },
+  "app": {
+    "start": "dotnet run --project src/TodoApp --no-launch-profile --urls http://localhost:{port}",
+    "env": {
+      "ASPNETCORE_ENVIRONMENT": "Development",
+      "ConnectionStrings__Todos": "Data Source={dataDir}/verify.db"
+    },
+    "ports": "5301-5399"
+  },
+  "github": {
+    "rulesetId": 28764830,
+    "ciCheck": "build-and-test",
+    "reviewCheck": "claude-review"
+  }
+}

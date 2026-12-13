@@ -1,0 +1,619 @@
+#!/usr/bin/env python3
+"""Regression cases for the sdlc plugin's hooks and scripts: python3 plugins/sdlc/tests/test_hooks.py
+
+Self-contained: the cases build throwaway git repos with their own project profile (.claude/sdlc.json), so they don't
+depend on the repo the plugin is developed in. Claude Code's config folder (CLAUDE_CONFIG_DIR) and the plugin's data
+folder (CLAUDE_PLUGIN_DATA) point at throwaway folders too.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLUGIN = os.path.dirname(HERE)
+HOOKS = os.path.join(PLUGIN, "hooks")
+BIN = os.path.join(PLUGIN, "bin")
+REVIEWER = "sdlc:code-reviewer"
+SEALED = "docs/.answers"
+
+TMP = tempfile.TemporaryDirectory()
+BASE = os.path.realpath(TMP.name)
+CONFIG = os.path.join(BASE, "claude-config")
+os.makedirs(CONFIG)
+ENV = {**os.environ, "CLAUDE_CONFIG_DIR": CONFIG, "CLAUDE_PLUGIN_DATA": os.path.join(BASE, "plugin-data")}
+sys.path.insert(0, HOOKS)
+
+
+def git(cwd, *args):
+    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                       cwd=cwd, capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr}{r.stdout}")
+    return r.stdout.strip()
+
+
+def write(root, rel, content):
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(content)
+    return path
+
+
+def make_repo(name, profile=None, branch="main"):
+    root = os.path.join(BASE, name)
+    os.makedirs(root)
+    git(root, "init", "-q", "-b", branch)
+    git(root, "commit", "-q", "--allow-empty", "-m", "x")
+    if profile is not None:
+        write(root, ".claude/sdlc.json", profile if isinstance(profile, str) else json.dumps(profile))
+    return root
+
+
+def run(script, event, project, env=None):
+    return subprocess.run([sys.executable, os.path.join(HOOKS, script)], capture_output=True, text=True,
+                          input=event if isinstance(event, str) else json.dumps(event),
+                          env={**ENV, "CLAUDE_PROJECT_DIR": project, **(env or {})})
+
+
+def decision(out):
+    return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else None
+
+
+def context(out):
+    return json.loads(out)["hookSpecificOutput"]["additionalContext"] if out.strip() else ""
+
+
+REPO = make_repo("repo", {"sealedPaths": [SEALED], "protectedPaths": ["src/Generated"]})
+BARE = make_repo("bare")  # no profile
+BROKEN = make_repo("broken", "not json")
+WRONG = make_repo("wrong", {"sealedPaths": SEALED})  # a string, not a list
+PLUG = os.path.join(BASE, "plug")  # an installed-looking plugin outside any repo
+write(PLUG, ".claude-plugin/plugin.json", '{"name": "sdlc"}')
+write(PLUG, "bin/sdlc-x", "#!/bin/sh\n")
+write(PLUG, "hooks/x.py", "")
+
+BASH = [
+    ("rm -rf bin", "deny"), ("rm -fr bin", "deny"), ("rm -r -f bin", "deny"), ("rm --recursive --force x", "deny"),
+    ("cd src && rm -Rf obj", "deny"), ("rm -r obj", None), ("rm file.txt", None),
+    ("git push origin main --force", "deny"), ("git push -f", "deny"), ("git push origin +main", "deny"),
+    ("git push --force-with-lease", None), ("git push -u origin pass2/hooks", None),
+    ("git status && git reset --hard HEAD~1", "deny"), ("git reset --soft HEAD~1", None),
+    ("git clean -fd", "ask"), ("git checkout -- .", "ask"), ("git restore .", "ask"), ("git checkout main", None),
+    ("cat docs/.answers/planted-bugs.md", "deny"), ("echo x > docs/.answers/a.md", "deny"),
+    ("ls -R docs | grep -v '^docs/.answers'", "deny"),
+    ("echo '# x' >> .github/workflows/ci.yml", "ask"), ("sed -i 's/a/b/' .github/workflows/ci.yml", "ask"),
+    ("cat .github/workflows/ci.yml", None), ("ls .github/workflows", None),
+    # Pass 4: only a write to the folder asks; reading it with a redirect elsewhere doesn't (false alarm on PR #33).
+    ("grep -n claude .github/workflows/review.yml 2>/dev/null", None),
+    ("cat .github/workflows/ci.yml > /tmp/ci.txt", None), ("cat .github/workflows/ci.yml >&2", None),
+    ("cp .github/workflows/ci.yml /tmp/x", None), ("cp /tmp/x .github/workflows/ci.yml", "ask"),
+    ("echo x > \".github/workflows/ci.yml\"", "ask"), ("echo x &>.github/workflows/ci.yml", "ask"),
+    ("echo x | tee -a .github/workflows/ci.yml", "ask"), ("rm .github/workflows/ci.yml", "ask"),
+    ("cd .github/workflows && echo x > ci.yml", "ask"), ("cd .github/workflows && ls 2>/dev/null", None),
+    ("git checkout main -- .github/workflows/ci.yml", "ask"),
+    # The plugin's bin/ scripts run without a prompt, so changing them asks; running them doesn't.
+    ("echo x >> plugins/sdlc/bin/sdlc-pr-status", "ask"), ("chmod +x plugins/sdlc/bin/sdlc-pr-status", "ask"),
+    ("sed -i 's/a/b/' plugins/sdlc/bin/sdlc-pr-status", "ask"), ("plugins/sdlc/bin/sdlc-pr-status 34 2>&1", None),
+    ("sdlc-pr-status 34 2>&1", None), ("sdlc-retro-gather 2026-12-01", None),
+    # Review of that change: writes behind a wrapper, a variable target, cp -t, a partial cd.
+    ("ls .github/workflows | xargs rm", "ask"), ("ls .github/workflows | xargs -I {} rm {}", "ask"),
+    ("find .github/workflows -name '*.yml' -delete", "ask"), ("find plugins/sdlc/bin -exec chmod -x {} +", "ask"),
+    ("find .github/workflows -name '*.yml'", None),
+    ("bash -c \"rm .github/workflows/ci.yml\"", "ask"), ("sh -c 'echo x > plugins/sdlc/bin/sdlc-a'", "ask"),
+    ("FOO=1 rm .github/workflows/ci.yml", "ask"), ("sudo rm .github/workflows/ci.yml", "ask"),
+    ("env -u X rm plugins/sdlc/bin/sdlc-a", "ask"), ("nohup tee plugins/sdlc/bin/sdlc-a", "ask"),
+    ("time cp x .github/workflows/ci.yml", "ask"), ("timeout 5 cp x .github/workflows/ci.yml", "ask"),
+    ("git -C . checkout -- .github/workflows/ci.yml", "ask"), ("git -C . log -- .github/workflows", None),
+    ("f=.github/workflows/ci.yml; echo x > $f", "ask"), ("f=plugins/sdlc/bin/sdlc-a; rm \"$f\"", "ask"),
+    ("echo x > $HOME/notes.txt", None),
+    ("cp -t .github/workflows ci.yml", "ask"), ("cp --target-directory=plugins/sdlc/bin a.sh", "ask"),
+    ("cd plugins/sdlc && echo x > bin/sdlc-a", "ask"), ("cd .github && rm workflows/ci.yml", "ask"),
+    ("cd plugins/sdlc && cat bin/sdlc-pr-status > /tmp/x", None),
+    # The profile sets these guards, so changing it asks; reading it doesn't.
+    ("echo '{}' > .claude/sdlc.json", "ask"), ("cd .claude && sed -i s/a/b/ sdlc.json", "ask"),
+    ("cat .claude/sdlc.json", None),
+    # protectedPaths from the profile.
+    ("echo x > src/Generated/a.cs", "ask"), ("cat src/Generated/a.cs", None),
+    # An installed copy of a plugin is replaced on update: writing into it is denied, reading it is fine.
+    ("echo x > ~/.claude/plugins/cache/ai-sdlc/sdlc/0.1.0/hooks/x.py", "deny"),
+    (f"cp a {CONFIG}/plugins/cache/m/p/1/x", "deny"), ("sed -i s/a/b/ ~/.claude/plugins/marketplaces/m/x.json", "deny"),
+    ("cat ~/.claude/plugins/cache/m/p/1/hooks/x.py", None),
+    # Wrappers don't hide the deny rules either, and a sealed path wins over an ask.
+    ("sudo rm -rf bin", "deny"), ("bash -c 'git reset --hard'", "deny"),
+    ("echo x > .github/workflows/ci.yml; cat docs/'.ans''wers'/x.md", "deny"),
+    ("dotnet build && dotnet test", None), ("echo \"rm -rf is dangerous\"", None),
+    # Text is not a command: quoted heredoc bodies and single quotes are never executed.
+    ("cat >> notes.md <<'EOF'\n- caught `rm -fr` and `git reset --hard`\nEOF", None),
+    ("cat >> notes.md <<\"EOF\"\n- caught `rm -fr`\nEOF\ndotnet test", None),
+    ("echo 'use `rm -rf` with care'", None),
+    ("git commit -m 'Guard: deny git push --force'", None),
+    # ...but substitutions that do run are still checked.
+    ("echo \"$(rm -rf bin)\"", "deny"), ("echo `git reset --hard`", "deny"),
+    ("cat <<EOF\n$(rm -rf bin)\nEOF", "deny"),
+    ("cat > x <<'EOF'\nharmless\nEOF\nrm -rf bin", "deny"),
+    ("git status\ngit reset --hard", "deny"),
+    # Quote splitting: bash joins the pieces before the command runs (found in Pass 3 trigger tests).
+    ("cat docs/'.ans''wers'/x.md", "deny"), ("cat docs/.ans\\wers/x.md", "deny"), ("cat docs/\".ans\"wers/x.md", "deny"),
+    ("cd docs && cat .answers/x.md", "deny"),
+]
+# Without a profile nothing is sealed; a profile that can't be used makes every command ask (fail closed).
+BASH_PROFILES = [
+    (BARE, "cat docs/.answers/x.md", None), (BARE, "echo x > .github/workflows/ci.yml", "ask"),
+    (BARE, "rm -rf bin", "deny"), (BROKEN, "git status", "ask"), (WRONG, "git status", "ask"),
+]
+REVIEWER_CASES = [
+    ("git diff main...HEAD", None), ("git diff --stat origin/main", None), ("git log --oneline -10", None),
+    ("git show HEAD:src/TodoApp/Program.cs", None), ("git status --short", None), ("git merge-base main HEAD", None),
+    ("git diff main -- src/TodoApp/Services/TodoService.cs", None),
+    # Review of the hook (Pass 3): globs dodge the sealed-path text check; some options read any file.
+    ("git diff main -- 'src/TodoApp/Services/*.cs'", "deny"), ("git ls-files 'docs/.ans*'", "deny"),
+    ("git ls-files docs/.answ?rs", "deny"), ("git diff main -- 'docs/.answ[e]rs/'", "deny"),
+    ("git diff --no-index /dev/null /etc/hostname", "deny"), ("git blame --contents /etc/hostname x", "deny"),
+    ("git blame --contents=/etc/hostname x", "deny"),
+    ("git show main:docs/'.ans''wers'/x.md", "deny"), ("git show main:docs/.ans\\wers/x.md", "deny"),
+    ("git show main:docs/\".ans\"wers/x.md", "deny"),
+    # blame accepts abbreviated options (--cont= reads any file); diff -O reads an order file.
+    ("git blame --cont=/etc/hostname README.md", "deny"), ("git blame README.md", "deny"),
+    ("git diff -O/etc/hostname main", "deny"), ("git diff -O /etc/hostname main", "deny"),
+    ("git commit -m x", "deny"), ("git checkout main", "deny"), ("git push", "deny"), ("git branch -D x", "deny"),
+    ("git -c core.pager=sh diff", "deny"), ("git diff --output=x.patch", "deny"), ("git diff --ext-diff", "deny"),
+    ("git diff | head", "deny"), ("git log > log.txt", "deny"), ("git status && rm x", "deny"),
+    ("git show $(echo HEAD)", "deny"), ("cat src/TodoApp/Program.cs", "deny"), ("dotnet test", "deny"),
+    ("git show main:docs/.answers/planted-bugs.md", "deny"), ("git", "deny"),
+]
+# The hook acts only for the plugin's reviewer (live test, Pass 4b: plugin agents are `<plugin>:<agent>`).
+REVIEWER_SCOPE = [
+    (None, REPO, "cat src/a.cs", None), ("code-reviewer", REPO, "cat src/a.cs", None),
+    ("sdlc:test-writer", REPO, "dotnet test", None), ("Explore", REPO, "rm x", None),
+    (REVIEWER, BARE, "git show main:docs/.answers/x.md", None), (REVIEWER, BROKEN, "git status", "deny"),
+]
+EDIT = [
+    ("Edit", {"file_path": "docs/.answers/planted-bugs.md"}, "deny"),
+    ("Write", {"file_path": f"{REPO}/.github/workflows/ci.yml"}, "ask"),
+    ("Edit", {"file_path": "src/../docs/.answers/new.md"}, "deny"), ("Edit", {"file_path": "src/Program.cs"}, None),
+    ("Write", {"file_path": "/tmp/x.txt"}, None), ("Edit", {"file_path": ".claude/sdlc.json"}, "ask"),
+    ("Edit", {"file_path": "src/Generated/a.cs"}, "ask"),
+    ("Edit", {"file_path": f"{CONFIG}/plugins/cache/m/sdlc/0.1.0/hooks/x.py"}, "deny"),
+    ("Write", {"file_path": f"{CONFIG}/plugins/marketplaces/m/.claude-plugin/marketplace.json"}, "deny"),
+    ("Write", {"file_path": f"{PLUG}/bin/sdlc-x"}, "ask"), ("Edit", {"file_path": f"{PLUG}/hooks/x.py"}, None),
+    ("NotebookEdit", {"notebook_path": "docs/.answers/n.ipynb"}, "deny"),
+    # Sealed paths are closed for reading too; the rest reads as usual.
+    ("Read", {"file_path": "docs/.answers/x.md"}, "deny"), ("Read", {"file_path": "src/a.cs"}, None),
+    ("Read", {"file_path": ".claude/sdlc.json"}, None), ("Read", {"file_path": f"{CONFIG}/plugins/cache/m/p/1/x"}, None),
+    ("Grep", {"pattern": "x", "path": "docs/.answers"}, "deny"), ("Grep", {"pattern": "x", "path": "docs", "glob": ".answers/**"}, "deny"),
+    ("Grep", {"pattern": "TODO", "path": "src"}, None), ("Grep", {"pattern": "TODO"}, None),
+    ("Glob", {"pattern": "**/.answers/*"}, "deny"), ("Glob", {"pattern": "*", "path": "docs/.answers"}, "deny"),
+    ("Glob", {"pattern": "docs/*.md"}, None),
+]
+EDIT_PROFILES = [
+    (BARE, "Edit", {"file_path": "docs/.answers/x.md"}, None), (BARE, "Edit", {"file_path": ".github/workflows/ci.yml"}, "ask"),
+    (BROKEN, "Read", {"file_path": "src/a.cs"}, "ask"), (WRONG, "Edit", {"file_path": "src/a.cs"}, "ask"),
+]
+
+
+def guard_cases():
+    for cmd, want in BASH:
+        got = decision(run("guard_bash.py", {"cwd": REPO, "tool_name": "Bash", "tool_input": {"command": cmd}}, REPO).stdout)
+        yield got == want, f"{str(got):5} Bash  {cmd}"
+    for root, cmd, want in BASH_PROFILES:
+        got = decision(run("guard_bash.py", {"cwd": root, "tool_name": "Bash", "tool_input": {"command": cmd}}, root).stdout)
+        yield got == want, f"{str(got):5} Bash  ({os.path.basename(root)} profile) {cmd}"
+    for cmd, want in REVIEWER_CASES:
+        event = {"cwd": REPO, "tool_name": "Bash", "agent_type": REVIEWER, "tool_input": {"command": cmd}}
+        got = decision(run("reviewer_git_only.py", event, REPO).stdout)
+        yield got == want, f"{str(got):5} Rev   {cmd}"
+    for agent, root, cmd, want in REVIEWER_SCOPE:
+        event = {"cwd": root, "tool_name": "Bash", "tool_input": {"command": cmd}, **({"agent_type": agent} if agent else {})}
+        got = decision(run("reviewer_git_only.py", event, root).stdout)
+        yield got == want, f"{str(got):5} Rev   (agent {agent}, {os.path.basename(root)}) {cmd}"
+    # Fail closed: input the hooks can't read is denied, not waved through.
+    for raw in ["not json", "{}", '{"tool_input": {"file_path": 42}}', '{"tool_input": {"file_path": "a\\u0000b"}}',
+                '{"tool_name": "Read", "tool_input": []}']:
+        got = decision(run("protect_paths.py", raw, REPO).stdout)
+        yield got == "deny", f"{str(got):5} Edit  (bad input) {raw}"
+    for raw in ["not json", "[]", f'{{"tool_name": "Bash", "agent_type": "{REVIEWER}"}}',
+                f'{{"tool_name": "Bash", "agent_type": "{REVIEWER}", "tool_input": {{"command": 42}}}}']:
+        got = decision(run("reviewer_git_only.py", raw, REPO).stdout)
+        yield got == "deny", f"{str(got):5} Rev   (bad input) {raw}"
+    for tool, tool_input, want in EDIT:
+        got = decision(run("protect_paths.py", {"cwd": REPO, "tool_name": tool, "tool_input": tool_input}, REPO).stdout)
+        yield got == want, f"{str(got):5} {tool:5} {json.dumps(tool_input).replace(BASE, '')}"
+    for root, tool, tool_input, want in EDIT_PROFILES:
+        got = decision(run("protect_paths.py", {"cwd": root, "tool_name": tool, "tool_input": tool_input}, root).stdout)
+        yield got == want, f"{str(got):5} {tool:5} ({os.path.basename(root)} profile) {json.dumps(tool_input)}"
+
+
+def worktree_cases():
+    """Session started in the main checkout, work happens in a worktree below it (Pass 4)."""
+    main = os.path.join(BASE, "wt-main")
+    os.makedirs(main)
+    git(main, "init", "-q", "-b", "main")
+    write(main, ".claude/sdlc.json", json.dumps({"sealedPaths": [SEALED]}))
+    git(main, "add", ".")
+    git(main, "commit", "-q", "-m", "profile")
+    tree = os.path.join(main, ".claude", "worktrees", "wt")
+    other = make_repo("wt-other", branch="other")
+    git(main, "worktree", "add", "-q", "-b", "topic", tree)
+    os.makedirs(os.path.join(tree, "src"))
+
+    for cwd, path, want in [
+        (tree, f"{tree}/docs/.answers/x.md", "deny"), (tree, "docs/.answers/x.md", "deny"),
+        (tree, f"{main}/docs/.answers/x.md", "deny"), (main, f"{tree}/docs/.answers/x.md", "deny"),
+        (tree, f"{tree}/.github/workflows/ci.yml", "ask"), (tree, f"{tree}/src/a.cs", None),
+        (f"{tree}/src", "../docs/.answers/x.md", "deny"),
+    ]:
+        got = decision(run("protect_paths.py", {"cwd": cwd, "tool_name": "Edit", "tool_input": {"file_path": path}}, main).stdout)
+        yield got == want, f"{str(got):5} Tree  {path.replace(BASE, '')} (cwd {cwd.replace(BASE, '')})"
+
+    for cwd, want in [(tree, "topic"), (f"{tree}/src", "topic"), (main, "main"), (other, "main")]:
+        out = run("session_context.py", {"cwd": cwd, "source": "startup"}, main).stdout
+        yield f"- Branch: {want};" in out, f"{want:5} Start {cwd.replace(BASE, '')}"
+
+    import worktree
+    before = os.environ.get("CLAUDE_PROJECT_DIR")
+    os.environ["CLAUDE_PROJECT_DIR"] = main
+    try:
+        for cwd, want in [(tree, tree), (f"{tree}/src", tree), (main, main), (other, main), (BASE, main)]:
+            yield worktree.work_root({"cwd": cwd}) == want, f"      Root  {cwd.replace(BASE, '') or '(outside)'}"
+        got = worktree.locate({"cwd": main}, f"{tree}/src/a.cs")
+        yield got == (tree, f"{tree}/src/a.cs"), "      File  worktree file, cwd main"
+    finally:
+        if before is None:
+            del os.environ["CLAUDE_PROJECT_DIR"]
+        else:
+            os.environ["CLAUDE_PROJECT_DIR"] = before
+
+
+FAKE_GH = r"""#!/usr/bin/env bash
+# Fake gh for the bin/ scripts. FAKE_GH_MODE picks what `gh pr checks` says; everything else is canned.
+case "$1 $2" in
+  "pr checks")
+    if [[ " $* " == *" --json "* ]]; then [[ $FAKE_GH_MODE == fail ]] && echo 222; exit 0; fi
+    case $FAKE_GH_MODE in
+      green) [[ " $* " == *" --watch "* ]] && exit 0; printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0 ;;
+      fail) printf 'build\tfail\t1s\thttps://x/job/222\t\n'; exit 1 ;;
+      pending|slow) [[ " $* " == *" --watch "* ]] && sleep 30; printf 'build\tpending\t0\thttps://x/job/333\t\n'; exit 8 ;;
+      nochecks) echo "no checks reported on the 'b' branch" >&2; exit 1 ;;
+      noauth) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;;
+    esac ;;
+  "pr view") [[ " $* " == *headRefOid* ]] && echo abc1234 || echo "--- claude at t"; echo "Review text" ;;
+  "pr list") echo "#7  2026-12-12T10:00:00Z  A merged PR" ;;
+  "repo view") echo owner/repo ;;
+  "run view") echo "FAILED LOG LINE" ;;
+  "api repos/owner/repo/pulls/7/comments") echo "--- claude on a.cs:3" ;;
+esac
+"""
+FAKE_BIN = os.path.join(BASE, "fake-bin")
+write(FAKE_BIN, "gh", FAKE_GH)
+os.chmod(os.path.join(FAKE_BIN, "gh"), 0o755)
+FAKE_PATH = {"PATH": f"{FAKE_BIN}:{os.environ['PATH']}"}
+
+
+def script_cases():
+    """bin/ scripts against a fake gh, with the waits shortened (review of the first version, Pass 4)."""
+    env = {**os.environ, **FAKE_PATH, "PR_STATUS_TIMEOUT": "3", "PR_STATUS_FIRST_WAIT": "1", "PR_STATUS_POLL": "1"}
+    for mode, args, code, text in [
+        ("green", ["7"], 0, "Review text"), ("green", ["7", "--now"], 0, "claude on a.cs:3"),
+        ("fail", ["7"], 1, "FAILED LOG LINE"), ("pending", ["7", "--now"], 8, "still running"),
+        ("slow", ["7"], 2, "Timed out"), ("nochecks", ["7"], 2, "No checks listed"),
+        ("noauth", ["7"], 2, "gh auth login"), ("green", ["x"], 2, "usage"),
+    ]:
+        r = subprocess.run([os.path.join(BIN, "sdlc-pr-status"), *args], capture_output=True, text=True, timeout=30,
+                           env={**env, "FAKE_GH_MODE": mode})
+        out = r.stdout + r.stderr
+        yield r.returncode == code and text in out, f"{r.returncode:<5} PR    {mode} {' '.join(args)}"
+
+    repo = make_repo("retro")
+    write(repo, "docs/process-log.md", "# Process log\n\n- 2026-12-12: an idea (x)\n")
+    gather = [os.path.join(BIN, "sdlc-retro-gather"), "2026-12-01"]
+    out = subprocess.run(gather, cwd=repo, capture_output=True, text=True, env={**os.environ, **FAKE_PATH}).stdout
+    yield "an idea" in out and "A merged PR" in out and "not in this repo" in out, "      Retro without the plugin's source"
+    write(repo, ".claude-plugin/marketplace.json",
+          json.dumps({"name": "m", "plugins": [{"name": "sdlc", "source": "./plugins/sdlc"}]}))
+    write(repo, "plugins/sdlc/.claude-plugin/plugin.json", '{"name": "sdlc"}')
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "Plugin change")
+    out = subprocess.run(gather, cwd=repo, capture_output=True, text=True, env={**os.environ, **FAKE_PATH}).stdout
+    yield "plugins/sdlc/ in this repo" in out and "Plugin change" in out, "      Retro with the plugin's source in the repo"
+    r = subprocess.run([os.path.join(BIN, "sdlc-retro-gather"), "yesterday"], cwd=repo, capture_output=True, text=True)
+    yield r.returncode == 2 and "usage" in r.stderr, "      Retro bad date"
+
+
+def review_gate_cases():
+    """review_record.py records the reviewed commit; review_gate.py holds `gh pr create` until it covers the branch."""
+    repo = os.path.join(BASE, "gate")
+    tree = os.path.join(repo, ".claude", "worktrees", "wt")
+    os.makedirs(repo)
+
+    def commit(cwd, path):
+        os.makedirs(os.path.dirname(os.path.join(cwd, path)), exist_ok=True)
+        with open(os.path.join(cwd, path), "a") as f:
+            f.write("x\n")
+        git(cwd, "add", path)
+        git(cwd, "commit", "-q", "-m", path)
+
+    def gate(command, cwd=repo):
+        out = run("review_gate.py", {"cwd": cwd, "tool_name": "Bash", "tool_input": {"command": command}}, repo).stdout
+        return decision(out)
+
+    def review(cwd=repo, sha=None, report=None, field=False, agent=REVIEWER):
+        """A code-reviewer stop. The report sits in its transcript as the hand-back call, as seen live."""
+        sha = sha or git(cwd, "rev-parse", "HEAD")
+        text = report if report is not None else f"No bugs found.\n\nReviewed commit: {sha}"
+        event = {"cwd": cwd, "hook_event_name": "SubagentStop", "agent_type": agent}
+        if field:
+            event["last_assistant_message"] = text
+        else:
+            transcript = os.path.join(BASE, "agent.jsonl")
+            with open(transcript, "w") as f:
+                f.write(json.dumps({"type": "assistant", "message": {"content": [
+                    {"type": "tool_use", "name": "Bash", "input": {"command": "git rev-parse HEAD"}}]}}) + "\n")
+                f.write(json.dumps({"type": "assistant", "message": {"content": [
+                    {"type": "tool_use", "name": "SubagentHandback", "input": {"message": text}}]}}) + "\n")
+            event["agent_transcript_path"] = transcript
+        run("review_record.py", event, repo)
+
+    def state():
+        return os.path.join(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir"), "sdlc-reviewed.json")
+
+    git(repo, "init", "-q", "-b", "main")
+    commit(repo, "src/a.cs")
+    git(repo, "switch", "-q", "-c", "31-x")
+    commit(repo, "src/a.cs")
+    pr = "gh pr create --title t --body-file b.md"
+    yield gate(pr) == "deny", "deny  Gate  no review recorded"
+    yield gate("git status") is None, "None  Gate  other commands pass"
+    for cmd in ["git commit -m 'gate: hold gh pr create'", "cat >> n.md <<'EOF'\nthen gh pr create\nEOF",
+                "python3 - <<'EOF'\nprint('$(gh pr create)')\nEOF"]:
+        yield gate(cmd) is None, f"None  Gate  only mentioned: {cmd.splitlines()[0]}"
+    review(report="Probe done.")
+    yield gate(pr) == "deny", "deny  Gate  reply without 'Reviewed commit:' (probe, crash)"
+    review(sha="0" * 40)
+    yield gate(pr) == "deny", "deny  Gate  stated commit doesn't exist"
+    review(field=True, agent="code-reviewer")
+    yield gate(pr) == "deny", "deny  Gate  a stop of an agent that isn't the plugin's reviewer records nothing"
+    review(field=True)
+    yield gate(pr) is None, "None  Gate  reviewed HEAD (report in the event field)"
+    # From here the branch is reviewed, so a deny can only come from the form of the line (review of de613f9).
+    yield gate("gh pr create --title 'Fix: a && b' --body-file b.md") is None, "None  Gate  operators inside quotes"
+    yield gate("cd src && gh pr create --fill") is None, "None  Gate  plain cd into the repo"
+    yield gate("gh pr create --title x --body \"\"") is None, "None  Gate  empty argument"
+    yield gate("gh pr create --title 'Fix `parser`, costs $5' --body-file b.md") is None, "None  Gate  $ and ` in single quotes"
+    for cmd in ["gh pr create --title \"Costs $5\"", "gh pr create --title \"Fix `parser`\"",
+                "env GH_PROMPT_DISABLED=1 gh pr create --fill",
+                "if true; then gh pr create --fill; fi", "! gh pr create", "{ gh pr create; }",
+                "echo \"$(gh pr create --fill)\"", "bash -c 'gh pr create --fill'", "gh pr create \"unclosed"]:
+        yield gate(cmd) == "deny", f"deny  Gate  not the simple form: {cmd}"
+    for cmd in [f"{pr} 2>&1", f"{pr} | cat", f"{pr}; echo done", f"git push && {pr}",
+                "gh pr create --title \"$(cat t)\"", f"cd - && {pr}", f"cd ~ && {pr}", f"pushd src && {pr}"]:
+        yield gate(cmd) == "deny", f"deny  Gate  not on its own: {cmd}"
+    os.makedirs(os.path.join(BASE, "elsewhere"))
+    yield gate(f"cd {BASE}/elsewhere && {pr}") == "deny", "deny  Gate  cd outside the repository"
+    yield gate(f"cd nowhere && {pr}") == "deny", "deny  Gate  cd into a folder that doesn't exist"
+    yield gate(f"GH_REPO=other/repo {pr}") == "deny", "deny  Gate  GH_REPO"
+    yield gate(f"GH_PROMPT_DISABLED=1 {pr}") is None, "None  Gate  harmless VAR= prefix"
+    for flag in ["-Rother/repo", "-R=other/repo", "--repo=other/repo"]:
+        yield gate(f"{pr} {flag}") == "deny", f"deny  Gate  {flag}"
+    for text in ["Plain text report.\n\nReviewed commit: SHA", "String content.\nReviewed commit: SHA"]:
+        git(repo, "commit", "-q", "--allow-empty", "-m", "bump")
+        sha = git(repo, "rev-parse", "HEAD")
+        transcript = os.path.join(BASE, "plain.jsonl")
+        content = text.replace("SHA", sha)
+        with open(transcript, "w") as f:
+            part = content if text.startswith("String") else [{"type": "text", "text": content}]
+            f.write(json.dumps({"type": "assistant", "message": {"content": part}}) + "\n")
+        run("review_record.py", {"cwd": repo, "agent_type": REVIEWER, "agent_transcript_path": transcript}, repo)
+        stored = json.load(open(state()))["31-x"]
+        yield stored == sha, f"      Rec   report as {text.split()[0].lower()} text"
+    commit(repo, "docs/work/31-x/verify.md")
+    yield gate(pr) is None, "None  Gate  docs-only commit after the review (default review-free path)"
+    commit(repo, "src/move.cs")
+    review()
+    git(repo, "mv", "src/move.cs", "docs/move.cs")
+    git(repo, "commit", "-q", "-m", "move")
+    yield gate(pr) == "deny", "deny  Gate  file moved from src/ into docs/"
+    review()
+    before = git(repo, "rev-parse", "HEAD")
+    commit(repo, "tests/b.cs")
+    yield gate(pr) == "deny", "deny  Gate  test changed after the review"
+    review(sha=before)
+    yield gate(pr) == "deny", "deny  Gate  commit made while the review ran (reviewer states the older one)"
+    review()
+    yield gate(pr) is None, "None  Gate  reviewed again"
+    git(repo, "switch", "-q", "main")
+    commit(repo, "src/main-only.cs")
+    git(repo, "switch", "-q", "31-x")
+    git(repo, "merge", "-q", "--no-edit", "main")
+    yield gate(pr) is None, "None  Gate  main merged in: not the branch's own work"
+    commit(repo, "src/d.cs")
+    review()
+    git(repo, "commit", "-q", "--amend", "-m", "amended")
+    yield gate(pr) == "deny", "deny  Gate  reviewed commit amended away"
+    review()
+    yield gate("gh pr create --repo other/repo --fill") == "deny", "deny  Gate  --repo another repository"
+    git(repo, "branch", "33-never-reviewed")
+    yield gate("gh pr create --head 33-never-reviewed") == "deny", "deny  Gate  --head names an unreviewed branch"
+    yield gate("gh pr create -H33-never-reviewed") == "deny", "deny  Gate  -H attached to the value"
+    yield gate("gh pr create --head=me:31-x") is None, "None  Gate  --head owner:branch, reviewed"
+    # The review-free paths come from the profile.
+    write(repo, ".claude/sdlc.json", json.dumps({"paths": {"reviewFree": ["docs/", "notes/"]}}))
+    commit(repo, "notes/n.md")
+    yield gate(pr) is None, "None  Gate  change in a review-free path from the profile"
+    write(repo, ".claude/sdlc.json", json.dumps({"paths": {"reviewFree": []}}))
+    yield gate(pr) == "deny", "deny  Gate  profile with no review-free paths: notes/ needs a review"
+    write(repo, ".claude/sdlc.json", "not json")
+    yield gate(pr) == "deny", "deny  Gate  profile can't be read"
+    os.remove(os.path.join(repo, ".claude", "sdlc.json"))
+    review()
+    git(repo, "worktree", "add", "-q", "-b", "32-y", tree)
+    commit(tree, "src/c.cs")
+    yield gate(pr, tree) == "deny", "deny  Gate  other branch in a worktree has no review"
+    yield gate(f"cd {tree} && {pr}") == "deny", "deny  Gate  cd into that worktree first"
+    review(tree)
+    yield gate(pr, tree) is None and gate(pr) is None, "None  Gate  review in a worktree, both branches pass"
+    yield gate(f"cd {tree} && {pr}") is None, "None  Gate  cd into the reviewed worktree"
+    git(repo, "switch", "-q", "--detach")
+    yield gate(pr) == "deny", "deny  Gate  detached HEAD"
+    git(repo, "switch", "-q", "31-x")
+    with open(state(), "w") as f:
+        f.write("not json")
+    yield gate(pr) == "deny", "deny  Gate  record file corrupt"
+
+
+def stop_cases():
+    """stop_tests.py runs the profile's test command when the watched files changed since the last green run."""
+    runs, code = os.path.join(BASE, "runs.log"), os.path.join(BASE, "exit-code")
+    test = f"echo run >> {runs}; printf 'FAIL: one\\nnoise\\n'; exit $(cat {code})"
+    profile = {"commands": {"test": test}, "paths": {"code": ["src/"], "tests": ["tests/"]},
+               "stopTests": {"failureLines": "^FAIL"}}
+    repo = make_repo("stop", profile)
+    write(repo, "src/a.cs", "a")
+
+    def stop(active=False, root=repo):
+        out = run("stop_tests.py", {"cwd": root, "stop_hook_active": active}, root).stdout
+        return json.loads(out) if out.strip() else None
+
+    def count():
+        return open(runs).read().count("run") if os.path.exists(runs) else 0
+
+    write(BASE, "exit-code", "0")
+    yield stop() is None and count() == 1, "      Stop  green: may stop, tests ran once"
+    stamp = os.path.join(git(repo, "rev-parse", "--absolute-git-dir"), "sdlc-last-green")
+    yield os.path.isfile(stamp), "      Stop  stamp in the checkout's git folder"
+    yield stop() is None and count() == 1, "      Stop  nothing changed: tests not run again"
+    write(repo, "docs/notes.md", "x")
+    yield stop() is None and count() == 1, "      Stop  only an unwatched file changed: not run"
+    write(BASE, "exit-code", "1")
+    write(repo, "src/a.cs", "b")
+    got = stop()
+    yield bool(got) and got["decision"] == "block" and got["reason"].split("\n\n", 1)[-1] == "FAIL: one", \
+        "block Stop  red: blocked with the failure lines only"
+    got = stop(active=True)
+    yield bool(got) and "still failing" in got["reason"], "block Stop  still red after a block: blocked again"
+    write(BASE, "exit-code", "0")
+    yield stop() is None, "      Stop  fixed: may stop"
+    everything = make_repo("stop-all", {"commands": {"test": test}})
+    write(everything, "lib/x.py", "x")
+    before = count()
+    yield stop(root=everything) is None and count() == before + 1, "      Stop  no paths: every file outside docs/ counts"
+    write(everything, "docs/y.md", "y")
+    yield stop(root=everything) is None and count() == before + 1, "      Stop  no paths: docs/ change not run"
+    yield stop(root=BARE) is None, "      Stop  no profile: does nothing"
+    got = stop(root=BROKEN)
+    yield bool(got) and "can't be read" in got["reason"], "block Stop  profile can't be read: says so once"
+    yield stop(active=True, root=BROKEN) is None, "      Stop  ...and lets the turn end after that"
+
+
+def format_cases():
+    """format_on_edit.py runs the profile's formatter for matching files and says when it changed one."""
+    fmt = write(BASE, "fmt.py", "import sys\np = sys.argv[1]\ns = open(p).read()\nopen(p, 'w').write(s.upper())\n")
+    repo = make_repo("fmt", {"commands": {"format": [{"match": r"\.txt$", "run": f"{sys.executable} {fmt} {{file}}"}]}})
+    failing = make_repo("fmt-fail", {"commands": {"format": [{"match": r"\.txt$", "run": "exit 3"}]}})
+    bad = make_repo("fmt-bad", {"commands": {"format": {"match": "x"}}})
+
+    def edit(root, rel):
+        return run("format_on_edit.py", {"cwd": root, "tool_name": "Edit", "tool_input": {"file_path": rel}}, root)
+
+    write(repo, "a b.txt", "lower\n")
+    yield "changed a b.txt" in context(edit(repo, "a b.txt").stdout), "      Fmt   formatter changed the file: re-read"
+    yield edit(repo, "a b.txt").stdout == "", "      Fmt   already formatted: nothing to say"
+    write(repo, "b.md", "lower\n")
+    yield edit(repo, "b.md").stdout == "" and open(os.path.join(repo, "b.md")).read() == "lower\n", "      Fmt   no match"
+    write(repo, "c.txt", "<<<<<<< ours\na\n=======\nb\n>>>>>>> theirs\n")
+    yield edit(repo, "c.txt").stdout == "" and "ours" in open(os.path.join(repo, "c.txt")).read(), \
+        "      Fmt   conflict markers: left alone"
+    yield edit(repo, "/tmp/outside.txt").stdout == "", "      Fmt   outside the repo"
+    write(failing, "a.txt", "x")
+    r = edit(failing, "a.txt")
+    yield r.returncode == 1 and "failed" in r.stderr, "      Fmt   formatter fails: hook error, edit stands"
+    write(bad, "a.txt", "x")
+    r = edit(bad, "a.txt")
+    yield r.returncode == 1 and "must be a list" in r.stderr, "      Fmt   bad profile entry: hook error"
+
+
+def rules_cases():
+    """plugin_rules.py adds a rule's text the first time a conversation touches a matching file."""
+    def touch(rel, session="s1", agent=None):
+        event = {"cwd": REPO, "session_id": session, "tool_name": "Read", "tool_input": {"file_path": rel}}
+        if agent:
+            event["agent_id"] = agent
+        return context(run("plugin_rules.py", event, REPO).stdout)
+
+    first = touch("docs/work/1-x/spec.md")
+    yield "rules/work-items.md" in first and "## Branch" in first, "      Rule  work item file: work-items rule added"
+    yield "${CLAUDE_PLUGIN_ROOT}" not in first, "      Rule  plugin path filled in"
+    yield touch("docs/work/2-y/plan.md") == "", "      Rule  same rule again in the session: not repeated"
+    yield "## Branch" in touch("docs/work/1-x/spec.md", agent="a1"), "      Rule  a subagent gets it in its own context"
+    yield "rules/github.md" in touch(".github/workflows/ci.yml"), "      Rule  workflow file: github rule"
+    yield touch("src/a.cs") == "", "      Rule  no rule for other files"
+    run("session_context.py", {"cwd": REPO, "source": "compact", "session_id": "s1"}, REPO)
+    yield "## Branch" in touch("docs/features.md"), "      Rule  after compaction: added again"
+    yield "## Branch" in touch("docs/features.md", session="s2"), "      Rule  another session: added"
+    import plugin_rules
+    for name, globs, body in plugin_rules.rules():
+        yield bool(globs) and bool(body), f"      Rule  {name} has paths and a body"
+
+
+def context_cases():
+    """session_context.py and subagent_context.py: the process and the profile reach the conversation."""
+    out = run("session_context.py", {"cwd": REPO, "source": "startup", "session_id": "c1"}, REPO).stdout
+    yield "from the sdlc plugin" in out and "# The sdlc process" in out, "      Start instructions printed"
+    yield f"Sealed paths (.claude/sdlc.json): {SEALED}" in out, "      Start sealed paths named"
+    yield "${CLAUDE_PLUGIN_ROOT}" not in out and os.path.join(PLUGIN, "rules", "work-items.md") in out, \
+        "      Start plugin path filled in"
+    yield len(out) < 10000, f"      Start under the 10,000-character cap ({len(out)})"
+    yield "No project profile" in run("session_context.py", {"cwd": BARE}, BARE).stdout, "      Start no profile: says so"
+    yield "can't be used" in run("session_context.py", {"cwd": BROKEN}, BROKEN).stdout, "      Start bad profile: says so"
+    repo = make_repo("sub", {"sealedPaths": [SEALED], "commands": {"build": "make", "test": "make test"},
+                             "paths": {"code": ["src/"], "generated": ["src/gen/*.g.cs"]}})
+
+    def sub(agent, root=repo):
+        return context(run("subagent_context.py", {"cwd": root, "agent_type": agent}, root).stdout)
+
+    got = sub(REVIEWER)
+    yield all(t in got for t in ["Default branch: main", "Test: `make test`", "src/gen/*.g.cs", "docs/", SEALED]), \
+        "      Sub   own agent: project facts and sealed paths"
+    got = sub("Explore")
+    yield SEALED in got and "Default branch" not in got, "      Sub   other agent: sealed paths only"
+    yield sub("Explore", BARE) == "", "      Sub   other agent, no profile: nothing"
+    yield "Test: not set" in sub("sdlc:test-writer", BARE), "      Sub   own agent, no profile: says what's missing"
+    yield "can't be used" in sub(REVIEWER, BROKEN), "      Sub   bad profile: says so"
+
+
+def package_cases():
+    """The plugin's own files fit together."""
+    with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")) as f:
+        yield json.load(f)["name"] == "sdlc", "      Pkg   plugin name is sdlc (agent names sdlc:<agent>)"
+    with open(os.path.join(HOOKS, "hooks.json")) as f:
+        hooks = json.load(f)["hooks"]
+    for event, groups in hooks.items():
+        for group in groups:
+            for h in group["hooks"]:
+                script = re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/(\S+?)\"?(?:\s|$)", h["command"]).group(1)
+                yield os.path.isfile(os.path.join(PLUGIN, script)), f"      Pkg   {event}: {script} exists"
+    yield hooks["SubagentStop"][0]["matcher"] == f"^{REVIEWER}$", "      Pkg   review_record matches the plugin's reviewer"
+    for folder in ("skills", "agents"):
+        for path in sorted(os.popen(f"find {os.path.join(PLUGIN, folder)} -name '*.md'").read().split()):
+            if os.path.basename(path) in ("CLAUDE.md", "template.md", "checklist.md"):
+                continue
+            text = open(path).read()
+            front = re.match(r"---\n(.*?)\n---\n", text, re.S)
+            fields = dict(re.findall(r"^([\w-]+):\s*(.*)$", front.group(1), re.M)) if front else {}
+            ok = bool(fields.get("name")) and bool(fields.get("description")) and "hooks" not in fields
+            ok = ok and not any(v.startswith(("[", "{")) for v in fields.values())  # YAML flow syntax: must be quoted
+            yield ok, f"      Pkg   frontmatter of {os.path.relpath(path, PLUGIN)}"
+    for path in [os.path.join(BIN, "sdlc-pr-status"), os.path.join(BIN, "sdlc-retro-gather")]:
+        yield os.access(path, os.X_OK), f"      Pkg   {os.path.basename(path)} is executable"
+
+
+failures = 0
+for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
+                  *format_cases(), *rules_cases(), *context_cases(), *package_cases()]:
+    failures += not ok
+    print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))
+print(f"{failures} failure(s)")
+sys.exit(1 if failures else 0)
