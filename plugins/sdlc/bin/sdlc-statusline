@@ -64,7 +64,9 @@ def main(argv: list[str]) -> int:
         except (OSError, subprocess.TimeoutExpired):
             pass
     phase_label = label(raw)
-    out = [indent(theirs) + DIM + phase_label + RESET] if phase_label else []
+    # The reset comes first because Claude Code trims the start of the output, no-break spaces too; a colour code
+    # in front keeps the indent (ccstatusline does the same).
+    out = [RESET + indent(theirs) + DIM + phase_label + RESET] if phase_label else []
     if theirs:
         out.append(theirs)
     if out:
