@@ -137,8 +137,8 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
   add.
 - **One exists:** show it, and ask first whether to touch it at all. A setting in `.claude/settings.local.json` would
   *replace* it in this project, not add to it, so the only way that keeps it is a merge:
-  - **Chain** (works with any command): the stub runs their command with the same input, then the phase on a line of
-    its own: `"command": "'${CLAUDE_PLUGIN_DATA}/sdlc-statusline' --then '<their command>'"`, single quotes inside
+  - **Chain** (works with any command): the stub prints the phase on a line of its own, then runs their command with
+    the same input below it: `"command": "'${CLAUDE_PLUGIN_DATA}/sdlc-statusline' --then '<their command>'"`, single quotes inside
     their command written as `'\''`, and their other keys (`padding`, `refreshInterval`) kept. Show the result and
     offer to write it, or show it for the user to add.
   - **A tool with segments of its own**, where you recognise it (e.g. ccstatusline: a `custom-command` widget, in
