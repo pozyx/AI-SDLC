@@ -917,3 +917,12 @@ exception for `plugins/sdlc/bin/` now keeps them tracked. A skill's text gets `$
 the real path (tested), so setup writes an absolute stub path.
 
 Next: the plugin trial (F4 and #37).
+
+## Setup checks (2026-12-15)
+
+`/sdlc:setup check` on this repo (Martin as maintainer): 0 items to fix here. It ran with the skill text this session
+had loaded at its start, without the new status-line step: an open session keeps the skills it loaded (the README
+said so; now it says to test an edited skill in a new session). Three false drifts in the skill, fixed: the
+template's header comment counted as a difference; GitHub's own default fields in the live ruleset counted as drift
+(now compared by what it enforces; the name is cosmetic); the review check was looked for on `main`'s latest commit,
+where it never runs (now on the latest PR into `main`).
