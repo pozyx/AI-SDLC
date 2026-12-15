@@ -648,7 +648,7 @@ def phase_cases():
         data = json.dumps({"hook_event_name": "Status", "workspace": {"current_dir": cwd}, "model": {"id": "hello"}})
         r = subprocess.run([cmd, *args], input=data, capture_output=True, text=True, timeout=30, cwd=BASE, env=ENV)
         return r.returncode, r.stdout
-    sl, want = os.path.join(BIN, "sdlc-statusline"), "[done] #37 due-date-filter"
+    sl, want = os.path.join(BIN, "sdlc-statusline"), "\x1b[2m[done] #37 due-date-filter\x1b[0m"
     yield line(sl, root) == (0, want + "\n"), "      Line  the phase"
     yield line(sl, os.path.join(item)) == (0, want + "\n"), "      Line  from a subfolder"
     yield line(sl, main_repo) == (0, ""), "      Line  no work item: nothing"
@@ -656,6 +656,10 @@ def phase_cases():
     yield line(sl, root, "--then", "grep -o hello") == (0, f"hello\n{want}\n"), "      Line  --then: theirs (same input), then the phase"
     yield line(sl, main_repo, "--then", "echo mine") == (0, "mine\n"), "      Line  --then, no work item: theirs only"
     yield line(sl, root, "--then", "exit 3") == (0, want + "\n"), "      Line  --then failing: the phase still"
+    yield line(sl, root, "--then", "printf '  a\\n    mine\\n'") == (0, f"  a\n    mine\n    {want}\n"), \
+        "      Line  --then: lined up with their last line"
+    yield line(sl, root, "--then", "printf '\\033[0m\\302\\240\\033[38;5;188mbar\\n'")[1].endswith(f"\n\u00a0{want}\n"), \
+        "      Line  --then: their padding behind colour codes"
     yield line(sl, root, "--bogus")[0] == 2, "      Line  bad arguments: usage"
     stub = os.path.join(ENV["CLAUDE_PLUGIN_DATA"], "sdlc-statusline")
     yield os.access(stub, os.X_OK), "      Stub  written at session start, executable"

@@ -5,6 +5,9 @@
   sdlc-statusline --then '<command>'  run the user's own status-line command first (same input), then the phase on
                                       a line of its own: one status line that keeps theirs
 
+The phase is dimmed, and after the user's own line it starts with that line's leading spaces, so it lines up (a line
+of its own because neither this script nor Claude knows the terminal's width).
+
 Reads Claude Code's status-line JSON on stdin and uses its current folder (workspace.current_dir, else cwd). A
 status-line command doesn't get the plugin's bin/ on its PATH, so settings point at the stub the SessionStart hook
 writes at a fixed path (${CLAUDE_PLUGIN_DATA}/sdlc-statusline). Read-only and best effort: any problem prints no
@@ -14,12 +17,21 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "hooks"))
 
 THEN_TIMEOUT = 10
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+DIM, RESET = "\x1b[2m", "\x1b[0m"
+
+
+def indent(text: str) -> str:
+    """The leading spaces of the last line, colour codes left out (ccstatusline pads with a no-break space)."""
+    plain = ANSI.sub("", text.splitlines()[-1]) if text else ""
+    return plain[:len(plain) - len(plain.lstrip(" \t\u00a0"))]
 
 
 def folder(data: dict) -> str:
@@ -53,7 +65,7 @@ def main(argv: list[str]) -> int:
             pass
     phase_label = label(raw)
     if phase_label:
-        out.append(phase_label)
+        out.append(indent(out[-1] if out else "") + DIM + phase_label + RESET)
     if out:
         print("\n".join(out))
     return 0
