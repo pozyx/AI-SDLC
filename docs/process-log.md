@@ -20,3 +20,6 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-15: The journal convention (how `docs/journal/pass-N.md` is written: facts, the user's answers marked as
   theirs, lessons) was in the old `.claude/rules/work-items.md` and is now written down nowhere; course-only, so decide
   whether it belongs in CLAUDE.md. (pass4/plugin PR review)
+- 2026-12-15: Setup skill nits from the last review of pass4/plugin: the allow-rule note should say git refuses `-D`
+  with `--no-merged` (tested: exit 129, nothing deleted) rather than imply only `-a *` is unsafe; a check-mode line
+  splits the inline code `gh api`; no hook-test case yet for "Status:" followed by "approved" on the next line.
