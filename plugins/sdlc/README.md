@@ -151,6 +151,6 @@ case. They cost usage (about $5 for the suite), so they run by hand after a skil
 cd plugins/sdlc && claude plugin eval . --ablation none --no-publish   # add --case <name> for one case
 ```
 
-The plugin then loads in place: an edit is live after `/reload-plugins` or in a new session. The `CLAUDE.md` files in
+The plugin then loads in place: an edit is live after `/reload-plugins` or in a new session. A session that was already open keeps the skills and hooks it loaded at its start, so test an edited skill in a new session, not the one that edited it. The `CLAUDE.md` files in
 `hooks/` and `skills/` hold the notes for working on them. Bump `version` in `.claude-plugin/plugin.json` when a
 change should reach projects that installed the plugin from git.

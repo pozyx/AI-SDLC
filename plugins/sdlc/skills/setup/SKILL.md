@@ -195,9 +195,12 @@ to do about it.
 - **Files:** the `.gitignore` lines; CLAUDE.md's two sections, and lines in it that repeat the plugin's instructions;
   the process docs.
 - **GitHub:** the CI runs the profile's commands under the profile's check name; the review workflow against the
-  template (diff); the secret by name; the live ruleset (`gh api repos/<owner>/<repo>/rulesets/<id>`) against
-  `.github/rulesets/` and against the template, with both checks required and each reported on `<default>`'s latest
-  commit.
+  template (diff, leaving out the template's leading `#` comment block, which only describes the template); the secret
+  by name; the live ruleset (`gh api repos/<owner>/<repo>/rulesets/<id>`) against `.github/rulesets/` and against the
+  template. Compare a ruleset by what it enforces, not field by field: the rule types, and in each rule only the
+  fields the file sets (GitHub adds defaults of its own, such as `required_reviewers` or `do_not_enforce_on_create`);
+  a different `name` is cosmetic, not drift. Both checks required, and each seen recently where it runs: the CI check
+  on `<default>`'s latest commit, the review check (it runs only on pull requests) on the latest PR into `<default>`.
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 
 End with the number of items to fix, and that `/sdlc:setup` proposes exactly those.
