@@ -219,6 +219,12 @@ def guard_cases():
                 f'{{"tool_name": "Bash", "agent_type": "{REVIEWER}", "tool_input": {{"command": 42}}}}']:
         got = decision(run("reviewer_git_only.py", raw, REPO).stdout)
         yield got == "deny", f"{str(got):5} Rev   (bad input) {raw}"
+    for raw in ["not json", "[]", '{"tool_input": {"command": 42}}', '{"tool_input": []}']:
+        got = decision(run("guard_bash.py", raw, REPO).stdout)
+        yield got == "deny", f"{str(got):5} Bash  (bad input) {raw}"
+    # The review gate holds a PR it can't check (here: a cwd that isn't a path).
+    got = decision(run("review_gate.py", {"cwd": 42, "tool_name": "Bash", "tool_input": {"command": "gh pr create"}}, REPO).stdout)
+    yield got == "deny", f"{str(got):5} Gate  (can't check) gh pr create"
     for tool, tool_input, want in EDIT:
         got = decision(run("protect_paths.py", {"cwd": REPO, "tool_name": tool, "tool_input": tool_input}, REPO).stdout)
         yield got == want, f"{str(got):5} {tool:5} {json.dumps(tool_input).replace(BASE, '')}"

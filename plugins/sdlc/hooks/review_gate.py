@@ -186,8 +186,11 @@ def main() -> None:
         return  # not a Bash call this hook can read; guard_bash.py handles malformed input
     if not mentions_pr_create(command):
         return
-    form = simple_form(command, event.get("cwd") or worktree.project_dir(event), worktree.project_dir(event))
-    reason = form if isinstance(form, str) else check(*form)
+    try:
+        form = simple_form(command, event.get("cwd") or worktree.project_dir(event), worktree.project_dir(event))
+        reason = form if isinstance(form, str) else check(*form)
+    except Exception as exc:  # fail closed: the PR is held when the gate can't check it
+        reason = f"the gate could not check this PR ({type(exc).__name__}), so it is held"
     if reason:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "deny",

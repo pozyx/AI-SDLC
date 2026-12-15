@@ -239,13 +239,15 @@ def check(command: str, sealed: list[str] | None = None, protected: list[str] | 
 
 
 def main() -> int:
-    event = json.load(sys.stdin)
     try:
+        event = json.load(sys.stdin)
         profile = cfg.load(worktree.work_root(event))
         hit = check(event.get("tool_input", {}).get("command", ""), cfg.sealed_paths(profile),
                     cfg.protected_paths(profile))
     except cfg.ProfileError as exc:
         hit = ASK, f"{exc}. Sealed and protected paths can't be checked until it is fixed."
+    except Exception as exc:  # fail closed: a guard that can't check denies
+        hit = DENY, f"the hook could not check this command ({type(exc).__name__})"
     if hit:
         decision, reason = hit
         print(json.dumps({
