@@ -143,6 +143,13 @@ python3 plugins/sdlc/tests/test_hooks.py            # the hook tests (CI job hoo
 claude plugin validate plugins/sdlc
 ```
 
+The skill trigger tests (does each skill fire on the prompts it should, and only those) are in `evals/`, one folder per
+case. They cost usage (about $5 for the suite), so they run by hand after a skill's `description` changes:
+
+```bash
+cd plugins/sdlc && claude plugin eval . --ablation none --no-publish   # add --case <name> for one case
+```
+
 The plugin then loads in place: an edit is live after `/reload-plugins` or in a new session. The `CLAUDE.md` files in
 `hooks/` and `skills/` hold the notes for working on them. Bump `version` in `.claude-plugin/plugin.json` when a
 change should reach projects that installed the plugin from git.

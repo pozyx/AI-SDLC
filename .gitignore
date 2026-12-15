@@ -495,3 +495,6 @@ docs/work/.plans/
 
 # Claude Code worktrees (claude -w / desktop Worktree toggle); not ignored automatically
 .claude/worktrees/
+
+# Plugin eval run output (claude plugin eval); scores go to the course notes
+plugins/sdlc/evals/results/

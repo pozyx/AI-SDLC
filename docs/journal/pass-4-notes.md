@@ -849,3 +849,19 @@ course; he left the call to Claude. It builds a test set of past PRs from git hi
 `/code-review` (recall, noise), then tunes `REVIEW.md`. Not used: the trigger tests need `claude plugin eval`, Pass 5's
 evals are about our own `sdlc:code-reviewer` and review workflow, not `/code-review`, and mining this repo's history
 for bug PRs would spoil Pass 6's planted-bug check. It also needs v2.1.346+ (we have 2.1.336).
+
+## Trigger tests (2026-12-15)
+
+`claude plugin eval` (Claude Code 2.1.336), 15 cases in `plugins/sdlc/evals/` from the case table above, plus
+`retro-not-auto`. Each case: `prompt.md` + one `tool_used` grader on `Skill` matching the skill name. "Should fire":
+`sdlc:<skill>` called at least once. "Should not": no sdlc skill called (`min: 0`, `max: 0`), so a built-in skill
+doesn't count against our descriptions. Martin had Claude create the first case with `init --bare` step by step, to see
+the layout. Docs differences from the earlier notes: the grader's `input_match` matches the skill name, and
+`--ablation none` is needed (by default `Skill` graders don't count toward the score, because a no-plugin baseline run is added).
+
+Result: **15/15 cases, 3/3 runs each** (45 runs, 7.6 min, $4.82). The descriptions sort these prompts right with only
+the plugin loaded (no CLAUDE.md, repo or memory). Not shown: what a skill does after it fires (the temp workspace has
+no issue or work item; that's the trial), or real phrasing we didn't write. A misfire in the trial becomes a new case.
+Run output (`evals/results/`) is ignored; how to run is in the plugin README.
+
+Next: the phase indicator, then the plugin trial.
