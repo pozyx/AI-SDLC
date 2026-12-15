@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Sets a project up for the sdlc process - the project profile (.claude/sdlc.json), the process permissions and plan folder in .claude/settings.json, .gitignore lines, a CLAUDE.md skeleton, the process docs, and on GitHub a CI workflow, the Claude review workflow and a ruleset for the default branch. With "check" it only reports what is missing or has drifted. Started by the user, once per project and again after a plugin update.
+description: Sets a project up for the sdlc process - the project profile (.claude/sdlc.json), the process permissions and plan folder in .claude/settings.json, .gitignore lines, a CLAUDE.md skeleton, the process docs, the phase in the user's status line, and on GitHub a CI workflow, the Claude review workflow and a ruleset for the default branch. With "check" it only reports what is missing or has drifted. Started by the user, once per project and again after a plugin update.
 argument-hint: "[check]"
 disable-model-invocation: true
 allowed-tools: Bash(gh auth status), Bash(gh repo view *), Bash(gh secret list), Bash(gh secret list *), Bash(claude plugin list *), Bash(claude plugin marketplace list)
@@ -16,7 +16,7 @@ every key is explained in `${CLAUDE_PLUGIN_ROOT}/README.md`), permissions, a few
 sets that half up. It only adds what is missing, so running it again is safe; that is also how a project picks up what
 a newer plugin version needs.
 
-- `check` in the arguments: **check mode**, step 9 only. Read, report, change nothing.
+- `check` in the arguments: **check mode**, step 10 only. Read, report, change nothing.
 - Otherwise **setup mode**. Ask before each write, one question per message ("Questions" in the sdlc instructions),
   and show what will be written: the whole file, or the diff for a file that exists. Merge into existing files; never
   overwrite, reorder or drop what is there. Once the remaining questions are routine, offer **accept the rest as
@@ -27,10 +27,10 @@ a newer plugin version needs.
 ## 1. Look (read only)
 
 - **Repo:** its root, uncommitted changes, `<default>`. **GitHub:** `gh auth status`, then
-  `gh repo view --json nameWithOwner,defaultBranchRef,viewerPermission,visibility`. Without GitHub or `gh`, step 8 is
+  `gh repo view --json nameWithOwner,defaultBranchRef,viewerPermission,visibility`. Without GitHub or `gh`, step 9 is
   skipped; say so.
 - **What exists:** `.claude/sdlc.json`, `.claude/settings.json`, `.gitignore`, `CLAUDE.md` and its sections, the three
-  process docs (step 7), `.github/workflows/`, `.github/rulesets/`; on GitHub the rulesets
+  process docs (step 7), the status line (step 8), `.github/workflows/`, `.github/rulesets/`; on GitHub the rulesets
   (`gh api repos/<owner>/<repo>/rulesets`) and the secret names (`gh secret list`).
 - **Commands:** what the project already uses wins: its CI workflows, README, CLAUDE.md, `package.json` scripts,
   Makefile targets. Fallbacks by stack:
@@ -121,7 +121,34 @@ the bare template (one section per area: the rules, limits and messages a user m
 guide from the UI. The user reviews the drafts like any other. `docs/work/` and `docs/retros/` appear with the first
 work item and the first retro.
 
-## 8. GitHub (skipped without GitHub or `gh`)
+## 8. Status line (personal, optional)
+
+The plugin can show the work item's phase, e.g. `[build] #37 due-date-filter`, in the status line under the prompt
+(a terminal shows it; the desktop app shows the phase in the session title instead, with no setup). A plugin can't set
+a status line, and a status line doesn't get the plugin's `bin/` on its PATH, so the setting points at a stub the
+plugin keeps up to date at a fixed path: `${CLAUDE_PLUGIN_DATA}/sdlc-statusline`. If that file doesn't exist yet, the
+session started before the plugin was installed or updated: say so, and offer this step again in a new session.
+
+This is the user's own setting, never the team's: it goes to `.claude/settings.local.json` (this project only, not
+committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.claude/settings.json` and
+`.claude/settings.local.json` (the last one set wins), then:
+- **None:** ask whether to add the phase. If yes, offer to write
+  `"statusLine": {"type": "command", "command": "'${CLAUDE_PLUGIN_DATA}/sdlc-statusline'"}`, or show it for the user to
+  add.
+- **One exists:** show it, and ask first whether to touch it at all. A setting in `.claude/settings.local.json` would
+  *replace* it in this project, not add to it, so the only way that keeps it is a merge:
+  - **Chain** (works with any command): the stub runs their command with the same input, then the phase on a line of
+    its own: `"command": "'${CLAUDE_PLUGIN_DATA}/sdlc-statusline' --then '<their command>'"`, single quotes inside
+    their command written as `'\''`, and their other keys (`padding`, `refreshInterval`) kept. Show the result and
+    offer to write it, or show it for the user to add.
+  - **A tool with segments of its own**, where you recognise it (e.g. ccstatusline: a `custom-command` widget, in
+    `~/.config/ccstatusline/settings.json`, with `commandPath` set to the stub): offer it as the alternative, as steps
+    for the user in that tool's own editor, since its config isn't this project's. Say what isn't certain (whether
+    the tool passes Claude's status-line input on to the widget's command; without it the phase is empty).
+- After a write, the status line picks it up at its next refresh. If the phase doesn't appear on a work-item branch,
+  run the stub by hand with `echo '{"cwd": "'$PWD'"}' | '<stub>'` to see what it prints.
+
+## 9. GitHub (skipped without GitHub or `gh`)
 
 1. **CI.** If no workflow runs the build and tests on pull requests, offer
    `${CLAUDE_PLUGIN_ROOT}/templates/github/ci.yml` filled in: the job name `github.ciCheck` (default `build-and-test`,
@@ -150,9 +177,9 @@ work item and the first retro.
    from now on `<default>` only takes PRs.
 
 Finish with a short list: what was written, what was skipped and why, and what the user still has to do (the secret,
-`/install-github-app`, adding a local marketplace on each machine, the merge).
+`/install-github-app`, adding a local marketplace on each machine, the status line in a new session, the merge).
 
-## 9. Check mode
+## 10. Check mode
 
 Read only: no writes, and no questions until the report is done. Report a table with one row per item: **ok**,
 **missing**, **drift** (differs from what setup would write) or **off** (a guard that doesn't run, and why), and what
@@ -161,6 +188,8 @@ to do about it.
 - **Profile:** valid JSON, only known keys (a misspelt key is ignored without a word), a test command (without one the
   Stop hook is off), the `paths` and sealed paths exist, `app` set when the app has a UI or API (without it
   `/sdlc:verify` can't smoke-test), the GitHub names and id set.
+- **Status line:** whether the setting in force runs the stub (directly or with `--then`), and whether the stub exists.
+  Not set up is **off**, not missing: it's optional.
 - **Settings:** `plansDirectory`; the allow, ask and deny rules from step 4, including one per sealed path and per
   profile command; `enabledPlugins`.
 - **Files:** the `.gitignore` lines; CLAUDE.md's two sections, and lines in it that repeat the plugin's instructions;
