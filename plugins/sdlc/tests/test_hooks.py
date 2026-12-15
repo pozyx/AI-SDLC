@@ -325,6 +325,10 @@ def script_cases():
     git(repo, "commit", "-q", "-m", "Plugin change")
     out = subprocess.run(gather, cwd=repo, capture_output=True, text=True, env={**os.environ, **FAKE_PATH}).stdout
     yield "plugins/sdlc/ in this repo" in out and "Plugin change" in out, "      Retro with the plugin's source in the repo"
+    mem = os.path.join(CONFIG, "projects", re.sub(r"[^A-Za-z0-9]", "-", repo), "memory")
+    write(mem, "a-fact.md", "x")
+    out = subprocess.run(gather, cwd=repo, capture_output=True, text=True, env={**ENV, **FAKE_PATH}).stdout
+    yield "a-fact.md" in out and "no memory folder" not in out, "      Retro memory under CLAUDE_CONFIG_DIR"
     r = subprocess.run([os.path.join(BIN, "sdlc-retro-gather"), "yesterday"], cwd=repo, capture_output=True, text=True)
     yield r.returncode == 2 and "usage" in r.stderr, "      Retro bad date"
 
@@ -601,6 +605,7 @@ def phase_cases():
         ({"spec": ok}, "plan"), ({"plan": ok}, "build"), ({"verify": draft}, "verify"), ({"verify": ok}, "review"),
         ({"review": "# R\n\nPR: #9\n"}, "review"), ({"review": "# R\n\nApproved for merge by A on 2026-12-15\n"}, "done"),
         ({"spec": draft}, "spec"),  # a late change sends an earlier stage back to draft
+        ({"spec": "# X\n\nStatus: not approved yet\n"}, "spec"),
     ]
     os.makedirs(item)
     for files, want in steps:
@@ -699,6 +704,20 @@ def package_cases():
             ok = bool(fields.get("name")) and bool(fields.get("description")) and "hooks" not in fields
             ok = ok and not any(v.startswith(("[", "{")) for v in fields.values())  # YAML flow syntax: must be quoted
             yield ok, f"      Pkg   frontmatter of {os.path.relpath(path, PLUGIN)}"
+    # Every relative link and ${CLAUDE_PLUGIN_ROOT} path in the plugin's markdown resolves (second review, Pass 4b).
+    # Templates are left out: their links point at files next to the copy in a work item or project.
+    for path in sorted(os.popen(f"find {PLUGIN} -name '*.md' -not -path '*/evals/*' -not -path '*/templates/*' "
+                                "-not -name template.md").read().split()):
+        text = open(path).read()
+        targets = [os.path.join(os.path.dirname(path), t) for t in re.findall(r"\]\(([^)#:\s]+)\)", text)]
+        targets += [os.path.join(PLUGIN, t) for t in re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]*[\w/])", text)]
+        missing = [os.path.relpath(t, PLUGIN) for t in targets if not os.path.exists(t)]
+        yield not missing, f"      Pkg   links in {os.path.relpath(path, PLUGIN)}" + (f": missing {missing}" if missing else "")
+    # Only the user starts these two: losing the flag would let Claude start them unasked, without a word.
+    for skill in ("retro", "setup"):
+        text = open(os.path.join(PLUGIN, "skills", skill, "SKILL.md")).read()
+        yield re.search(r"^disable-model-invocation:\s*true\s*$", text, re.M) is not None, \
+            f"      Pkg   {skill} has disable-model-invocation"
     for path in [os.path.join(BIN, "sdlc-pr-status"), os.path.join(BIN, "sdlc-retro-gather"),
                  os.path.join(BIN, "sdlc-statusline")]:
         yield os.access(path, os.X_OK), f"      Pkg   {os.path.basename(path)} is executable"

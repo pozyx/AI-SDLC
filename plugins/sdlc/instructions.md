@@ -24,7 +24,8 @@ in the project profile `.claude/sdlc.json`.
 
 ## Build (after the plan is approved; it has no skill of its own)
 
-1. Follow the plan's steps in order. Tests first: `sdlc:test-writer` writes them from the spec's ACs.
+1. Follow the plan's steps in order. Tests first: `sdlc:test-writer` writes them from the spec's ACs; for a bug, a
+   test that reproduces it, red before the fix.
 2. Commit the red tests **on their own**, before the code, so the history shows they came first. Do it in the same
    turn as the code that makes them pass: the Stop hook won't let a turn end on red tests.
 3. Then the code, step by step. Update the product docs on the same branch when behaviour changes.
@@ -53,6 +54,7 @@ After opening a PR or pushing to it, wait for its checks with **one** background
 scheduled wake-ups). It waits up to 15 minutes, then shows the checks, the logs of failed jobs and the PR's comments
 and reviews; `--now` skips the wait. It only reads, so it runs without a prompt. Skip it when the app's Auto-fix is on
 for that PR (one watcher only). Never wait for human reviewers: their comments arrive through Auto-fix or the user.
+Use it instead of `gh api` calls or digging in logs. This deliberately overrides the app's "don't watch CI" default.
 
 ## Process ideas
 

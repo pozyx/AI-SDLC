@@ -79,8 +79,9 @@ git log --since="$since" --format='%h %ad %s' --date=short -- CLAUDE.md '*/CLAUD
 echo
 echo "## Auto memory"
 # Shared by all worktrees: the folder is named after the main checkout, every non-alphanumeric character as "-".
+# Under Claude Code's config folder: CLAUDE_CONFIG_DIR if set, as the hooks do (sdlc_config.config_dir()).
 main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-mem="$HOME/.claude/projects/$(printf '%s' "$main" | sed 's/[^A-Za-z0-9]/-/g')/memory"
+mem="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/$(printf '%s' "$main" | sed 's/[^A-Za-z0-9]/-/g')/memory"
 if [[ -d "$mem" ]]; then
   echo "$mem"
   ls -1 "$mem"

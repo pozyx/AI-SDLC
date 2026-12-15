@@ -113,7 +113,7 @@ Merge into it:
 - `"plansDirectory": "docs/work/.plans"`: plan mode's drafts stay inside the repo, and `/sdlc:plan-work` copies the
   approved plan into the work item.
 - `permissions.allow`: read-only git and gh: `Bash(git status *)`, `Bash(git diff *)`, `Bash(git log *)`,
-  `Bash(git branch *)`, `Bash(gh issue view *)`, `Bash(gh issue list *)`, `Bash(gh pr view *)`, `Bash(gh pr list *)`,
+  `Bash(git branch --show-current)`, `Bash(git branch --list *)`, `Bash(git branch -a)`, `Bash(gh issue view *)`, `Bash(gh issue list *)`, `Bash(gh pr view *)`, `Bash(gh pr list *)`,
   `Bash(gh pr checks *)`. The plugin's scripts: `Bash(sdlc-pr-status *)`, `Bash(sdlc-retro-gather)`,
   `Bash(sdlc-retro-gather *)`. Each profile command as `Bash(<command>)` and `Bash(<command> *)`; a format command up
   to its first `{`, e.g. `Bash(dotnet format *)`.
@@ -191,7 +191,7 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
 2. **Claude review.** `${CLAUDE_PLUGIN_ROOT}/templates/github/claude-code-review.yml` →
    `.github/workflows/claude-code-review.yml`; if a different one exists, show the diff and ask. It reviews every PR
    with the `code-review` plugin and fails when no review was posted. Its check is `claude-review`
-   (`github.reviewCheck`). It needs the Claude GitHub app and the secret `CLAUDE_CODE_OAUTH_TOKEN`. If `gh secret list`
+   (`github.reviewCheck`, also written to the profile). It needs the Claude GitHub app and the secret `CLAUDE_CODE_OAUTH_TOKEN`. If `gh secret list`
    doesn't show the secret, the user runs `/install-github-app` in the `claude` CLI (it also offers the `@claude`
    workflow), or `claude setup-token` and then `gh secret set CLAUDE_CODE_OAUTH_TOKEN` in their own terminal.
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
@@ -214,12 +214,12 @@ Finish with a short list: what was written, what was skipped and why, and what t
 
 ## 10. Check mode
 
-Read only: no writes, and no questions until the report is done. Report a table with one row per item: **ok**,
+Read only: no writes, and no questions until the report is done (the `gh api` reads may still ask for permission: `gh api` is on the ask list). Report a table with one row per item: **ok**,
 **missing**, **drift** (differs from what setup would write) or **off** (a guard that doesn't run, and why), and what
 to do about it.
 - **Tools:** `python3`, `git`, `gh` and `gh auth status`; each profile command on the PATH.
 - **Profile:** valid JSON, only known keys (a misspelt key is ignored without a word), a test command (without one the
-  Stop hook is off), the `paths` and sealed paths exist, `app` set when the app has a UI or API (without it
+  Stop hook is off), the `paths` exist (sealed paths: not checked, since naming one is denied; say so), `app` set when the app has a UI or API (without it
   `/sdlc:verify` can't smoke-test), the GitHub names and id set.
 - **Status line:** whether the setting in force runs the stub (directly or with `--then`), and whether the stub exists.
   Not set up is **off**, not missing: it's optional.

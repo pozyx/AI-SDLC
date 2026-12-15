@@ -16,7 +16,7 @@ approver. A hook enforces part of it: `gh pr create` is denied until a `sdlc:cod
 outside the review-free paths (profile `paths.reviewFree`, default `docs/`).
 
 `<default>` is the repo's default branch (the session context names it); the code and test paths are the profile's
-`paths.code` and `paths.tests`.
+`paths.code` and `paths.tests`. Without a profile, ask the user for them and for the build and test commands.
 
 1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Find the item's branch
    ("Branch" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then look for `docs/work/<n>-*/`. Review never creates a branch.

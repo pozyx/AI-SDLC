@@ -90,11 +90,11 @@ the guards). Every key is optional. Example from the AI-SDLC repo (.NET):
 
 | Key | Meaning | Used by |
 |---|---|---|
-| `commands.build`, `commands.test` | The project's build and test commands | Stop hook, `verify`, `test-writer`, setup (CI, allow rules) |
+| `commands.build`, `commands.test` | The project's build and test commands | Stop hook (`test` only), `verify`, `test-writer`, setup (CI, allow rules) |
 | `commands.format` | Formatters after an edit: `match` is a regex on the repo-relative path, `run` a command with `{file}`; keep it fast | `format_on_edit` |
 | `paths.code`, `paths.tests` | Folders (ending in `/`), files or globs (`**` crosses folders) | Stop hook (what counts as a code change), `verify`, `review-work`, agents |
 | `paths.generated` | Generated files reviewers and searches skip | `code-reviewer`, `codebase-explorer` |
-| `paths.reviewFree` | Changes that need no new review before the PR (default `["docs/"]`) | review gate, `review-work` |
+| `paths.reviewFree` | Changes that need no new review before the PR (default `["docs/"]`) | review gate, Stop hook, subagent context, `review-work` |
 | `sealedPaths` | Paths nobody opens, lists or names: every tool and shell command is denied | guards, session and subagent context, setup (deny rules) |
 | `protectedPaths` | Paths whose edits ask first | guards |
 | `stopTests.failureLines` | A regex for the lines that say what broke; otherwise the last 40 lines | Stop hook |

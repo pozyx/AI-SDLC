@@ -500,7 +500,7 @@ Approved for merge by Martin on 2026-12-10 (in chat)
   |---|---|---|
   | intent | "Let's pick up issue #6, the CSV export." / "I want to start working on #37." | "What does issue #6 ask for?" / "Create an issue for a dark mode toggle." |
   | spec | "The intent for #37 is approved, let's write the acceptance criteria." | "What do the acceptance criteria of #7 say about ties?" |
-  | plan-work | "The spec for #37 is approved, plan it." | "Plan what's left of Pass 4 for me." |
+  | plan-work | "The spec for #37 is approved, plan it." | "Plan what's left of Pass 4 for me." (now "Plan the next sprint for me.") |
   | verify | "I've finished building #37, check it against its spec." | "Just run the tests." |
   | review-work | "#37 is verified, open the PR." | "Review the diff on this branch." / "Fix the reviewer's finding about blank titles." |
   | none | | "Rename the Add button to Create." |
