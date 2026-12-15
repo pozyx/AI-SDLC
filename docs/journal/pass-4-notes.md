@@ -926,3 +926,14 @@ said so; now it says to test an edited skill in a new session). Three false drif
 template's header comment counted as a difference; GitHub's own default fields in the live ruleset counted as drift
 (now compared by what it enforces; the name is cosmetic); the review check was looked for on `main`'s latest commit,
 where it never runs (now on the latest PR into `main`).
+
+`/sdlc:setup` on a throwaway Python project (a CLI shopping list, `unittest`, commands in its README, no GitHub
+remote), Martin as a developer adopting the plugin, in a terminal with `--plugin-dir`. It worked end to end: commands
+taken from the README over the pytest default and timed, a `sdlc-setup` branch first, the GitHub part skipped with a
+reason, `app` and the formatter left out with reasons, CLAUDE.md and the product docs drafted from the code (it found
+three CLI rough edges and suggested issues instead of fixing them), the status line chained in local settings, one
+commit. Fixed in the skill afterwards:
+- **Questions assumed the terms** (Martin: "sealed paths" asked in one line, the profile and settings shown as bare
+  JSON). Setup now explains each setting in plain words before asking, from a "What the settings mean" list.
+- **The stub path came from the `--plugin-dir` session** (`…/data/sdlc-inline/`); a normal session keeps its stub in
+  another folder, so this one would go stale. Setup now says so and offers the step in a normal session.

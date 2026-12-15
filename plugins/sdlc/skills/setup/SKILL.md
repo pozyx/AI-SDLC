@@ -21,8 +21,38 @@ a newer plugin version needs.
   and show what will be written: the whole file, or the diff for a file that exists. Merge into existing files; never
   overwrite, reorder or drop what is there. Once the remaining questions are routine, offer **accept the rest as
   proposed**.
+- **Explain before asking.** The user may not know the process's terms. Each question first says in plain words what
+  the setting is and what it does in this project ("What the settings mean", below), then the proposal and why, then
+  the question. A file shown for approval gets a line per key or rule group under it, not just the JSON.
 - Never open, list or name what is inside a sealed path. Never handle a secret: a token goes from the user to GitHub.
 - `<default>` is the repo's default branch (the session context names it).
+
+## What the settings mean
+
+Say it this way, in the user's terms, before asking about one:
+- **Project profile** (`.claude/sdlc.json`): the facts the plugin needs about this project; the hooks, skills and
+  agents read it. Committed, so the team shares it.
+- **Build and test commands:** the checks Claude runs. After every turn that changed code, the Stop hook runs the
+  tests and won't let the turn end on red, so they should be quick.
+- **Formatter:** runs on each file right after Claude edits it, so the code keeps the project's style.
+- **Code and test folders** (`paths.code`, `paths.tests`): which changes count as code, so the tests run and a review
+  is needed for them. **Generated** files: reviews and searches skip them. **Review-free** paths (default `docs/`):
+  changes there need no new code review before a PR.
+- **Failure lines:** a pattern that picks out the lines saying what broke, so a red run shows those instead of the
+  last 40 lines of output.
+- **Sealed paths:** files or folders Claude must never see. Every tool that would read, search or list them is
+  blocked, and Claude is told never to name them. For real customer data, secrets kept in files, an answer key.
+- **Protected paths:** files Claude may change, but only after asking you each time. For generated or vendored code,
+  infrastructure.
+- **The app** (`app`): how `/sdlc:verify` starts a second copy of the app on its own port, with its data in a scratch
+  folder, to try a change in a real browser without touching your own copy or data.
+- **Plan folder** (`plansDirectory`): where plan mode keeps its drafts, so they stay in the repo.
+- **Permissions:** *allow* runs without asking (read-only git and gh, the project's own commands), *ask* always
+  asks (push, merge, GitHub API), *deny* is never allowed (force push, `rm -rf`, reading secrets).
+- **The plugin for the team** (`enabledPlugins`): turns the plugin on for everyone who opens the project.
+- **Status line:** the line under the prompt in a terminal; the plugin can add the work item's phase to it.
+- **CI, review workflow, ruleset:** GitHub builds and tests every PR, Claude reviews it, and the default branch only
+  takes PRs that passed both.
 
 ## 1. Look (read only)
 
@@ -128,6 +158,9 @@ The plugin can show the work item's phase, e.g. `[build] #37 due-date-filter`, i
 a status line, and a status line doesn't get the plugin's `bin/` on its PATH, so the setting points at a stub the
 plugin keeps up to date at a fixed path: `${CLAUDE_PLUGIN_DATA}/sdlc-statusline`. If that file doesn't exist yet, the
 session started before the plugin was installed or updated: say so, and offer this step again in a new session.
+If the path's folder ends in `-inline`, the plugin was loaded with `--plugin-dir` for this session only: a normal
+session keeps a stub in a different folder, so this one would go stale. Say so, and offer this step in a session that
+loads the installed plugin instead.
 
 This is the user's own setting, never the team's: it goes to `.claude/settings.local.json` (this project only, not
 committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.claude/settings.json` and
