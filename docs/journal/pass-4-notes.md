@@ -841,3 +841,11 @@ Built on `pass4/plugin` as "Target layout" says. What the build changed or added
 
 Next: Martin installs the plugin in a new session; then the follow-up commit removes `.claude/hooks/`; then trigger
 tests, the phase indicator and the plugin trial.
+
+## Eval builder: seen, not used (2026-12-15)
+
+Martin asked whether `/eval-builder` (code.claude.com/docs/en/eval-builder, public beta) is useful for the rest of the
+course; he left the call to Claude. It builds a test set of past PRs from git history and scores the built-in
+`/code-review` (recall, noise), then tunes `REVIEW.md`. Not used: the trigger tests need `claude plugin eval`, Pass 5's
+evals are about our own `sdlc:code-reviewer` and review workflow, not `/code-review`, and mining this repo's history
+for bug PRs would spoil Pass 6's planted-bug check. It also needs v2.1.346+ (we have 2.1.336).
