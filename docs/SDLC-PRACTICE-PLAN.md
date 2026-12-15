@@ -254,6 +254,11 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   that blocks the work is fixed at once in its own plugin PR; anything else goes to the process log for the retro.
   Before it, `/sdlc:setup check` on this repo, and `/sdlc:setup` on a throwaway project with another stack, to show
   the plugin isn't tied to this app.
+  - **Tutoring session on the side** (Martin, 2026-12-15): a separate, new session in tutor mode runs beside the trial
+    sessions. Martin asks it questions, comments, or has it read a trial session ("have a look what happened"); it
+    answers and suggests, and Martin decides what to do in the trial. It never acts in the trial, so the trial still
+    tests the plugin alone. Its rules are in `tutor-mode.md`; it starts with "Tutoring session beside the plugin
+    trial".
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
