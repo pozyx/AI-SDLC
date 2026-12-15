@@ -622,8 +622,9 @@ def phase_cases():
     yield "[done] #37" in title("Write", {"file_path": "docs/work/37-due-date-filter/spec.md"}), \
         "      Title phase changed (relative path): set it"
     yield title("Edit", {"file_path": os.path.join(root, "src", "a.cs")}, sid="t2") == "", "      Title edit outside docs/work: nothing"
-    yield "[done] #37" in title("Bash", {"command": "git switch 37-due-date-filter"}, sid="t3"), "      Title git switch: set it"
-    yield title("Bash", {"command": "git status"}, sid="t4") == "", "      Title other git command: nothing"
+    yield "[done] #37" in title("Bash", {"command": "sed -i 's/draft/approved/' x.md"}, sid="t3"), \
+        "      Title shell command (an edit with sed): set it"
+    yield title("Bash", {"command": "git status"}, sid="t3") == "", "      Title shell command, same phase: nothing"
     yield title("Edit", {"file_path": spec}, sid="t5", env={"CLAUDE_CODE_ENTRYPOINT": "cli"}) == "", \
         "      Title terminal session: nothing"
     yield title("Edit", {"file_path": spec}, sid="t6", agent_id="a1") == "", "      Title inside a subagent: nothing"
@@ -631,9 +632,17 @@ def phase_cases():
     main_repo = make_repo("phase-main", {"sealedPaths": [SEALED]})
     ev = {"cwd": main_repo, "session_id": "t7", "tool_name": "Bash", "tool_input": {"command": "git checkout main"}}
     yield context(run("phase_title.py", ev, main_repo, desk).stdout) == "", "      Title no work item: title left alone"
-    start = lambda sid, env: run("session_context.py", {"cwd": root, "source": "startup", "session_id": sid}, root, env).stdout
-    yield 'Set the session title to "[done] #37 due-date-filter"' in start("t8", desk), "      Start desktop: title note"
-    yield "Set the session title" not in start("t9", {"CLAUDE_CODE_ENTRYPOINT": "cli"}), "      Start terminal: no title note"
+    def prompt(sid, env):
+        ev = {"cwd": root, "session_id": sid, "hook_event_name": "UserPromptSubmit", "prompt": "hi"}
+        out = run("phase_title.py", ev, root, env).stdout
+        return json.loads(out)["hookSpecificOutput"] if out.strip() else {}
+    got = prompt("t8", desk)
+    yield got.get("hookEventName") == "UserPromptSubmit" and '"[done] #37 due-date-filter"' in got.get("additionalContext", ""), \
+        "      Title first prompt of a session: set it"
+    yield prompt("t8", desk) == {}, "      Title next prompt, same phase: nothing"
+    yield prompt("t9", {"CLAUDE_CODE_ENTRYPOINT": "cli"}) == {}, "      Title prompt in a terminal: nothing"
+    start = run("session_context.py", {"cwd": root, "source": "startup", "session_id": "t10"}, root, desk).stdout
+    yield "session title" not in start, "      Start no title note (it comes with the first prompt)"
 
     def line(cmd, cwd, *args):
         data = json.dumps({"hook_event_name": "Status", "workspace": {"current_dir": cwd}, "model": {"id": "hello"}})

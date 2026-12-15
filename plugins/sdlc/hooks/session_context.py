@@ -4,8 +4,7 @@
 For SessionStart, plain stdout on exit 0 is added to Claude's context (at most 10,000 characters). It prints:
   1. where the work stands: branch, uncommitted changes, the branch's PR and work item;
   2. the project profile's sealed paths, as an instruction (the guard hooks enforce them), or what is missing;
-  3. the plugin's always-on instructions (instructions.md): a plugin can't ship CLAUDE.md, so they come this way;
-  4. in the desktop app, the phase for the session title when it changed (phase_title.py).
+  3. the plugin's always-on instructions (instructions.md): a plugin can't ship CLAUDE.md, so they come this way.
 It also keeps the status-line stub up to date (statusline_stub()).
 After /clear and compaction it also forgets which plugin rules the session has seen (plugin_rules.py), because their
 text has left the context. Best effort: a failing command just leaves its line out, never blocks.
@@ -19,7 +18,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import phase  # noqa: E402
-import phase_title  # noqa: E402
 import plugin_rules  # noqa: E402
 import sdlc_config as cfg  # noqa: E402
 from worktree import work_root  # noqa: E402
@@ -128,9 +126,6 @@ def main() -> int:
     root = work_root(event)
     lines = [f"Session context ({source}), from the {cfg.plugin_name()} plugin:"]
     lines += status(root) + profile_lines(root)
-    title = phase_title.note(event, root)
-    if title:
-        lines.append(f"- {title}")
     text = instructions()
     print("\n".join(lines) + (f"\n\n{text}" if text else ""))
     return 0

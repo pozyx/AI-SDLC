@@ -5,9 +5,11 @@ No hook output can set a session title, but the desktop app gives its sessions a
 the new label ('[build] #37 due-date-filter', from phase.py) and Claude sets it. Once the title is Claude's, the app
 renames it without asking; taking over a title the user set asks once.
 
-- PostToolUse on Edit, Write and MultiEdit of a file under docs/work/, and on Bash git commands that can change the
-  branch or its files (checkout, switch, merge, pull, rebase, reset, restore). session_context.py calls note() at
-  session start too.
+- UserPromptSubmit: at the start of every turn, so the first message of a session gets it too (a note in the
+  SessionStart context was passed over in the live check: there's no turn to act in yet).
+- PostToolUse on Edit, Write and MultiEdit of a file under docs/work/, and on every Bash command (a shell edit or a
+  git command can change the phase; the live check approved an intent with sed). Cheap, and silent unless the label
+  changed.
 - Only in the desktop app: a terminal session has no title tool. The test is CLAUDE_CODE_ENTRYPOINT=claude-desktop,
   which the app sets for its sessions but the docs don't list; if it changes, the title just stops following the
   phase (the status line still shows it).
@@ -26,8 +28,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import phase  # noqa: E402
 from plugin_rules import state_dir  # noqa: E402
 from worktree import locate, work_root  # noqa: E402
-
-GIT_CHANGE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:checkout|switch|merge|pull|rebase|reset|restore)\b")
 
 
 def desktop() -> bool:
@@ -58,14 +58,17 @@ def note(event: dict, root: str) -> str:
             f.write(label)
     except OSError:
         return ""
-    return (f"Phase indicator: this session's work item is now at {label}. Set the session title to \"{label}\" "
-            "with the app's session-title tool (session \"self\"). Don't mention it unless it fails.")
+    return (f"Phase indicator: this session's work item is now at {label}. First, before anything else, set the "
+            f"session title to \"{label}\" with the app's session-title tool (session \"self\"). Don't mention it "
+            "unless it fails.")
 
 
 def relevant(event: dict) -> bool:
+    if event.get("hook_event_name") == "UserPromptSubmit":
+        return True
     tool, args = event.get("tool_name", ""), event.get("tool_input") or {}
     if tool == "Bash":
-        return bool(GIT_CHANGE.search(args.get("command", "")))
+        return True
     path = args.get("file_path") or ""
     if not path:
         return False
@@ -80,7 +83,8 @@ def main() -> int:
     except Exception:  # best effort: never block a tool call
         return 0
     if text:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}))
+        name = event.get("hook_event_name") or "PostToolUse"
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": name, "additionalContext": text}}))
     return 0
 
 

@@ -117,7 +117,7 @@ commands.
 | `review_record.py` | SubagentStop on `sdlc:code-reviewer` | Records the commit the review saw (`Reviewed commit:` line), for the gate |
 | `format_on_edit.py` | PostToolUse on edits | Runs the profile's formatter; tells Claude to re-read a file it changed |
 | `plugin_rules.py` | PostToolUse on file tools | Adds a rule from `rules/` the first time a conversation touches a matching file |
-| `phase_title.py` | PostToolUse on work-item edits and branch-changing git commands | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
+| `phase_title.py` | UserPromptSubmit; PostToolUse on work-item edits and every Bash command | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
 | `stop_tests.py` | Stop | Runs the tests when code changed since the last green run; a red run blocks the end of the turn |
 
 The guards catch forgetting, not malice: a determined command (variables, `eval`, `gh api`) gets past them. Each hook's
