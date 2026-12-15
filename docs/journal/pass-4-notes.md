@@ -896,3 +896,24 @@ Decisions (Martin), both in the plugin:
    `/sdlc:setup` asks first. No status line: point it at the stub. An existing one: ask whether to touch it at all;
    if yes, chain (run the user's command, then append the phase), or a tool's own widget where setup recognises it
    (ccstatusline: `custom-command`). Do it, or show the steps.
+
+## Phase indicator: build and live check (2026-12-15)
+
+Built on `pass4/plugin`: `hooks/phase.py` (the rule), `hooks/phase_title.py` (title), `bin/sdlc-statusline` and its
+stub (status line), setup step 8. Hook tests cover each. Live check on a throwaway branch `99-phase-check` (deleted
+afterwards), Martin as a developer using the plugin, in new desktop sessions and a WSL terminal:
+
+| Check | First result | Fix |
+|---|---|---|
+| Title at session start | set only because Martin's first message asked; Claude called it a miss. The SessionStart note comes before any turn | the note comes from a `UserPromptSubmit` hook instead, "first, before anything else". Rechecked: set unprompted on "what is 2 + 2?" |
+| Title after approval | the session approved the intent with `sed`: the hook (Edit/Write/git only) didn't fire, and Claude renamed it by hand and said so | the hook checks after every Bash call (silent unless the label changed). Rechecked: a `printf` spec moved the title to `[plan]` |
+| Title prompts | none for a title the app or Claude set | — |
+| Setup step 8 in a terminal | found ccstatusline in user settings, asked, wrote the chain to `.claude/settings.local.json` | — |
+| Status line look | phase 1 column off, brighter than ccstatusline's greys | dimmed; indent copied from the user's line. Then Martin: phase on top. Still 1 off: Claude Code trims the output's start, no-break spaces too, so a colour reset goes first (seen in a tmux render) |
+| Gap above the bars | the phase touches the block glyphs | an empty row or a no-break-space row is dropped by Claude Code; Martin kept it on top as is |
+
+Also found: the .NET `.gitignore` line `[Bb]in/` hid the new `bin/` script (the other two had been force-added); an
+exception for `plugins/sdlc/bin/` now keeps them tracked. A skill's text gets `${CLAUDE_PLUGIN_DATA}` filled in with
+the real path (tested), so setup writes an absolute stub path.
+
+Next: the plugin trial (F4 and #37).
