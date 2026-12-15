@@ -609,6 +609,32 @@ def phase_cases():
     out = run("session_context.py", {"cwd": root, "source": "startup"}, root).stdout
     yield "- Work item: docs/work/37-due-date-filter/ (phase: spec)" in out, "      Start names the phase"
 
+    desk = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}
+
+    def title(tool, args, sid="t1", env=desk, **extra):
+        ev = {"cwd": root, "session_id": sid, "tool_name": tool, "tool_input": args, **extra}
+        return context(run("phase_title.py", ev, root, env).stdout)
+
+    spec = os.path.join(item, "spec.md")
+    yield '"[spec] #37 due-date-filter"' in title("Edit", {"file_path": spec}), "      Title work-item edit: set the title"
+    yield title("Edit", {"file_path": spec}) == "", "      Title same phase again: nothing"
+    write(item, "spec.md", ok)  # the later stages are approved already (above): straight to done
+    yield "[done] #37" in title("Write", {"file_path": "docs/work/37-due-date-filter/spec.md"}), \
+        "      Title phase changed (relative path): set it"
+    yield title("Edit", {"file_path": os.path.join(root, "src", "a.cs")}, sid="t2") == "", "      Title edit outside docs/work: nothing"
+    yield "[done] #37" in title("Bash", {"command": "git switch 37-due-date-filter"}, sid="t3"), "      Title git switch: set it"
+    yield title("Bash", {"command": "git status"}, sid="t4") == "", "      Title other git command: nothing"
+    yield title("Edit", {"file_path": spec}, sid="t5", env={"CLAUDE_CODE_ENTRYPOINT": "cli"}) == "", \
+        "      Title terminal session: nothing"
+    yield title("Edit", {"file_path": spec}, sid="t6", agent_id="a1") == "", "      Title inside a subagent: nothing"
+    yield title("Edit", {"file_path": spec}, sid="t6") != "", "      Title ...then the main session gets it"
+    main_repo = make_repo("phase-main", {"sealedPaths": [SEALED]})
+    ev = {"cwd": main_repo, "session_id": "t7", "tool_name": "Bash", "tool_input": {"command": "git checkout main"}}
+    yield context(run("phase_title.py", ev, main_repo, desk).stdout) == "", "      Title no work item: title left alone"
+    start = lambda sid, env: run("session_context.py", {"cwd": root, "source": "startup", "session_id": sid}, root, env).stdout
+    yield 'Set the session title to "[done] #37 due-date-filter"' in start("t8", desk), "      Start desktop: title note"
+    yield "Set the session title" not in start("t9", {"CLAUDE_CODE_ENTRYPOINT": "cli"}), "      Start terminal: no title note"
+
 
 def package_cases():
     """The plugin's own files fit together."""

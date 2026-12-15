@@ -108,7 +108,7 @@ commands.
 
 | Hook | Event | What it does |
 |---|---|---|
-| `session_context.py` | SessionStart | Prints the instructions, the sealed paths and where the work stands (branch, PR, work item) |
+| `session_context.py` | SessionStart | Prints the instructions, the sealed paths and where the work stands (branch, PR, work item and its phase) |
 | `subagent_context.py` | SubagentStart | Subagents don't get the SessionStart text: gives every subagent the sealed paths, and the plugin's agents the project facts |
 | `protect_paths.py` | PreToolUse on the file tools | Denies sealed paths (reading too) and edits of installed plugin copies; asks before edits of workflows, the profile, `bin/` scripts, protected paths. Fails closed |
 | `guard_bash.py` | PreToolUse on Bash | Denies `rm -rf`, force push, `reset --hard` in any spelling or chain, and shell access to sealed paths; asks before shell writes to protected paths |
@@ -117,6 +117,7 @@ commands.
 | `review_record.py` | SubagentStop on `sdlc:code-reviewer` | Records the commit the review saw (`Reviewed commit:` line), for the gate |
 | `format_on_edit.py` | PostToolUse on edits | Runs the profile's formatter; tells Claude to re-read a file it changed |
 | `plugin_rules.py` | PostToolUse on file tools | Adds a rule from `rules/` the first time a conversation touches a matching file |
+| `phase_title.py` | PostToolUse on work-item edits and branch-changing git commands | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
 | `stop_tests.py` | Stop | Runs the tests when code changed since the last green run; a red run blocks the end of the turn |
 
 The guards catch forgetting, not malice: a determined command (variables, `eval`, `gh api`) gets past them. Each hook's
