@@ -864,4 +864,35 @@ the plugin loaded (no CLAUDE.md, repo or memory). Not shown: what a skill does a
 no issue or work item; that's the trial), or real phrasing we didn't write. A misfire in the trial becomes a new case.
 Run output (`evals/results/`) is ignored; how to run is in the plugin README.
 
-Next: the phase indicator, then the plugin trial.
+Next: the phase indicator (below), then the plugin trial.
+
+## Phase indicator: design (2026-12-15)
+
+Docs check by `claude-code-guide` (hooks, statusline, plugin components, desktop, desktop-wsl, mods), then live tests.
+
+- **Earlier findings hold.** No hook output sets the session title; a plugin can't ship a `statusLine`; mods don't run
+  in WSL desktop sessions. The WSL page says "Plugins: not available in WSL sessions", yet this plugin runs here, so it
+  probably means the app's plugin UI and mods.
+- **Martin's challenge:** the app drives the same `claude` in WSL, so why would only the app have a title tool? Tested:
+  a plain `claude -p` from the shell has no `mcp__ccd*` tools and no title tool; the app connects them to its own
+  sessions. Calling `/rename` through the Skill tool is refused ("a UI command, not a skill").
+- **Status line and `bin/`:** a `statusLine` command does *not* get the plugin's `bin/` on its PATH (tmux test with a
+  throwaway plugin: `not found`).
+- **Session title:** the app's `set_session_title` works on its own session. Taking over a title Martin had set asked
+  him once; renaming the title Claude had set didn't ask again.
+- **Existing status lines** (Martin): don't assume ccstatusline; a project `statusLine` would *replace* the user's,
+  not add to it.
+
+Decisions (Martin), both in the plugin:
+
+1. **Phase rule:** the branch's work item (`docs/work/<issue#>-*`), the first of `intent → spec → plan` that is missing
+   or not `Status: approved`; then `build` (no `verify.md`), `verify` (draft), `review` (no "Approved for merge" in
+   `review.md`), `done`. Label `[<phase>] #<issue> <slug>`. No `gh` call, so the status line stays fast.
+2. **Title prefix (desktop):** a hook works out the phase at session start and after a work-item file is written, and
+   when it changes asks Claude to set the title to the label. One approval at most per session (none for a title the
+   app generated). Silent where there's no title tool.
+3. **Status line:** `sdlc-statusline` in the plugin; the SessionStart hook writes a stub at the fixed path
+   `${CLAUDE_PLUGIN_DATA}/sdlc-statusline` that runs it (an installed plugin's folder changes with each version).
+   `/sdlc:setup` asks first. No status line: point it at the stub. An existing one: ask whether to touch it at all;
+   if yes, chain (run the user's command, then append the phase), or a tool's own widget where setup recognises it
+   (ccstatusline: `custom-command`). Do it, or show the steps.

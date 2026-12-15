@@ -10,14 +10,13 @@ text has left the context. Best effort: a failing command just leaves its line o
 """
 from __future__ import annotations
 
-import glob
 import json
 import os
-import re
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import phase  # noqa: E402
 import plugin_rules  # noqa: E402
 import sdlc_config as cfg  # noqa: E402
 from worktree import work_root  # noqa: E402
@@ -52,9 +51,8 @@ def status(root: str) -> list[str]:
             lines.append(f"- PR #{pr['number']} ({pr['state'].lower()}): {pr['title']}"
                          + (f"; closes {issues}" if issues else ""))
         # Work-item folder named after an issue number in the branch, e.g. 4-tags -> docs/work/4-*
-        for num in re.findall(r"(?<![a-z])(\d+)-", branch.split("/")[-1]):
-            for folder in sorted(glob.glob(os.path.join(root, "docs", "work", f"{num}-*"))):
-                lines.append(f"- Work item: {os.path.relpath(folder, root)}/")
+        for folder in phase.work_items(root, branch):
+            lines.append(f"- Work item: {os.path.relpath(folder, root)}/ (phase: {phase.phase_of(folder)})")
     return lines
 
 

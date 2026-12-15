@@ -584,6 +584,32 @@ def context_cases():
     yield "can't be used" in sub(REVIEWER, BROKEN), "      Sub   bad profile: says so"
 
 
+def phase_cases():
+    """phase.py: the work item's phase comes from its files only."""
+    import phase
+    root = make_repo("phase", {"sealedPaths": [SEALED]}, branch="37-due-date-filter")
+    item = os.path.join(root, "docs", "work", "37-due-date-filter")
+    ok, draft = "# X\n\nStatus: approved by A on 2026-12-15 (in chat)\n", "# X\n\nStatus: draft\n"
+    steps = [
+        ({}, "intent"), ({"intent": draft}, "intent"), ({"intent": ok}, "spec"), ({"spec": draft}, "spec"),
+        ({"spec": ok}, "plan"), ({"plan": ok}, "build"), ({"verify": draft}, "verify"), ({"verify": ok}, "review"),
+        ({"review": "# R\n\nPR: #9\n"}, "review"), ({"review": "# R\n\nApproved for merge by A on 2026-12-15\n"}, "done"),
+        ({"spec": draft}, "spec"),  # a late change sends an earlier stage back to draft
+    ]
+    os.makedirs(item)
+    for files, want in steps:
+        for name, text in files.items():
+            write(item, f"{name}.md", text)
+        got = phase.label(root)
+        yield got == f"[{want}] #37 due-date-filter", f"{want:6} Phase {got}"
+    yield phase.label(root, "feat/37-due-date-filter").startswith("[spec] #37"), "      Phase branch with a prefix"
+    yield phase.label(root, "main") == "", "      Phase no work item: no label"
+    yield phase.label(root, "137-other") == "", "      Phase 137 isn't 37"
+    yield phase.label(BASE) == "", "      Phase outside a repo: no label"
+    out = run("session_context.py", {"cwd": root, "source": "startup"}, root).stdout
+    yield "- Work item: docs/work/37-due-date-filter/ (phase: spec)" in out, "      Start names the phase"
+
+
 def package_cases():
     """The plugin's own files fit together."""
     with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")) as f:
@@ -612,7 +638,8 @@ def package_cases():
 
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
-                  *format_cases(), *rules_cases(), *context_cases(), *package_cases()]:
+                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(),
+                  *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))
 print(f"{failures} failure(s)")
