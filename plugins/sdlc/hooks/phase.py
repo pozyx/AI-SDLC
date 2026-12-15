@@ -21,7 +21,7 @@ import re
 import subprocess
 
 STAGES = ("intent", "spec", "plan")
-APPROVED = re.compile(r"^Status:\s*approved\b", re.IGNORECASE | re.MULTILINE)
+APPROVED = re.compile(r"^Status:[ \t]*approved\b", re.IGNORECASE | re.MULTILINE)
 MERGE_OK = re.compile(r"^Approved for merge\b", re.IGNORECASE | re.MULTILINE)
 
 

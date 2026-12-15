@@ -113,10 +113,12 @@ Merge into it:
 - `"plansDirectory": "docs/work/.plans"`: plan mode's drafts stay inside the repo, and `/sdlc:plan-work` copies the
   approved plan into the work item.
 - `permissions.allow`: read-only git and gh: `Bash(git status *)`, `Bash(git diff *)`, `Bash(git log *)`,
-  `Bash(git branch --show-current)`, `Bash(git branch --list *)`, `Bash(git branch -a)`, `Bash(gh issue view *)`, `Bash(gh issue list *)`, `Bash(gh pr view *)`, `Bash(gh pr list *)`,
-  `Bash(gh pr checks *)`. The plugin's scripts: `Bash(sdlc-pr-status *)`, `Bash(sdlc-retro-gather)`,
-  `Bash(sdlc-retro-gather *)`. Each profile command as `Bash(<command>)` and `Bash(<command> *)`; a format command up
-  to its first `{`, e.g. `Bash(dotnet format *)`.
+  `Bash(git branch --show-current)`, `Bash(git branch --list *)`, `Bash(git branch -a)`,
+  `Bash(git branch -a --no-merged *)` (the branch search in `work-items.md`; not `Bash(git branch *)` or
+  `Bash(git branch -a *)`, which would also allow `-D`), `Bash(gh issue view *)`, `Bash(gh issue list *)`,
+  `Bash(gh pr view *)`, `Bash(gh pr list *)`, `Bash(gh pr checks *)`. The plugin's scripts: `Bash(sdlc-pr-status *)`,
+  `Bash(sdlc-retro-gather)`, `Bash(sdlc-retro-gather *)`. Each profile command as `Bash(<command>)` and
+  `Bash(<command> *)`; a format command up to its first `{`, e.g. `Bash(dotnet format *)`.
 - `permissions.ask`: `Bash(git push *)`, `Bash(gh pr merge *)`, `Bash(gh repo *)`, `Bash(gh api *)`.
 - `permissions.deny`: `Bash(git push --force *)`, `Bash(git push -f *)`, `Bash(git reset --hard *)`, `Bash(rm -rf *)`,
   `Read(./**/.env)`, `Read(./<path>/**)` for each sealed path, and files with real data the user names (e.g.
@@ -171,9 +173,10 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
 - **One exists:** show it, and ask first whether to touch it at all. A setting in `.claude/settings.local.json` would
   *replace* it in this project, not add to it, so the only way that keeps it is a merge:
   - **Chain** (works with any command): the stub prints the phase on a line of its own, then runs their command with
-    the same input below it: `"command": "'${CLAUDE_PLUGIN_DATA}/sdlc-statusline' --then '<their command>'"`, single quotes inside
-    their command written as `'\''`, and their other keys (`padding`, `refreshInterval`) kept. Show the result and
-    offer to write it, or show it for the user to add.
+    the same input below it:
+    `"command": "'${CLAUDE_PLUGIN_DATA}/sdlc-statusline' --then '<their command>'"`, single quotes inside their
+    command written as `'\''`, and their other keys (`padding`, `refreshInterval`) kept. Show the result and offer to
+    write it, or show it for the user to add.
   - **A tool with segments of its own**, where you recognise it (e.g. ccstatusline: a `custom-command` widget, in
     `~/.config/ccstatusline/settings.json`, with `commandPath` set to the stub): offer it as the alternative, as steps
     for the user in that tool's own editor, since its config isn't this project's. Say what isn't certain (whether
@@ -191,9 +194,10 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
 2. **Claude review.** `${CLAUDE_PLUGIN_ROOT}/templates/github/claude-code-review.yml` →
    `.github/workflows/claude-code-review.yml`; if a different one exists, show the diff and ask. It reviews every PR
    with the `code-review` plugin and fails when no review was posted. Its check is `claude-review`
-   (`github.reviewCheck`, also written to the profile). It needs the Claude GitHub app and the secret `CLAUDE_CODE_OAUTH_TOKEN`. If `gh secret list`
-   doesn't show the secret, the user runs `/install-github-app` in the `claude` CLI (it also offers the `@claude`
-   workflow), or `claude setup-token` and then `gh secret set CLAUDE_CODE_OAUTH_TOKEN` in their own terminal.
+   (`github.reviewCheck`, also written to the profile). It needs the Claude GitHub app and the secret
+   `CLAUDE_CODE_OAUTH_TOKEN`. If `gh secret list` doesn't show the secret, the user runs `/install-github-app` in the
+   `claude` CLI (it also offers the `@claude` workflow), or `claude setup-token` and then
+   `gh secret set CLAUDE_CODE_OAUTH_TOKEN` in their own terminal.
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
    workflow files needs the `workflow` scope on the `gh` token. Wait for the checks with `sdlc-pr-status <n>`. The merge
@@ -214,13 +218,13 @@ Finish with a short list: what was written, what was skipped and why, and what t
 
 ## 10. Check mode
 
-Read only: no writes, and no questions until the report is done (the `gh api` reads may still ask for permission: `gh api` is on the ask list). Report a table with one row per item: **ok**,
-**missing**, **drift** (differs from what setup would write) or **off** (a guard that doesn't run, and why), and what
-to do about it.
+Read only: no writes, and no questions until the report is done (the `gh api` reads may still ask for permission: `gh
+api` is on the ask list). Report a table with one row per item: **ok**, **missing**, **drift** (differs from what
+setup would write) or **off** (a guard that doesn't run, and why), and what to do about it.
 - **Tools:** `python3`, `git`, `gh` and `gh auth status`; each profile command on the PATH.
 - **Profile:** valid JSON, only known keys (a misspelt key is ignored without a word), a test command (without one the
-  Stop hook is off), the `paths` exist (sealed paths: not checked, since naming one is denied; say so), `app` set when the app has a UI or API (without it
-  `/sdlc:verify` can't smoke-test), the GitHub names and id set.
+  Stop hook is off), the `paths` exist (sealed paths: not checked, since naming one is denied; say so), `app` set
+  when the app has a UI or API (without it `/sdlc:verify` can't smoke-test), the GitHub names and id set.
 - **Status line:** whether the setting in force runs the stub (directly or with `--then`), and whether the stub exists.
   Not set up is **off**, not missing: it's optional.
 - **Settings:** `plansDirectory`; the allow, ask and deny rules from step 4, including one per sealed path and per
