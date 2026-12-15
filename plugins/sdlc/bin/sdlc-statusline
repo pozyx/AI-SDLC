@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Status line: the work item's phase, e.g. '[build] #37 due-date-filter' (rule in hooks/phase.py).
+
+  sdlc-statusline                     print the phase, nothing on a branch without a work item
+  sdlc-statusline --then '<command>'  run the user's own status-line command first (same input), then the phase on
+                                      a line of its own: one status line that keeps theirs
+
+Reads Claude Code's status-line JSON on stdin and uses its current folder (workspace.current_dir, else cwd). A
+status-line command doesn't get the plugin's bin/ on its PATH, so settings point at the stub the SessionStart hook
+writes at a fixed path (${CLAUDE_PLUGIN_DATA}/sdlc-statusline). Read-only and best effort: any problem prints no
+phase, and the user's own command is still shown.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "hooks"))
+
+THEN_TIMEOUT = 10
+
+
+def folder(data: dict) -> str:
+    workspace = data.get("workspace") if isinstance(data.get("workspace"), dict) else {}
+    return workspace.get("current_dir") or data.get("cwd") or os.getcwd()
+
+
+def label(raw: str) -> str:
+    try:
+        import phase
+        cwd = folder(json.loads(raw or "{}"))
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True,
+                             timeout=3)
+        return phase.label(top.stdout.strip()) if top.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def main(argv: list[str]) -> int:
+    if argv and argv[0] not in ("--then",) or (argv[:1] == ["--then"] and len(argv) != 2):
+        print("usage: sdlc-statusline [--then '<status-line command>']", file=sys.stderr)
+        return 2
+    raw = sys.stdin.read()
+    out = []
+    if argv:
+        try:
+            r = subprocess.run(argv[1], shell=True, input=raw, capture_output=True, text=True, timeout=THEN_TIMEOUT)
+            if r.stdout.strip():
+                out.append(r.stdout.rstrip("\n"))
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    phase_label = label(raw)
+    if phase_label:
+        out.append(phase_label)
+    if out:
+        print("\n".join(out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

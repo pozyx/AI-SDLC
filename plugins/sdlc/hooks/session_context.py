@@ -6,6 +6,7 @@ For SessionStart, plain stdout on exit 0 is added to Claude's context (at most 1
   2. the project profile's sealed paths, as an instruction (the guard hooks enforce them), or what is missing;
   3. the plugin's always-on instructions (instructions.md): a plugin can't ship CLAUDE.md, so they come this way;
   4. in the desktop app, the phase for the session title when it changed (phase_title.py).
+It also keeps the status-line stub up to date (statusline_stub()).
 After /clear and compaction it also forgets which plugin rules the session has seen (plugin_rules.py), because their
 text has left the context. Best effort: a failing command just leaves its line out, never blocks.
 """
@@ -83,6 +84,39 @@ def instructions() -> str:
         return ""
 
 
+STUB = """#!/bin/sh
+# Written by the sdlc plugin at every session start: runs the plugin's current status-line script, wherever the
+# plugin is installed now. Without the plugin it still runs the user's own command (--then), or prints nothing.
+S={script}
+[ -f "$S" ] && exec python3 "$S" "$@"
+[ "$1" = --then ] && exec sh -c "$2"
+exit 0
+"""
+
+
+def statusline_stub() -> None:
+    """Write ${CLAUDE_PLUGIN_DATA}/sdlc-statusline, the fixed path settings point at (bin/ isn't on its PATH)."""
+    data = os.environ.get("CLAUDE_PLUGIN_DATA")
+    if not data:
+        return
+    script = os.path.join(cfg.PLUGIN_ROOT, "bin", "sdlc-statusline")
+    text = STUB.format(script="'" + script.replace("'", "'\\''") + "'")
+    path = os.path.join(data, "sdlc-statusline")
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return
+    except OSError:
+        pass
+    try:
+        os.makedirs(data, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(path, 0o755)
+    except OSError:
+        pass
+
+
 def main() -> int:
     event = json.load(sys.stdin)
     source = event.get("source", "startup")
@@ -90,6 +124,7 @@ def main() -> int:
         plugin_rules.forget(event.get("session_id") or "")
     elif source == "startup":
         plugin_rules.prune()
+    statusline_stub()
     root = work_root(event)
     lines = [f"Session context ({source}), from the {cfg.plugin_name()} plugin:"]
     lines += status(root) + profile_lines(root)

@@ -635,6 +635,27 @@ def phase_cases():
     yield 'Set the session title to "[done] #37 due-date-filter"' in start("t8", desk), "      Start desktop: title note"
     yield "Set the session title" not in start("t9", {"CLAUDE_CODE_ENTRYPOINT": "cli"}), "      Start terminal: no title note"
 
+    def line(cmd, cwd, *args):
+        data = json.dumps({"hook_event_name": "Status", "workspace": {"current_dir": cwd}, "model": {"id": "hello"}})
+        r = subprocess.run([cmd, *args], input=data, capture_output=True, text=True, timeout=30, cwd=BASE, env=ENV)
+        return r.returncode, r.stdout
+    sl, want = os.path.join(BIN, "sdlc-statusline"), "[done] #37 due-date-filter"
+    yield line(sl, root) == (0, want + "\n"), "      Line  the phase"
+    yield line(sl, os.path.join(item)) == (0, want + "\n"), "      Line  from a subfolder"
+    yield line(sl, main_repo) == (0, ""), "      Line  no work item: nothing"
+    yield line(sl, BASE) == (0, ""), "      Line  outside a repo: nothing"
+    yield line(sl, root, "--then", "grep -o hello") == (0, f"hello\n{want}\n"), "      Line  --then: theirs (same input), then the phase"
+    yield line(sl, main_repo, "--then", "echo mine") == (0, "mine\n"), "      Line  --then, no work item: theirs only"
+    yield line(sl, root, "--then", "exit 3") == (0, want + "\n"), "      Line  --then failing: the phase still"
+    yield line(sl, root, "--bogus")[0] == 2, "      Line  bad arguments: usage"
+    stub = os.path.join(ENV["CLAUDE_PLUGIN_DATA"], "sdlc-statusline")
+    yield os.access(stub, os.X_OK), "      Stub  written at session start, executable"
+    yield line(stub, root, "--then", "echo mine") == (0, f"mine\n{want}\n"), "      Stub  runs the plugin's script"
+    gone = write(BASE, "stub-gone", open(stub).read().replace(PLUGIN, os.path.join(BASE, "no-plugin")))
+    os.chmod(gone, 0o755)
+    yield line(gone, root, "--then", "echo mine") == (0, "mine\n"), "      Stub  plugin gone: still the user's own line"
+    yield line(gone, root) == (0, ""), "      Stub  plugin gone, no --then: nothing"
+
 
 def package_cases():
     """The plugin's own files fit together."""
@@ -658,7 +679,8 @@ def package_cases():
             ok = bool(fields.get("name")) and bool(fields.get("description")) and "hooks" not in fields
             ok = ok and not any(v.startswith(("[", "{")) for v in fields.values())  # YAML flow syntax: must be quoted
             yield ok, f"      Pkg   frontmatter of {os.path.relpath(path, PLUGIN)}"
-    for path in [os.path.join(BIN, "sdlc-pr-status"), os.path.join(BIN, "sdlc-retro-gather")]:
+    for path in [os.path.join(BIN, "sdlc-pr-status"), os.path.join(BIN, "sdlc-retro-gather"),
+                 os.path.join(BIN, "sdlc-statusline")]:
         yield os.access(path, os.X_OK), f"      Pkg   {os.path.basename(path)} is executable"
 
 

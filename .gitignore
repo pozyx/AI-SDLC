@@ -498,3 +498,6 @@ docs/work/.plans/
 
 # Plugin eval run output (claude plugin eval); scores go to the course notes
 plugins/sdlc/evals/results/
+
+# The plugin's scripts: [Bb]in/ above is .NET build output, this one isn't
+!plugins/sdlc/bin/

@@ -22,7 +22,7 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | `/sdlc:setup` | Sets a project up for the process; `/sdlc:setup check` reports what is missing or has drifted |
 | agents | `sdlc:code-reviewer` (read-only, git only), `sdlc:test-writer` (tests from ACs, red first), `sdlc:codebase-explorer` (cheap "where is" lookups) |
 | hooks | See [Hooks](#hooks) |
-| `bin/` | `sdlc-pr-status <pr>` (waits for a PR's checks, then shows results, failed logs and comments), `sdlc-retro-gather [date]` (the facts a retro starts from) |
+| `bin/` | `sdlc-pr-status <pr>` (waits for a PR's checks, then shows results, failed logs and comments), `sdlc-retro-gather [date]` (the facts a retro starts from), `sdlc-statusline [--then '<cmd>']` (the work item's phase for the status line, after the user's own; settings point at the stub `${CLAUDE_PLUGIN_DATA}/sdlc-statusline` that the SessionStart hook keeps up to date, because a status line doesn't get `bin/` on its PATH) |
 | `instructions.md` | Always on, through the SessionStart hook: the chain, what counts as approval, the build, subagent routing, one question per message, process ideas |
 | `rules/` | Path-scoped rules, added the first time a conversation touches a matching file: `work-items.md` (branches, gates, what a late change reopens), `github.md` |
 | `templates/` | For `/sdlc:setup`: the Claude review workflow, a ruleset, a CI workflow, and skeletons of the process docs |
