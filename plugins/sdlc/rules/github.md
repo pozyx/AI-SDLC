@@ -1,0 +1,17 @@
+---
+paths:
+  - ".github/**"
+---
+
+# GitHub workflows and rulesets
+
+- The Claude review workflow (`templates/github/claude-code-review.yml` in the sdlc plugin; its check is the profile's
+  `github.reviewCheck`, default `claude-review`) **skips itself and reports success** when a PR changes a workflow file:
+  the action only runs workflows identical to the default branch. On such PRs a green check is not a review: say so in
+  `review.md`.
+- `.github/rulesets/*.json` is a copy of the live ruleset (its id is the profile's `github.rulesetId`). GitHub doesn't
+  sync it: change the live ruleset with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>` (owner and
+  repo from `gh repo view --json nameWithOwner`), and commit the copy in the same PR. A required check is added to the
+  ruleset only once the job that reports it runs on the default branch, or every PR waits for it.
+- Check the latest major version of an action before adding or bumping it (`gh api repos/<owner>/<action>/releases/latest`).
+- Pushing workflow files needs the `workflow` scope on the `gh` token.

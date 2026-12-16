@@ -65,9 +65,9 @@ practises all of it **end to end** on a small, deliberately boring product.
   - **B2:** a title made only of whitespace is accepted and shows as a blank row.
   - **B3:** (introduced together with F1) a task due *today* shows as overdue. This is a date/time
     boundary bug. *(Pass 1: Martin caught it at the review gate before merge, and it was fixed there.)*
-  - **B4:** (added in Pass 1, replaces B3's role in Pass 5) planted in Pass 4 inside the F4 PR, as an
-    honest-looking mistake, to test whether the Claude review flags it inline. Claude adds it to the
-    answer key when planting it, without telling Martin where.
+  - **B4:** (added in Pass 1, replaces B3's role in Pass 5) an honest-looking mistake, to test whether the
+    Claude review flags it inline. Claude adds it to the answer key when planting it, without telling Martin where.
+    Planned for the F4 PR; moved to Pass 5's evals (2026-12-13), so the Pass 4b plugin trial stays plain work.
 - **Feature backlog** (also as GitHub issues, written as user stories):
   - **F1:** due dates, with overdue tasks highlighted.
   - **F2:** tags, plus filtering by tag.
@@ -97,7 +97,8 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 *where* a gate lives: where GitHub can record and enforce it, GitHub is the record (in a team: the reviewer's
 PR Approve); where it can't, it's an explicit line in the file. Intent, spec, plan and verify come before any PR, and
 a PR author can't approve their own PR, so here all gates are lines in the files, and the merge line must
-reach the PR branch before the merge. Details: `.claude/rules/work-items.md`.
+reach the PR branch before the merge. Details: the sdlc plugin's `rules/work-items.md` (in `plugins/sdlc/` since
+Pass 4b).
 
 Start with plain templates in `docs/templates/`. In Pass 4 they become skills. Doing it by hand first
 and automating it second is part of the lesson.
@@ -226,8 +227,12 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   state), not from Claude's memory. Consider all options: session-title prefix, sidebar sections per phase, a
   `statusLine` script (terminal), a desktop-app mod (panel / band / status line). Natural part of the plugin.
 - **Plugin:** bundle the skills, agents and hooks into a plugin (`.claude-plugin/plugin.json`), host
-  it in a local marketplace in the repo, install it with `/plugin`, then **run F4 using only the
-  plugin** to prove it works.
+  it in a local marketplace in the repo, install it with `/plugin`, then prove it in the trial below.
+  - **Reusable, without losing anything** (Martin, 2026-12-13): anyone can install it and get the full workflow.
+    Everything general goes in the plugin; for anything specific, a general version goes in the plugin and only the
+    specific part (read from the project profile `.claude/sdlc.json`) stays in the project. What a plugin can't do,
+    `/sdlc:setup` does with the user. The project keeps only the app and the course. Layer sort and its review:
+    `pass-4-notes.md`.
   - **Two layers** (Martin, 2026-12-11): the plugin is the **process** (any project); this app keeps only its
     **project** layer (stack, commands, data rules, test conventions) in its own CLAUDE.md and `.claude/rules/`. Sort
     every file into one of the two when building the plugin. Process-layer lines in CLAUDE.md ("Questions", "Process
@@ -240,13 +245,26 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Trigger tests** (moved from 4a, Martin 2026-12-11): test that each skill description triggers when it should and
   doesn't when it shouldn't, with `claude plugin eval` (`tool_used: Skill` graders, `max: 0` for the "should not"
   cases, 3 runs each). It only runs on a plugin, so it waits for the plugin; a homemade `claude -p` script now would be
-  replaced a pass later. Start from the case list in `pass-4-notes.md`, and check that `/retro` never fires on its own (it has `disable-model-invocation`). Known gap: eval
-  runs load only the plugin, not CLAUDE.md, so they miss CLAUDE.md sending requests to subagents.
+  replaced a pass later. Start from the case list in `pass-4-notes.md`, and check that `/retro` never fires on its own (it has `disable-model-invocation`). Eval runs load only the
+  plugin, not CLAUDE.md; with the subagent routing in the plugin's SessionStart instructions (layer sort), that part
+  can now be tested too.
+- **Plugin trial, no tutoring** (Martin, 2026-12-13): after the plugin is built and installed, one full pass with only
+  the plugin, as plain work: F4 (#6) and #37, each from `/sdlc:intent` to merge, then `/sdlc:retro`. Tutor mode is off
+  in those sessions (`tutor-mode.md`), and the course notes are written afterwards, not during the work. Something
+  that blocks the work is fixed at once in its own plugin PR; anything else goes to the process log for the retro.
+  Before it, `/sdlc:setup check` on this repo, and `/sdlc:setup` on a throwaway project with another stack, to show
+  the plugin isn't tied to this app.
+  - **Tutoring session on the side** (Martin, 2026-12-15): a separate, new session in tutor mode runs beside the trial
+    sessions. Martin asks it questions, comments, or has it read a trial session ("have a look what happened"); it
+    answers and suggests, and Martin decides what to do in the trial. It never acts in the trial, so the trial still
+    tests the plugin alone. Its rules are in `tutor-mode.md`; it starts with "Tutoring session beside the plugin
+    trial".
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
-- **Issue → PR by an agent:** if the review in Pass 4 missed B4 and Martin found its symptom, write it up as
-  an issue; otherwise use another real bug or spare item. Mention `@claude` on that issue and let it open the PR. Martin
+- **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
   reviews it as a gatekeeper rather than an author. Compare how that feels with Passes 1–3.
+  Load the `sdlc` plugin in the `@claude` workflow (`plugins:` input, like `claude-code-review.yml`) so the agent
+  follows the process rather than working without it (layer sort, 2026-12-13).
 - **Multi-user events with Auto-fix** (from Pass 3): Martin, as another team member, leaves a late inline comment
   on a PR; Auto-fix (switched on by Martin; Claude can't from a WSL session) wakes the session, which answers and
   adds the `review.md` row.
@@ -257,7 +275,7 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Retro:** a big `/retro` over everything so far: the journal entries, the review comments and the
   retro records. Update CLAUDE.md, the skills and the hooks with what was learned.
 - **Evals (light touch):** a small eval of *your own agent config*. Take 3–4 diffs with known
-  problems (re-plant a bug on a throwaway branch) and check whether `code-reviewer` / the review
+  problems (re-plant a bug on a throwaway branch; B4 is one of them, planted secretly) and check whether `code-reviewer` / the review
   workflow catches them. Record the hit rate and rerun it after changing the reviewer prompt. Show
   the idea of "continuous evals" without building infrastructure. The full evals course comes later
   in the API track.
@@ -273,13 +291,15 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 
 ```
 /src, /tests                 the app
-/.claude/                    settings.json, agents/, skills/, (hooks scripts)
-/.claude-plugin/ or /plugins/  plugin + local marketplace (Pass 4)
-/.github/workflows/          ci.yml, claude-review.yml, nightly.yml
+/.claude/                    settings.json, sdlc.json (the project profile), rules/
+/.claude-plugin/             marketplace.json: the local marketplace (Pass 4b)
+/plugins/sdlc/               the process as a plugin: skills, agents, hooks, rules, templates (Pass 4b)
+/.github/workflows/          ci.yml, claude-code-review.yml, claude.yml, nightly.yml
 /docs/SDLC-PRACTICE-PLAN.md  this file
 /docs/features.md            what the app does now, for the team (Pass 4)
 /docs/user-guide.md          how to use it, for its users (Pass 4)
-/docs/templates/             templates not yet moved into their skill (Pass 4)
+/docs/process-log.md         open process ideas, for /sdlc:retro (Pass 4)
+/docs/retros/                retro records (Pass 4)
 /docs/work/<issue>-<slug>/   artefacts per work item
 /docs/journal/               pass-N.md
 /docs/guide/                 final learning material + equivalents.md

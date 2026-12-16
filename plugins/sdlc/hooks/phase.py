@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Where a work item stands, worked out from its files only: the phase indicator's single source of truth.
+
+The work item is the folder docs/work/<issue#>-<slug>/ named by an issue number in the branch (4-tags, feat/4-tags).
+Its phase is the first stage not done yet:
+
+  intent, spec, plan   the file is missing, or its Status line doesn't say approved
+  build                plan approved, no verify.md yet
+  verify               verify.md not approved yet
+  review               verify approved, review.md has no "Approved for merge" line yet
+  done                 approved for merge
+
+No gh call and no network, so the status line can run it after every message. Used by session_context.py (the
+session title) and bin/sdlc-statusline.
+"""
+from __future__ import annotations
+
+import glob
+import os
+import re
+import subprocess
+
+STAGES = ("intent", "spec", "plan")
+APPROVED = re.compile(r"^Status:[ \t]*approved\b", re.IGNORECASE | re.MULTILINE)
+MERGE_OK = re.compile(r"^Approved for merge\b", re.IGNORECASE | re.MULTILINE)
+
+
+def branch(root: str) -> str:
+    try:
+        r = subprocess.run(["git", "branch", "--show-current"], cwd=root, capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def work_items(root: str, branch_name: str) -> list[str]:
+    """The work-item folders an issue number in the branch's last segment names (4-tags -> docs/work/4-*)."""
+    found = []
+    for num in re.findall(r"(?<![a-z\d])(\d+)-", branch_name.split("/")[-1]):
+        found += sorted(glob.glob(os.path.join(root, "docs", "work", f"{num}-*")))
+    return [f for f in found if os.path.isdir(f)]
+
+
+def _read(path: str) -> str | None:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def phase_of(folder: str) -> str:
+    for stage in STAGES:
+        text = _read(os.path.join(folder, f"{stage}.md"))
+        if text is None or not APPROVED.search(text):
+            return stage
+    verify = _read(os.path.join(folder, "verify.md"))
+    if verify is None:
+        return "build"
+    if not APPROVED.search(verify):
+        return "verify"
+    review = _read(os.path.join(folder, "review.md"))
+    if review is None or not MERGE_OK.search(review):
+        return "review"
+    return "done"
+
+
+def label(root: str, branch_name: str | None = None) -> str:
+    """'[build] #37 due-date-filter' for the branch's work item, or '' when the branch has none."""
+    items = work_items(root, branch(root) if branch_name is None else branch_name)
+    if not items:
+        return ""
+    folder = items[0]
+    num, _, slug = os.path.basename(folder).partition("-")
+    return f"[{phase_of(folder)}] #{num} {slug}"

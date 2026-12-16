@@ -493,8 +493,11 @@ CLAUDE.local.md
 # Plan-mode drafts (plansDirectory); the approved copy is docs/work/<n>/plan.md
 docs/work/.plans/
 
-# Hook state (e.g. hash of the last green test run)
-.claude/hooks/.state/
-
 # Claude Code worktrees (claude -w / desktop Worktree toggle); not ignored automatically
 .claude/worktrees/
+
+# Plugin eval run output (claude plugin eval); scores go to the course notes
+plugins/sdlc/evals/results/
+
+# The plugin's scripts: [Bb]in/ above is .NET build output, this one isn't
+!plugins/sdlc/bin/
