@@ -937,3 +937,11 @@ commit. Fixed in the skill afterwards:
   JSON). Setup now explains each setting in plain words before asking, from a "What the settings mean" list.
 - **The stub path came from the `--plugin-dir` session** (`…/data/sdlc-inline/`); a normal session keeps its stub in
   another folder, so this one would go stale. Setup now says so and offers the step in a normal session.
+
+## PR #42 (2026-12-16)
+
+`pass4/plugin` → PR #42. Reviews before it: `sdlc:code-reviewer` on 6f8d08c (hooks, scripts, settings), a second one on
+the skills, agents, README and evals, then on ea405f8 (one regression: the narrower `git branch` allow rules blocked
+the skills' branch search, fixed in 324bc16) and on 324bc16 (no problems; git refuses `-D` with `--no-merged`, tested).
+Checks green: `build-and-test`, `hook-tests`, `claude-review` (no issues). Approved for merge by Martin on 2026-12-16
+(in chat).
