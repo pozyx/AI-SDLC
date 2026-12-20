@@ -105,10 +105,31 @@ Shaped by: [#7 priority](work/7-priority/spec.md).
 
 Shaped by: [#7 priority](work/7-priority/spec.md).
 
+## Export
+
+- **Export CSV** (a link styled like a button, next to **Sort by priority**) downloads `tasks-<today>.csv`, today by
+  the server's local time. The page stays as it is: list, search, tag filter, sort order, message line and counter
+  don't change, and nothing is saved.
+- **Contents:** every saved task as the database holds it at the click, done or not, in the default order, whatever
+  the search, tag filter or sort order on screen. A header row `Title,Done,Due date,Tags,Priority`, then one row per
+  task: the title as stored (spaces kept), `Yes`/`No`, the due date as `YYYY-MM-DD` or empty, the tags alphabetical
+  in one cell separated by `, `, and `Low`/`Normal`/`High`. No tasks: only the header.
+- **Format:** comma-separated, rows end in CRLF, UTF-8 with a byte-order mark so Excel shows letters like č and
+  emoji correctly. A value with a comma, a double quote or a line break is wrapped in double quotes, inner quotes
+  doubled.
+- **Formula-like text:** a title or tags cell whose first character is `=`, `+`, `-` or `@` gets a `'` in front, so
+  spreadsheets show it as text. Only the first character counts (`a=b`, ` =1` are written as they are).
+- Opens in LibreOffice Calc, Google Sheets and Excel with English regional settings. Excel set to a decimal-comma
+  language (e.g. Czech) needs Data → From Text/CSV instead of a double-click; known and accepted.
+
+Shaped by: [#6 CSV export](work/6-csv-export/spec.md).
+
 ## Several tabs
 
 - Each tab shows the list as it was when it loaded or last re-read it; changes made in another tab don't appear on
   their own. A reload shows them. Live updates: [#37](https://github.com/pozyx/AI-SDLC/issues/37) (open).
+- **Export** reads the saved tasks at the click, so the file includes tasks added and leaves out tasks deleted in
+  another tab, even when this tab doesn't show that yet.
 - **Acting on a task deleted in another tab** (tick or untick, due date, priority, adding a tag): nothing is saved,
   the page keeps working, and the message line says
   `“<title>” no longer exists (it was deleted in another tab or window). The list has been updated.`
@@ -125,5 +146,4 @@ Shaped by: [#31 deleted in another tab](work/31-stale-task/spec.md).
 
 - Editing a title, undo, confirmation before delete.
 - Remembering search, filter or sort order across reloads.
-- Export: [#6 CSV export](https://github.com/pozyx/AI-SDLC/issues/6) (open).
 - Accounts, sharing, sync between devices.

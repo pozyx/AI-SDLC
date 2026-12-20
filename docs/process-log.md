@@ -23,3 +23,4 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-15: Setup skill nits from the last review of pass4/plugin: the allow-rule note should say git refuses `-D`
   with `--no-merged` (tested: exit 129, nothing deleted) rather than imply only `-a *` is unsafe; a check-mode line
   splits the inline code `gh api`; no hook-test case yet for "Status:" followed by "approved" on the next line.
+- 2026-12-20: Re-verify after a review fix: say in the verify skill / work-items rule that `verify.md`'s status line keeps its standard form (`Status: approved by … (in chat)`) and the re-approval for the new commit goes in the re-verification section (#6 review).

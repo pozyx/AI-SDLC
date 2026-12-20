@@ -159,11 +159,19 @@ html, body {
     margin-bottom: 1rem;
 }
 
-.todo-sort {
+.todo-sort,
+.todo-export {
     margin-bottom: 1rem;
 }
 
+.todo-export {
+    display: inline-block;
+    color: inherit;
+    text-decoration: none;
+}
+
 .todo-sort,
+.todo-export,
 .todo-filter button {
     font: inherit;
     font-size: 0.875rem;
