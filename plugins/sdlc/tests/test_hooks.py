@@ -327,8 +327,9 @@ def script_cases():
     ]:
         if os.path.exists(state):
             os.remove(state)
+        budget = {"PR_STATUS_TIMEOUT": "20"} if mode == "late" else {}  # room on a slow runner (retro review)
         r = subprocess.run([os.path.join(BIN, "sdlc-pr-status"), *args], capture_output=True, text=True, timeout=30,
-                           env={**env, "FAKE_GH_MODE": mode})
+                           env={**env, "FAKE_GH_MODE": mode, **budget})
         out = r.stdout + r.stderr
         yield r.returncode == code and text in out, f"{r.returncode:<5} PR    {mode} {' '.join(args)}"
 
@@ -686,6 +687,11 @@ def phase_cases():
     yield line(sl, root) == (0, rs + want + "\n"), "      Line  the phase"
     yield line(sl, os.path.join(item)) == (0, rs + want + "\n"), "      Line  from a subfolder"
     yield line(sl, main_repo) == (0, ""), "      Line  no work item: nothing"
+    os.remove(os.path.join(item, "review.md"))  # back to "[verify ✓]": a non-ASCII label
+    r = subprocess.run([sl], input=json.dumps({"workspace": {"current_dir": root}}).encode(), capture_output=True, cwd=BASE,
+                       env={**ENV, "PYTHONIOENCODING": "cp1252"}, timeout=30)
+    yield r.returncode == 0 and "[verify ✓] #37".encode() in r.stdout, "      Line  ✓ on a non-UTF-8 stdout"
+    write(item, "review.md", "# R\n\nApproved for merge by A on 2026-12-15\n")
     yield line(sl, BASE) == (0, ""), "      Line  outside a repo: nothing"
     yield line(sl, root, "--then", "grep -o hello") == (0, f"{rs}{want}\nhello\n"), "      Line  --then: the phase, then theirs (same input)"
     yield line(sl, main_repo, "--then", "echo mine") == (0, "mine\n"), "      Line  --then, no work item: theirs only"

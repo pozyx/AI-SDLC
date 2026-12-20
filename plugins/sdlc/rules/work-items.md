@@ -42,7 +42,7 @@ taken, ask.
 ## Gates
 
 - On approval Claude writes the line itself: `Status: approved by <approver> on <date> (in chat)`, commits it with the
-  file, and continues. `<approver>` is the first name of the person who approved (in a local session from
+  file, and goes on to the next stage only on "Approve and start …". `<approver>` is the first name of the person who approved (in a local session from
   `git config user.name`), never a bot's name. The approver's responsibility for having read it is the same as with a
   file edit. A re-approval writes the same line with the new date, never "re-approved" (the phase indicator reads it);
   what was re-checked, and for which commit, goes in the file's body (in `verify.md`, its re-verification section).
