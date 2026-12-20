@@ -283,6 +283,11 @@ case "$1 $2" in
       green) [[ " $* " == *" --watch "* ]] && exit 0; printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0 ;;
       fail) printf 'build\tfail\t1s\thttps://x/job/222\t\n'; exit 1 ;;
       pending|slow) [[ " $* " == *" --watch "* ]] && sleep 30; printf 'build\tpending\t0\thttps://x/job/333\t\n'; exit 8 ;;
+      late)  # a second check registers after the first watch ended (PR #43): pending until the second watch
+        n=$(cat "$FAKE_GH_STATE" 2>/dev/null || echo 0)
+        [[ " $* " == *" --watch "* ]] && { echo $((n + 1)) > "$FAKE_GH_STATE"; exit 0; }
+        (( n >= 2 )) && { printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0; }
+        printf 'build\tpass\t1s\thttps://x/job/111\t\nreview\tpending\t0\thttps://x/job/444\t\n'; exit 8 ;;
       nochecks) echo "no checks reported on the 'b' branch" >&2; exit 1 ;;
       noauth) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;;
     esac ;;
@@ -301,13 +306,18 @@ FAKE_PATH = {"PATH": f"{FAKE_BIN}:{os.environ['PATH']}"}
 
 def script_cases():
     """bin/ scripts against a fake gh, with the waits shortened (review of the first version, Pass 4)."""
-    env = {**os.environ, **FAKE_PATH, "PR_STATUS_TIMEOUT": "3", "PR_STATUS_FIRST_WAIT": "1", "PR_STATUS_POLL": "1"}
+    state = os.path.join(BASE, "fake-gh-state")
+    env = {**os.environ, **FAKE_PATH, "PR_STATUS_TIMEOUT": "3", "PR_STATUS_FIRST_WAIT": "1", "PR_STATUS_POLL": "1",
+           "FAKE_GH_STATE": state}
     for mode, args, code, text in [
         ("green", ["7"], 0, "Review text"), ("green", ["7", "--now"], 0, "claude on a.cs:3"),
         ("fail", ["7"], 1, "FAILED LOG LINE"), ("pending", ["7", "--now"], 8, "still running"),
         ("slow", ["7"], 2, "Timed out"), ("nochecks", ["7"], 2, "No checks listed"),
         ("noauth", ["7"], 2, "gh auth login"), ("green", ["x"], 2, "usage"),
+        ("late", ["7"], 0, "Review text"),  # waits again for a check that registered late (PR #43)
     ]:
+        if os.path.exists(state):
+            os.remove(state)
         r = subprocess.run([os.path.join(BIN, "sdlc-pr-status"), *args], capture_output=True, text=True, timeout=30,
                            env={**env, "FAKE_GH_MODE": mode})
         out = r.stdout + r.stderr

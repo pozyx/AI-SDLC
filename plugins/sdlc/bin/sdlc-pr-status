@@ -2,7 +2,8 @@
 # Read-only: wait for a PR's checks, then show their result, the failed logs and the review comments.
 #   sdlc-pr-status <pr-number>          wait for the checks to finish (up to 15 min), then report
 #   sdlc-pr-status <pr-number> --now    report without waiting
-# Exit code: 0 all green, 1 a check failed, 8 checks still running (--now), 2 usage, timeout, no checks or a gh error.
+# Exit code: 0 all green, 1 a check failed, 8 checks still running (--now only), 2 usage, timeout, no checks or a gh
+# error.
 # Part of the sdlc plugin (on the Bash PATH while it is enabled). It runs without a permission prompt (the review-work
 # skill's allowed-tools and the allow rule /sdlc:setup writes), so it must only ever read; the guard hooks ask before
 # any change to it. Tests: tests/test_hooks.py in the plugin (with a fake gh).
@@ -36,14 +37,22 @@ if [[ "${2:-}" != "--now" ]]; then
     fi
     sleep "$poll"
   done
-  left=$(( budget - (SECONDS - start) ))
-  (( left < 1 )) && left=1
-  timeout "$left" gh pr checks "$pr" --watch >/dev/null 2>&1
-  if (( $? == 124 )); then
+  # `--watch` returns once the checks it saw are done; a workflow that registers later can still be pending then
+  # (PR #43: exit 8 without --now). Watch again until nothing is pending or the budget is spent.
+  while :; do
+    left=$(( budget - (SECONDS - start) ))
+    (( left < 1 )) && left=1
+    timeout "$left" gh pr checks "$pr" --watch >/dev/null 2>&1
+    watched=$?
+    if (( watched != 124 )); then
+      gh pr checks "$pr" >/dev/null 2>&1
+      (( $? == 8 )) || break
+      (( SECONDS - start < budget )) && { sleep "$poll"; continue; }
+    fi
     echo "Timed out after ${budget}s; the checks so far:"
     gh pr checks "$pr"
     exit 2
-  fi
+  done
 fi
 
 echo "== Checks on PR $pr (head $(gh pr view "$pr" --json headRefOid --jq '.headRefOid[0:7]'))"
