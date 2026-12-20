@@ -78,8 +78,9 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
        in step 3. A fix also updates `review.md` as in step 6 (the new findings and decisions, the "requested … on
        <date>" line), in the same push, since a later push would need yet another approval. It goes through step 5
        and then needs a new approval: re-request the reviewers (`--add-reviewer` again) and stop as in step 7.
-     - Count the reviewers standing at `APPROVED` with that review's `commit.oid` = `headRefOid`. Fewer than
-       `github.requiredApprovals`: say who is still requested, and stop.
+     - Count the reviewers standing at `APPROVED` with that review's `commit.oid` = `headRefOid`. A dismissed
+       approval, or one on an older commit, counts as none. Fewer than `github.requiredApprovals`: say who is still
+       to approve (those reviewers included) and stop.
      - Enough: check that the checks on that commit passed (`sdlc-pr-status <n> --now`). Then ask "PR #<n> is
        approved by <reviewers> on <short sha>. Merge?" Offer **Merge** and **Not yet**, then stop. A clear "merge" in
        the user's own message is the go-ahead; the approval itself is the reviewer's. Write nothing to the branch from
