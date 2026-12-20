@@ -5,12 +5,14 @@ Self-contained: the cases build throwaway git repos with their own project profi
 depend on the repo the plugin is developed in. Claude Code's config folder (CLAUDE_CONFIG_DIR) and the plugin's data
 folder (CLAUDE_PLUGIN_DATA) point at throwaway folders too.
 """
+import glob
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
@@ -188,6 +190,10 @@ EDIT = [
     ("Grep", {"pattern": "TODO", "path": "src"}, None), ("Grep", {"pattern": "TODO"}, None),
     ("Glob", {"pattern": "**/.answers/*"}, "deny"), ("Glob", {"pattern": "*", "path": "docs/.answers"}, "deny"),
     ("Glob", {"pattern": "docs/*.md"}, None),
+    # MultiEdit is an edit tool like the others (hook-test gaps, retro 2026-12-20).
+    ("MultiEdit", {"file_path": "docs/.answers/x.md", "edits": [{"old_string": "a", "new_string": "b"}]}, "deny"),
+    ("MultiEdit", {"file_path": ".claude/sdlc.json", "edits": [{"old_string": "a", "new_string": "b"}]}, "ask"),
+    ("MultiEdit", {"file_path": "src/a.cs", "edits": [{"old_string": "a", "new_string": "b"}]}, None),
 ]
 EDIT_PROFILES = [
     (BARE, "Edit", {"file_path": "docs/.answers/x.md"}, None), (BARE, "Edit", {"file_path": ".github/workflows/ci.yml"}, "ask"),
@@ -292,7 +298,10 @@ case "$1 $2" in
       noauth) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;;
     esac ;;
   "pr view") [[ " $* " == *headRefOid* ]] && echo abc1234 || echo "--- claude at t"; echo "Review text" ;;
-  "pr list") echo "#7  2026-12-12T10:00:00Z  A merged PR" ;;
+  "pr list")
+    if [[ " $* " == *" --json "* && " $* " != *" --template "* ]]; then
+      [[ $FAKE_GH_MODE == prjson ]] && echo '[{"number":9,"title":"Tags","state":"OPEN","closingIssuesReferences":[{"number":37,"title":"Tags"}]}]' || echo '[]'
+    else echo "#7  2026-12-12T10:00:00Z  A merged PR"; fi ;;
   "repo view") echo owner/repo ;;
   "run view") echo "FAILED LOG LINE" ;;
   "api repos/owner/repo/pulls/7/comments") echo "--- claude on a.cs:3" ;;
@@ -695,6 +704,81 @@ def phase_cases():
     yield line(gone, root) == (0, ""), "      Stub  plugin gone, no --then: nothing"
 
 
+def gap_cases():
+    """The hook-test gaps the plugin's second review listed (process log 2026-12-15, retro 2026-12-20)."""
+    def stop(root):
+        out = run("stop_tests.py", {"cwd": root}, root).stdout
+        return json.loads(out) if out.strip() else None
+
+    def tail(got):
+        return got["reason"].split("\n\n", 1)[-1] if got else ""
+
+    no_test = make_repo("gap-notest", {"paths": {"code": ["src/"]}})
+    write(no_test, "src/a.cs", "a")
+    yield stop(no_test) is None, "      Stop  no test command: does nothing"
+    red = "printf 'head\\nFAIL: x\\nlast line\\n'; exit 1"
+    plain = make_repo("gap-nolines", {"commands": {"test": red}})
+    write(plain, "src/a.cs", "a")
+    yield tail(stop(plain)) == "head\nFAIL: x\nlast line", "block Stop  no failureLines: the end of the output"
+    bad_re = make_repo("gap-badre", {"commands": {"test": red}, "stopTests": {"failureLines": "["}})
+    write(bad_re, "src/a.cs", "a")
+    yield tail(stop(bad_re)) == "head\nFAIL: x\nlast line", "block Stop  bad failureLines regex: the end of the output"
+    long = make_repo("gap-long", {"commands": {"test": f"{sys.executable} -c \"print('E' * 9000)\"; exit 1"}})
+    write(long, "src/a.cs", "a")
+    yield tail(stop(long)) == "E" * 4000, "block Stop  long output: cut at 4000 characters"
+
+    def edit(root, rel):
+        return run("format_on_edit.py", {"cwd": root, "tool_name": "Edit", "tool_input": {"file_path": rel}}, root)
+
+    two = make_repo("gap-fmt", {"commands": {"format": [{"match": r"\.txt$", "run": "echo first > {file}"},
+                                                        {"match": r"\.txt$", "run": "echo second > {file}"}]}})
+    write(two, "a.txt", "x\n")
+    edit(two, "a.txt")
+    yield open(os.path.join(two, "a.txt")).read() == "first\n", "      Fmt   two entries match: only the first runs"
+    bad_fmt = make_repo("gap-fmt-re", {"commands": {"format": [{"match": "[", "run": "true"}]}})
+    write(bad_fmt, "a.txt", "x\n")
+    r = edit(bad_fmt, "a.txt")
+    yield r.returncode == 1 and "bad regex" in r.stderr, "      Fmt   bad regex: hook error naming it"
+
+    data = ENV["CLAUDE_PLUGIN_DATA"]
+    old, new = write(data, "rules-gap-old.json", "{}"), write(data, "rules-gap-new.json", "{}")
+    then = time.time() - 20 * 86400
+    os.utime(old, (then, then))
+    run("session_context.py", {"cwd": REPO, "source": "startup", "session_id": "gap"}, REPO)
+    yield not os.path.exists(old) and os.path.exists(new), "      Rule  startup prunes state older than 14 days"
+
+    def touch(session):
+        event = {"cwd": REPO, "session_id": session, "tool_name": "Read", "tool_input": {"file_path": "docs/work/1-x/a.md"}}
+        return context(run("plugin_rules.py", event, REPO).stdout)
+
+    touch("gap-r")
+    out = run("session_context.py", {"cwd": REPO, "source": "resume", "session_id": "gap-r"}, REPO).stdout
+    yield "Session context (resume)" in out and touch("gap-r") == "", "      Start resume: rules not added again"
+    stub = os.path.join(data, "sdlc-statusline")
+    write(data, "sdlc-statusline", "old")
+    run("session_context.py", {"cwd": REPO, "source": "startup", "session_id": "gap-s"}, REPO)
+    yield os.path.join(PLUGIN, "bin", "sdlc-statusline") in open(stub).read(), "      Stub  stale stub rewritten"
+    tmp = os.path.join(BASE, "gap-tmp")
+    os.makedirs(tmp)
+    r = run("session_context.py", {"cwd": REPO, "source": "startup"}, REPO, {"CLAUDE_PLUGIN_DATA": "", "TMPDIR": tmp})
+    yield r.returncode == 0 and "# The sdlc process" in r.stdout, "      Start no CLAUDE_PLUGIN_DATA: still runs"
+    pr_repo = make_repo("gap-pr", {}, branch="37-tags")
+    out = run("session_context.py", {"cwd": pr_repo, "source": "startup"}, pr_repo,
+              {**FAKE_PATH, "FAKE_GH_MODE": "prjson"}).stdout
+    yield "- PR #9 (open): Tags; closes #37 Tags" in out, "      Start the branch's PR named"
+
+    known = {"ciCheck", "reviewCheck", "defaultBranch", "setup", "build", "test"}
+    for path in sorted(glob.glob(os.path.join(PLUGIN, "templates", "**", "*"), recursive=True)):
+        if not os.path.isfile(path):
+            continue
+        text = open(path).read()
+        found = set(re.findall(r"(?<!\$)\{\{(\w+)\}\}", text))
+        yield found <= known, f"      Tmpl  {os.path.relpath(path, PLUGIN)}: placeholders known" + \
+            (f" (unknown {sorted(found - known)})" if found - known else "")
+    filled = re.sub(r"\{\{\w+\}\}", "x", open(os.path.join(PLUGIN, "templates", "github", "ruleset.json")).read())
+    yield bool(json.loads(filled)["rules"]), "      Tmpl  ruleset.json is JSON once filled"
+
+
 def package_cases():
     """The plugin's own files fit together."""
     with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")) as f:
@@ -738,7 +822,7 @@ def package_cases():
 
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
-                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(),
+                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *gap_cases(),
                   *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))
