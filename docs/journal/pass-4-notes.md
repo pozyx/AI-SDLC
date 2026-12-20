@@ -968,7 +968,7 @@ session title went from `[intent]` to `[done] #6 csv-export`.
   main session changed one of the test writer's tests in the code commit (a bUnit position check) and said so in the
   commit and its summary.
 - **Verify.** A real-browser smoke test on throwaway data, checked byte for byte; Claude said it couldn't open a
-  spreadsheet and recorded Martin's check as his, "not seen by Claude".
+  spreadsheet and recorded the check as Martin's, "not seen by Claude".
 - **Review.** A fresh `sdlc:code-reviewer` found 3 things (1 fixed, 1 waived, 1 rejected); the fix sent verify back
   for re-approval and a second fresh review, as the rules say. The reviewer subagent starts with no conversation, so a
   long main session doesn't reach it; the main session still triages, so Martin's decisions are the check there.
@@ -991,7 +991,7 @@ session title went from `[intent]` to `[done] #6 csv-export`.
 ## Retro after the trial, PR #45 (2026-12-20)
 
 `/sdlc:retro` over 2026-12-11 to 2026-12-20; record `docs/retros/2026-12-20.md` (15 suggestions: 12 accepted, one
-of them from his own answer, and 3 changed by Martin; team review gets its own design next). Reviews: `sdlc:code-reviewer` on
+of them from Martin's own answer, and 3 changed by Martin; team review gets its own design next). Reviews: `sdlc:code-reviewer` on
 c051576 (3 fixed, 1 waived), on 0797b96 (one cosmetic nit waived). Checks green on 4224942: `build-and-test`,
 `hook-tests`, `claude-review` (no issues). Trigger evals: 18 cases, all pass.
 Approved for merge by Martin on 2026-12-20 (in chat)
