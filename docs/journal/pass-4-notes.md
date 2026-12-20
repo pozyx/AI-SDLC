@@ -987,3 +987,11 @@ session title went from `[intent]` to `[done] #6 csv-export`.
   yet, though.
 - A rule that a script parses (the status line) needs exactly one form, written down, and a parser that tolerates the
   likely slip.
+
+## Retro after the trial, PR #45 (2026-12-20)
+
+`/sdlc:retro` over 2026-12-11 to 2026-12-20; record `docs/retros/2026-12-20.md` (15 suggestions: 11 accepted, 3
+changed by Martin, 1 from his own answer; team review gets its own design next). Reviews: `sdlc:code-reviewer` on
+c051576 (3 fixed, 1 waived), on 0797b96 (one cosmetic nit waived). Checks green on 4224942: `build-and-test`,
+`hook-tests`, `claude-review` (no issues). Trigger evals: 18 cases, all pass.
+Approved for merge by Martin on 2026-12-20 (in chat)
