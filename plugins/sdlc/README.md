@@ -42,7 +42,8 @@ terminal, the status line can show the same (`/sdlc:setup` offers it).
   `[verify]`, `[review]`: that stage is in progress. `[intent ✓]`, `[spec ✓]`, `[verify ✓]`: that stage is approved and
   the next one hasn't started (its file doesn't exist yet). `[build]`: the plan is approved and there's no
   `verify.md` yet. `[approval]` (team mode): the PR waits for a teammate's approval on GitHub. `[done]`: approved for
-  merge (solo), or merged into the default branch as the last fetch saw it (team).
+  merge (solo), or merged into the default branch as the last fetch saw it (team; `/sdlc:review-work` merges with
+  `--merge`, while a squash or rebase merge done by hand on GitHub leaves the item at `[approval]`).
 - **When it changes:** at your next message, or right after Claude edits a work-item file or runs a shell command
   (`phase_title.py`). So it can trail the work by a step.
 
@@ -118,7 +119,7 @@ the guards). Every key is optional. Example from the AI-SDLC repo (.NET):
 | `stopTests.failureLines` | A regex for the lines that say what broke; otherwise the last 40 lines | Stop hook |
 | `app.start`, `app.env`, `app.ports` | How `verify` starts a second instance: `{port}` from the range, `{dataDir}` a fresh scratch folder, so it runs on throwaway data | `verify` |
 | `github.rulesetId`, `github.ciCheck`, `github.reviewCheck` | The live ruleset and the names of the required checks | `rules/github.md`, `review-work`, setup |
-| `github.requiredApprovals` | How many people other than the author must approve a PR on GitHub. 0 or missing: solo, the author approves the merge in chat. 1 or more: team, GitHub's Approve is the merge gate, and the ruleset requires the last push to be approved by someone else | setup (ruleset), `review-work` |
+| `github.requiredApprovals` | How many people other than the author must approve a PR on GitHub (a number, 0 or more). 0 or missing: solo, the author approves the merge in chat. 1 or more: team, GitHub's Approve is the merge gate, and the ruleset requires the last push to be approved by someone else | setup (ruleset), `review-work` |
 | `github.reviewers` | Who is requested to review every PR, minus its author: GitHub logins, or `org/team` slugs (GitHub's team auto-assignment can then pick members). Empty or missing: `review-work` asks each time | `review-work`, setup |
 
 Without a profile the plugin still works, with less: no sealed paths, no tests on Stop, and the skills ask for the

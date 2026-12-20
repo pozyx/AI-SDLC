@@ -69,15 +69,17 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
      `review.md`, commit, push, and wait for the checks on that commit as in step 5. Then merge it pinned to that
      commit.
    - **Team, on "continue":** read where the PR stands:
-     `gh pr view <n> --json author,reviewDecision,latestReviews,reviewRequests,headRefOid,comments`.
-     - Changes requested or new comments: triage them with the user as in step 3. A fix also updates `review.md` as
-       in step 6 (the new findings and decisions, the "requested … on <date>" line), in the same push, since a later
-       push would need yet another approval. It goes through step 5 and then needs a new approval: re-request the
-       reviewers (`--add-reviewer` again) and stop as in step 7.
-     - Count the approvals yourself: `latestReviews` with `state` `APPROVED` and `commit.oid` = `headRefOid`, from
-       someone other than the PR's author. Don't rely on `reviewDecision` alone: it stays empty when no ruleset
-       requires reviews (no rulesets on a private repo on GitHub's free plan, or a ruleset the user declined).
-     - Fewer than `github.requiredApprovals`: say who is still requested, and stop.
+     `gh pr view <n> --json author,reviews,reviewRequests,headRefOid,comments`. For each reviewer other than the PR's
+     author, their newest review that isn't a plain comment (`state` `APPROVED`, `CHANGES_REQUESTED` or `DISMISSED`)
+     is where they stand; a comment after an approval doesn't take it back. Don't rely on `reviewDecision` or
+     `latestReviews`: the first stays empty when no ruleset requires reviews (no rulesets on a private repo on
+     GitHub's free plan, or a ruleset the user declined), the second keeps only each reviewer's newest review.
+     - Changes requested (a reviewer standing at `CHANGES_REQUESTED`) or new comments: triage them with the user as
+       in step 3. A fix also updates `review.md` as in step 6 (the new findings and decisions, the "requested … on
+       <date>" line), in the same push, since a later push would need yet another approval. It goes through step 5
+       and then needs a new approval: re-request the reviewers (`--add-reviewer` again) and stop as in step 7.
+     - Count the reviewers standing at `APPROVED` with that review's `commit.oid` = `headRefOid`. Fewer than
+       `github.requiredApprovals`: say who is still requested, and stop.
      - Enough: check that the checks on that commit passed (`sdlc-pr-status <n> --now`). Then ask "PR #<n> is
        approved by <reviewers> on <short sha>. Merge?" Offer **Merge** and **Not yet**, then stop. A clear "merge" in
        the user's own message is the go-ahead; the approval itself is the reviewer's. Write nothing to the branch from
@@ -85,8 +87,9 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
 
    Merge it yourself, pinned to the approved or pushed commit, `gh pr merge <n> --merge --match-head-commit <sha>`,
    unless the user said they'll merge (`--merge` keeps the branch's commits, which the phase indicator looks for in
-   `<default>`). Keep the branch (the PR links to files on it). Check that the issue closed, then update the local
-   `<default>`:
+   `<default>`). If GitHub refuses the merge (e.g. an approval from someone without write access doesn't count), show
+   its reason and stop. Keep the branch (the PR links to files on it). Check that the issue closed, then update the
+   local `<default>`:
    - In the main checkout: switch to `<default>` and pull.
    - In a worktree session (`<default>` is checked out elsewhere): pull the main checkout instead,
      `git -C "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" pull --ff-only`, but only if it is
