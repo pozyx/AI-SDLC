@@ -51,6 +51,18 @@ You can't change a task's title. To fix a typo, add the task again and delete th
 Search, the tag filter and the sorting work together, and none of them changes the "remaining" count, which always
 counts all unfinished tasks. When you reload the page, all three are reset.
 
+## Export your tasks
+
+Click **Export CSV** above the list. Your browser downloads a file named like `tasks-2026-12-20.csv` with all your
+tasks, done or not, whatever you're searching for, filtering or sorting by. Each task is one row, with its title,
+whether it's done, its due date, its tags and its priority. Open it in a spreadsheet, or keep it as a backup.
+
+- **Excel with Czech (or similar) settings** may put a whole row in one column when you double-click the file. Open
+  it with **Data → From Text/CSV** instead and choose comma as the separator. LibreOffice Calc and Google Sheets
+  read it as it is.
+- A title that starts with `=`, `+`, `-` or `@` is saved with a `'` in front, so a spreadsheet shows it as text
+  instead of calculating it. You only see the `'` if you open the file in a text editor.
+
 ## Good to know
 
 - Your tasks are saved on this computer and are still there when you come back.
