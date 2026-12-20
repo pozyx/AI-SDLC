@@ -743,6 +743,8 @@ def team_phase_cases():
     git(root, "update-ref", "refs/remotes/origin/trunk", "38-team")
     yield phase.label(root, "38-team") == "[done] #38 team", "      Team  named branch merged: done"
     yield phase.label(root, "feat/38-team") == "[approval] #38 team", "      Team  named branch that doesn't exist: approval"
+    git(root, "switch", "-q", "-c", "38-again", "38-team")  # a fresh branch off the merged item: nothing of its own
+    yield phase.label(root) == "[done] #38 team", "      Team  new branch without commits of its own: done"
     write(item, "review.md", "# R\n\nApproved for merge by A on 2026-12-20 (in chat)\nMerge approval: on GitHub\n")
     yield phase.label(root, "feat/38-team") == "[done] #38 team", "      Team  the solo line still means done"
 

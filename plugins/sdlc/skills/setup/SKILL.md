@@ -116,7 +116,9 @@ can't tell, one question per message:
 - `app`, if step 1 didn't settle it.
 - `github.requiredApprovals` (with GitHub only): how many approvals besides the author's? Default: 0, solo. If the repo
   has other people with write access (`gh api repos/<owner>/<repo>/collaborators --jq '.[].login'`, an ask-listed
-  read), say who; with 1 or more and nobody else, warn that nothing could merge. Write the key only when it's 1 or more.
+  read), say who; with 1 or more and nobody else, warn that nothing could merge. Team mode wants the ruleset (step 9):
+  without one GitHub enforces no approvals, and only review-work's own count holds the merge. Write the key only when
+  it's 1 or more.
 - `github.reviewers`, only when it's 1 or more: who is requested on every PR (the options in "What the settings
   mean"). Default: the other collaborators, if there are at most four; otherwise ask.
 
