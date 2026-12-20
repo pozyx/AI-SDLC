@@ -28,7 +28,22 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | `templates/` | For `/sdlc:setup`: the Claude review workflow, a ruleset, a CI workflow, and skeletons of the process docs |
 
 Gates are approved in chat: only a clear "approve" in your own message counts, and Claude writes
-`Status: approved by <you> on <date> (in chat)` into the file. Questions come one per message.
+`Status: approved by <you> on <date> (in chat)` into the file. Each gate offers **Approve and start <next stage>** and
+**Approve**; with plain "Approve", "continue" starts the next stage later. Questions come one per message.
+
+## Phase in the title
+
+In the desktop app the session title shows where the work item stands, e.g. `[build] #37 due-date-filter`; in a
+terminal, the status line can show the same (`/sdlc:setup` offers it).
+
+- **When it appears:** once the work item has its branch and folder, i.e. when `intent.md` is first written. Before
+  that, and on a branch without a work item, the title is left alone.
+- **What it says:** worked out from the work-item files' `Status` lines only. `[intent]`, `[spec]`, `[plan]`,
+  `[verify]`, `[review]`: that stage is in progress. `[intent ✓]`, `[spec ✓]`, `[verify ✓]`: that stage is approved and
+  the next one hasn't started (its file doesn't exist yet). `[build]`: the plan is approved and there's no
+  `verify.md` yet. `[done]`: approved for merge.
+- **When it changes:** at your next message, or right after Claude edits a work-item file or runs a shell command
+  (`phase_title.py`). So it can trail the work by a step.
 
 ## Requirements
 
