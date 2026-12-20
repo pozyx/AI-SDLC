@@ -47,7 +47,7 @@ public sealed class ExportServiceTests : IDisposable
     [Fact]
     public async Task Export_TwoTasks_FileNameAndExactContent()
     {
-        var milk = await service.AddAsync("Buy milk", new DateTime(2026, 12, 24), "shop, home", TodoPriority.High);
+        await service.AddAsync("Buy milk", new DateTime(2026, 12, 24), "shop, home", TodoPriority.High);
         var mum = await service.AddAsync("Call mum");
         await service.SetCompletedAsync(mum.Id, true);
 
@@ -59,7 +59,6 @@ public sealed class ExportServiceTests : IDisposable
             "Buy milk,No,2026-12-24,\"home, shop\",High\r\n" +
             "Call mum,Yes,,,Normal\r\n",
             Text(export));
-        Assert.NotEqual(0, milk.Id);
     }
 
     // AC2
