@@ -175,4 +175,6 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         var text = search?.Trim();
         return string.IsNullOrEmpty(text) || item.Title.Contains(text, StringComparison.OrdinalIgnoreCase);
     }
+
+    public Task<CsvExport> ExportCsvAsync() => throw new NotImplementedException();
 }

@@ -36,6 +36,9 @@ public interface ITodoService
 
     Task<int> CountRemainingAsync();
 
+    /// <summary>Every saved task as a CSV file, in the default order (#6).</summary>
+    Task<CsvExport> ExportCsvAsync();
+
     /// <summary>True when the title contains the trimmed search text (case ignored, matched literally); empty search matches all.</summary>
     bool MatchesSearch(TodoItem item, string? search);
 }
