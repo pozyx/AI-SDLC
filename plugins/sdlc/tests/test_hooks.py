@@ -601,18 +601,21 @@ def phase_cases():
     item = os.path.join(root, "docs", "work", "37-due-date-filter")
     ok, draft = "# X\n\nStatus: approved by A on 2026-12-15 (in chat)\n", "# X\n\nStatus: draft\n"
     steps = [
-        ({}, "intent"), ({"intent": draft}, "intent"), ({"intent": ok}, "spec"), ({"spec": draft}, "spec"),
-        ({"spec": ok}, "plan"), ({"plan": ok}, "build"), ({"verify": draft}, "verify"), ({"verify": ok}, "review"),
-        ({"review": "# R\n\nPR: #9\n"}, "review"), ({"review": "# R\n\nApproved for merge by A on 2026-12-15\n"}, "done"),
+        ({}, "intent"), ({"intent": draft}, "intent"), ({"intent": ok}, "intent ✓"), ({"spec": draft}, "spec"),
+        ({"spec": ok}, "spec ✓"), ({"plan": draft}, "plan"), ({"plan": ok}, "build"), ({"verify": draft}, "verify"),
+        ({"verify": ok}, "verify ✓"), ({"review": "# R\n\nPR: #9\n"}, "review"),
+        ({"review": "# R\n\nApproved for merge by A on 2026-12-15\n"}, "done"),
+        ({"verify": "# X\n\nStatus: re-approved by A on 2026-12-20 (in chat)\n"}, "done"),  # the likely slip
         ({"spec": draft}, "spec"),  # a late change sends an earlier stage back to draft
         ({"spec": "# X\n\nStatus: not approved yet\n"}, "spec"),
+        ({"spec": "# X\n\nStatus:\napproved by A\n"}, "spec"),  # "approved" on the next line isn't the Status line
     ]
     os.makedirs(item)
     for files, want in steps:
         for name, text in files.items():
             write(item, f"{name}.md", text)
         got = phase.label(root)
-        yield got == f"[{want}] #37 due-date-filter", f"{want:6} Phase {got}"
+        yield got == f"[{want}] #37 due-date-filter", f"{want:8} Phase {got}"
     yield phase.label(root, "feat/37-due-date-filter").startswith("[spec] #37"), "      Phase branch with a prefix"
     yield phase.label(root, "main") == "", "      Phase no work item: no label"
     yield phase.label(root, "137-other") == "", "      Phase 137 isn't 37"

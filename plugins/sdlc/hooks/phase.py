@@ -2,13 +2,20 @@
 """Where a work item stands, worked out from its files only: the phase indicator's single source of truth.
 
 The work item is the folder docs/work/<issue#>-<slug>/ named by an issue number in the branch (4-tags, feat/4-tags).
-Its phase is the first stage not done yet:
+Its phase is the first stage not done yet, or the last one done while the next stage's file doesn't exist yet:
 
-  intent, spec, plan   the file is missing, or its Status line doesn't say approved
-  build                plan approved, no verify.md yet
+  intent               intent.md missing or not approved
+  intent ✓             intent approved, no spec.md yet (the spec hasn't started)
+  spec, plan           the file's Status line doesn't say approved
+  spec ✓               spec approved, no plan.md yet
+  build                plan approved, no verify.md yet (build has no file of its own, so no "plan ✓")
   verify               verify.md not approved yet
-  review               verify approved, review.md has no "Approved for merge" line yet
+  verify ✓             verify approved, no review.md yet
+  review               review.md has no "Approved for merge" line yet
   done                 approved for merge
+
+"Approved" is a Status line starting with "approved" or "re-approved" (the rule writes "approved" for both; the
+second is the likely slip, retro 2026-12-20).
 
 No gh call and no network, so the status line can run it after every message. Used by session_context.py (the
 session title) and bin/sdlc-statusline.
@@ -21,7 +28,7 @@ import re
 import subprocess
 
 STAGES = ("intent", "spec", "plan")
-APPROVED = re.compile(r"^Status:[ \t]*approved\b", re.IGNORECASE | re.MULTILINE)
+APPROVED = re.compile(r"^Status:[ \t]*(re-)?approved\b", re.IGNORECASE | re.MULTILINE)
 MERGE_OK = re.compile(r"^Approved for merge\b", re.IGNORECASE | re.MULTILINE)
 
 
@@ -50,9 +57,11 @@ def _read(path: str) -> str | None:
 
 
 def phase_of(folder: str) -> str:
-    for stage in STAGES:
+    for i, stage in enumerate(STAGES):
         text = _read(os.path.join(folder, f"{stage}.md"))
-        if text is None or not APPROVED.search(text):
+        if text is None:
+            return f"{STAGES[i - 1]} ✓" if i else stage
+        if not APPROVED.search(text):
             return stage
     verify = _read(os.path.join(folder, "verify.md"))
     if verify is None:
@@ -60,7 +69,9 @@ def phase_of(folder: str) -> str:
     if not APPROVED.search(verify):
         return "verify"
     review = _read(os.path.join(folder, "review.md"))
-    if review is None or not MERGE_OK.search(review):
+    if review is None:
+        return "verify ✓"
+    if not MERGE_OK.search(review):
         return "review"
     return "done"
 
