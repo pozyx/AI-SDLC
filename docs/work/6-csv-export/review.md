@@ -1,6 +1,7 @@
 # Review: Export tasks to CSV (#6)
 
 PR: [#43](https://github.com/pozyx/AI-SDLC/pull/43)
+Approved for merge by Martin on 2026-12-20 (in chat)
 
 ## Findings
 Martin agreed to the decisions in chat on 2026-12-20, before the PR was opened (finding 1 fix; "accept all as proposed"
