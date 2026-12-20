@@ -1,11 +1,19 @@
 # Verify: Export tasks to CSV (#6)
 
-Status: approved by Martin on 2026-12-20 (in chat)
+Status: re-approved by Martin on 2026-12-20 (in chat) for `6d02a21`, after review finding 1 (first approved for `65492c0`)
 Spec: [spec.md](spec.md), plan: [plan.md](plan.md). Verified on commit `65492c0`, 2026-12-20.
 
 ## Build and tests
 `dotnet build && dotnet test` on `65492c0`: build 0 errors (2 warnings, both NU1903 on the existing test dependency
 `Microsoft.Extensions.Validation` 10.0.13, not from this change); tests 180 passed, 0 failed, 0 skipped (20 of them new).
+
+## Re-verified after review (`6d02a21`, 2026-12-20)
+Review finding 1 removed a stray `Assert.NotEqual(0, milk.Id)` (and the unused `milk` variable) from
+`ExportServiceTests.Export_TwoTasks_FileNameAndExactContent`. Only that test file changed (`git diff --stat 65492c0
+6d02a21 -- src/ tests/`); no production code changed, so the browser steps stand.
+- AC1 row: `Export_TwoTasks_FileNameAndExactContent` run on its own on `6d02a21`: passed. Its file-name and exact-content
+  assertions are unchanged.
+- AC13 row: `dotnet build && dotnet test` on `6d02a21`: build 0 errors; tests 180 passed, 0 failed, 0 skipped.
 
 ## Acceptance criteria
 | AC | Covered by | Result |
