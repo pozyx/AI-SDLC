@@ -53,6 +53,17 @@ Say it this way, in the user's terms, before asking about one:
 - **Status line:** the line under the prompt in a terminal; the plugin can add the work item's phase to it.
 - **CI, review workflow, ruleset:** GitHub builds and tests every PR, Claude reviews it, and the default branch only
   takes PRs that passed both.
+- **Required approvals** (`github.requiredApprovals`): how many people other than a PR's author must approve it on
+  GitHub before it can merge. **0** (solo): you approve each merge in chat, and Claude records it in the work item's
+  `review.md`. **1 or more** (team): a teammate's Approve on GitHub is the merge gate, and the ruleset also requires
+  the last push to be approved by someone other than its pusher, so nothing slips in after a review. GitHub never
+  counts the author's own approval and only counts people with write access, so with 1 or more, a repo where you're
+  alone can't merge anything.
+- **Reviewers** (`github.reviewers`, team only): who `/sdlc:review-work` asks to review every PR, leaving out its
+  author. A small team lists everyone's GitHub login (the first approvals settle it); a few default reviewers work too,
+  since anyone with write access may still approve; in an organization, a team slug (`org/team`) lets GitHub's team
+  auto-assignment pick members (round robin or load balance, set on the team's page on GitHub). Empty: review-work asks
+  each time. Any PR can still get other reviewers on request.
 
 ## 1. Look (read only)
 
@@ -103,6 +114,11 @@ can't tell, one question per message:
   Default: none. The hooks then deny every tool on it, every session is told, and step 4 adds deny rules.
 - `protectedPaths`: anything whose edits should ask first (generated or vendored code, infrastructure)? Default: none.
 - `app`, if step 1 didn't settle it.
+- `github.requiredApprovals` (with GitHub only): how many approvals besides the author's? Default: 0, solo. If the repo
+  has other people with write access (`gh api repos/<owner>/<repo>/collaborators --jq '.[].login'`, an ask-listed
+  read), say who; with 1 or more and nobody else, warn that nothing could merge. Write the key only when it's 1 or more.
+- `github.reviewers`, only when it's 1 or more: who is requested on every PR (the options in "What the settings
+  mean"). Default: the other collaborators, if there are at most four; otherwise ask.
 
 Write pretty-printed JSON, two-space indent, backslashes in regexes doubled. The guard asks again before this write,
 because the profile controls the guards. From the next prompt on, the session context says if the hooks can't read it.
@@ -205,10 +221,13 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    is the user's call.
 4. **Ruleset**, once the CI and review checks have run on `<default>`, i.e. after the setup PR is merged. Before that,
    say so and stop: running `/sdlc:setup` again later picks it up. The ruleset protects `<default>`: no deletion or
-   force push, changes only through PRs with review threads resolved, and both checks required. It needs admin rights
+   force push, changes only through PRs with review threads resolved, both checks required, and in team mode the
+   profile's number of approvals, the last push approved by someone else. It needs admin rights
    (`viewerPermission`), and GitHub's free plan has no rulesets for private repos: then say so and skip. Fill
    `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json` (`{{ciCheck}}`, `{{reviewCheck}}`; leave out a check that
-   doesn't run). If a ruleset already covers `<default>`, compare and offer to update it instead of adding a second.
+   doesn't run), `{{requiredApprovals}}` (the profile's `github.requiredApprovals`, 0 when missing) and
+   `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`). If a ruleset already covers `<default>`,
+   compare and offer to update it instead of adding a second; a changed `github.requiredApprovals` is such an update.
    Ask before applying it: `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, or for an update
    `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`. Then save the same JSON as
    `.github/rulesets/<default>.json`, put the id in the profile (`github.rulesetId`), and commit both on a new branch:
@@ -239,6 +258,8 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   fields the file sets (GitHub adds defaults of its own, such as `required_reviewers` or `do_not_enforce_on_create`);
   a different `name` is cosmetic, not drift. Both checks required, and each seen recently where it runs: the CI check
   on `<default>`'s latest commit, the review check (it runs only on pull requests) on the latest PR into `<default>`.
+  The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
+  `github.requiredApprovals` (0 and `false` when it's missing).
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 
 End with the number of items to fix, and that `/sdlc:setup` proposes exactly those.

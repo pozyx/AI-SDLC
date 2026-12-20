@@ -9,11 +9,14 @@ allowed-tools: Bash(sdlc-pr-status *)
 
 Issue: $ARGUMENTS
 
-The review gate: someone other than the author looks at the change before it reaches the default branch, and the user
-approves the merge. Here the reviewers are the `sdlc:code-reviewer` agent (before the PR) and the PR's automated review,
-if the project has one (its check is the profile's `github.reviewCheck`, default `claude-review`); the user plays the
-approver. A hook enforces part of it: `gh pr create` is denied until a `sdlc:code-reviewer` review covers everything
-outside the review-free paths (profile `paths.reviewFree`, default `docs/`).
+The review gate: someone other than the author looks at the change before it reaches the default branch, and the merge
+is approved. Here the reviewers are the `sdlc:code-reviewer` agent (before the PR) and the PR's automated review, if the
+project has one (its check is the profile's `github.reviewCheck`, default `claude-review`). Who approves the merge
+depends on the profile's `github.requiredApprovals`: **solo** (0 or missing), the user, in chat; **team** (1 or more),
+teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
+`${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`). A hook enforces part of it: `gh pr create` is denied until a
+`sdlc:code-reviewer` review covers everything outside the review-free paths (profile `paths.reviewFree`, default
+`docs/`).
 
 `<default>` is the repo's default branch (the session context names it); the code and test paths are the profile's
 `paths.code` and `paths.tests`. Without a profile, ask the user for them and for the build and test commands.
@@ -24,7 +27,8 @@ outside the review-free paths (profile `paths.reviewFree`, default `docs/`).
    - `verify.md` approved for an older commit: compare (`git diff --stat <sha> HEAD -- <code and test paths>`). Code or
      tests changed since: say which rows that touches and stop; `/sdlc:verify <n>` redoes them first.
    - Uncommitted changes in the item's files or code: ask whether to commit them first. A review covers commits.
-   - PR already open: go on from step 5. Merged: say so and stop.
+   - PR already open: go on from step 5, or in team mode from step 8 once `review.md` has its `Merge approval: on
+     GitHub` line. Merged: say so and stop.
 2. **Run a fresh `sdlc:code-reviewer`** on the branch: issue number, folder, what the change is for. Fresh each time,
    never resumed. When it reports, check every finding against the code yourself and read what it says it did *not*
    check. If it skipped changed files (other than generated ones and images), send it back to finish before going on.
@@ -49,14 +53,36 @@ outside the review-free paths (profile `paths.reviewFree`, default `docs/`).
    (the action only runs workflows identical to the default branch's): say so in `review.md`.
 6. **Write `review.md`** next to `verify.md`, from [template.md](template.md): every finding from step 2, the PR's reviews and
    comments, the checks with their commit and time, and notes (lessons from this item; a process idea also gets a line in
-   `docs/process-log.md`). Commit and push it to the PR branch.
-7. **Ask for the merge approval** with a link to the PR and to `review.md`: "PR #<n> is ready. Approve for merge?" Say
-   plainly what was waived. Offer **Approve for merge** and **Change something**, then stop. Only "approve for merge" in the
-   user's own message counts (`${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`).
-8. **On approval:** write `Approved for merge by <approver> on <date> (in chat)` under the PR line in `review.md`, commit,
-   push, and wait for the checks on that commit as in step 5. Then merge it yourself, pinned to that commit:
-   `gh pr merge <n> --merge --match-head-commit <sha>`, unless the user said they'll merge. Keep the branch (the PR links
-   to files on it). Check that the issue closed, then update the local `<default>`:
+   `docs/process-log.md`). Team mode: it also gets the line `Merge approval: on GitHub, <n> required, requested from
+   <reviewers> on <date>` under the PR line now, because nothing can be pushed after the approval. The reviewers are the
+   profile's `github.reviewers` without the PR's author, or the ones the user named for this PR; if that leaves nobody,
+   ask who to request. Commit and push it to the PR branch.
+7. **Ask for the merge approval.**
+   - **Solo:** with a link to the PR and to `review.md`: "PR #<n> is ready. Approve for merge?" Say plainly what was
+     waived. Offer **Approve for merge** and **Change something**, then stop. Only "approve for merge" in the user's
+     own message counts (`${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`).
+   - **Team:** request the reviewers from step 6: `gh pr edit <n> --add-reviewer <login>,<org/team>`. Say who was
+     requested, how many approvals are needed, what was waived, and that "continue" picks it up once they've approved.
+     Then stop: never wait for or poll human reviewers ("PRs" in the sdlc instructions).
+8. **Merge.**
+   - **Solo, on approval:** write `Approved for merge by <approver> on <date> (in chat)` under the PR line in
+     `review.md`, commit, push, and wait for the checks on that commit as in step 5. Then merge it pinned to that
+     commit.
+   - **Team, on "continue":** read where the PR stands:
+     `gh pr view <n> --json reviewDecision,latestReviews,reviewRequests,headRefOid,comments`.
+     - Changes requested or new comments: triage them with the user as in step 3. A fix is pushed, goes through
+       step 5, and then needs a new approval: re-request the reviewers (`--add-reviewer` again) and stop as in step 7.
+     - Not approved yet (`reviewDecision` isn't `APPROVED`): say who is still requested, and stop.
+     - Approved: check that an approval is for the current head (`latestReviews[].commit.oid` = `headRefOid`; GitHub
+       itself holds the merge otherwise, since the last push needs an approval from someone else) and that the
+       checks on it passed (`sdlc-pr-status <n> --now`). Then ask "PR #<n> is approved by <reviewer> on <short sha>.
+       Merge?" Offer **Merge** and **Not yet**, then stop. A clear "merge" in the user's own message is the go-ahead;
+       the approval itself is the reviewer's. Write nothing to the branch from here on.
+
+   Merge it yourself, pinned to the approved or pushed commit, `gh pr merge <n> --merge --match-head-commit <sha>`,
+   unless the user said they'll merge (`--merge` keeps the branch's commits, which the phase indicator looks for in
+   `<default>`). Keep the branch (the PR links to files on it). Check that the issue closed, then update the local
+   `<default>`:
    - In the main checkout: switch to `<default>` and pull.
    - In a worktree session (`<default>` is checked out elsewhere): pull the main checkout instead,
      `git -C "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" pull --ff-only`, but only if it is

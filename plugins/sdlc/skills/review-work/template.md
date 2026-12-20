@@ -1,11 +1,13 @@
 # Review: <title> (#<issue>)
 
 PR: [#<n>](<PR URL>)
-<On "approve for merge": Approved for merge by <approver> on <date> (in chat)>
+<Solo, on "approve for merge": Approved for merge by <approver> on <date> (in chat)>
+<Team, written before the review request: Merge approval: on GitHub, <n> required, requested from <reviewers> on <date>>
 
 ## Findings
 <Every review before and after the PR, one table: sdlc:code-reviewer, the PR's automated review, human reviewers, CI, and
-problems found by verify that were fixed. Label the source exactly as below (the check names are the profile's
+problems found by verify that were fixed. Team mode: nothing is added after the approval (a push would need a new one);
+the approval itself is on GitHub. Label the source exactly as below (the check names are the profile's
 github.ciCheck and github.reviewCheck). Say once above the table when the user agreed to the decisions.>
 
 | # | Source | Finding | Decision | Why / commit |
