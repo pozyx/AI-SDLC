@@ -53,7 +53,8 @@ def status(root: str) -> list[str]:
                          + (f"; closes {issues}" if issues else ""))
         # Work-item folder named after an issue number in the branch, e.g. 4-tags -> docs/work/4-*
         for folder in phase.work_items(root, branch):
-            lines.append(f"- Work item: {os.path.relpath(folder, root)}/ (phase: {phase.phase_of(folder)})")
+            item_phase = phase.phase_of(folder, root, branch)
+            lines.append(f"- Work item: {os.path.relpath(folder, root)}/ (phase: {item_phase})")
     return lines
 
 

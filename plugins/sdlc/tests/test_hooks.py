@@ -710,6 +710,43 @@ def phase_cases():
     yield line(gone, root) == (0, ""), "      Stub  plugin gone, no --then: nothing"
 
 
+def team_phase_cases():
+    """phase.py, team mode: the merge approval is on GitHub, so done is the branch merged, from local refs only."""
+    import phase
+    root = make_repo("phase-team", {"sealedPaths": [SEALED]}, branch="38-team")
+    item = os.path.join(root, "docs", "work", "38-team")
+    ok = "# X\n\nStatus: approved by A on 2026-12-20 (in chat)\n"
+    for name in ("intent", "spec", "plan", "verify"):
+        write(item, f"{name}.md", ok)
+    write(item, "review.md", "# R\n\nPR: #9\nMerge approval: on GitHub, 1 required, requested from @bob on 2026-12-20\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "item")
+    yield phase.label(root) == "[approval] #38 team", "      Team  GitHub line, no origin at all: approval"
+    git(root, "update-ref", "refs/remotes/origin/main", "HEAD~1")
+    yield phase.label(root) == "[approval] #38 team", "      Team  origin/main without the branch's commits: approval"
+    git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+    yield phase.label(root) == "[done] #38 team", "      Team  branch in origin/main, no origin/HEAD: done"
+    git(root, "update-ref", "-d", "refs/remotes/origin/main")
+    git(root, "update-ref", "refs/remotes/origin/trunk", "HEAD")
+    git(root, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+    yield phase.label(root) == "[done] #38 team", "      Team  default branch from origin/HEAD: done"
+    out = run("session_context.py", {"cwd": root, "source": "startup"}, root).stdout
+    yield "(phase: done)" in out, "      Team  session start sees it merged"
+    write(item, "plan.md", "# X\n\nStatus: draft\n")
+    git(root, "commit", "-qam", "late change")
+    yield phase.label(root) == "[plan] #38 team", "      Team  an earlier stage reopened still wins"
+    write(item, "plan.md", ok)
+    git(root, "commit", "-qam", "re-approved")
+    yield phase.label(root) == "[approval] #38 team", "      Team  a commit after the merge: approval again"
+    git(root, "switch", "-q", "-c", "other")
+    yield phase.label(root, "38-team") == "[approval] #38 team", "      Team  named branch: its own tip, not HEAD"
+    git(root, "update-ref", "refs/remotes/origin/trunk", "38-team")
+    yield phase.label(root, "38-team") == "[done] #38 team", "      Team  named branch merged: done"
+    yield phase.label(root, "feat/38-team") == "[approval] #38 team", "      Team  named branch that doesn't exist: approval"
+    write(item, "review.md", "# R\n\nApproved for merge by A on 2026-12-20 (in chat)\nMerge approval: on GitHub\n")
+    yield phase.label(root, "feat/38-team") == "[done] #38 team", "      Team  the solo line still means done"
+
+
 def gap_cases():
     """The hook-test gaps the plugin's second review listed (process log 2026-12-15, retro 2026-12-20)."""
     def stop(root):
@@ -773,7 +810,7 @@ def gap_cases():
               {**FAKE_PATH, "FAKE_GH_MODE": "prjson"}).stdout
     yield "- PR #9 (open): Tags; closes #37 Tags" in out, "      Start the branch's PR named"
 
-    known = {"ciCheck", "reviewCheck", "defaultBranch", "setup", "build", "test"}
+    known = {"ciCheck", "reviewCheck", "defaultBranch", "setup", "build", "test", "requiredApprovals", "lastPushApproval"}
     for path in sorted(glob.glob(os.path.join(PLUGIN, "templates", "**", "*"), recursive=True)):
         if not os.path.isfile(path):
             continue
@@ -781,8 +818,13 @@ def gap_cases():
         found = set(re.findall(r"(?<!\$)\{\{(\w+)\}\}", text))
         yield found <= known, f"      Tmpl  {os.path.relpath(path, PLUGIN)}: placeholders known" + \
             (f" (unknown {sorted(found - known)})" if found - known else "")
-    filled = re.sub(r"\{\{\w+\}\}", "x", open(os.path.join(PLUGIN, "templates", "github", "ruleset.json")).read())
-    yield bool(json.loads(filled)["rules"]), "      Tmpl  ruleset.json is JSON once filled"
+    ruleset = open(os.path.join(PLUGIN, "templates", "github", "ruleset.json")).read()
+    for count, last_push in (("0", "false"), ("2", "true")):  # solo, team
+        filled = ruleset.replace("{{requiredApprovals}}", count).replace("{{lastPushApproval}}", last_push)
+        rules = json.loads(re.sub(r"\{\{\w+\}\}", "x", filled))["rules"]
+        pr = next(r["parameters"] for r in rules if r["type"] == "pull_request")
+        yield pr["required_approving_review_count"] == int(count) and pr["require_last_push_approval"] == (last_push == "true") \
+            and pr["dismiss_stale_reviews_on_push"] is False, f"      Tmpl  ruleset.json is JSON once filled ({count} approvals)"
 
 
 def package_cases():
@@ -828,7 +870,7 @@ def package_cases():
 
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
-                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *gap_cases(),
+                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *team_phase_cases(), *gap_cases(),
                   *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))
