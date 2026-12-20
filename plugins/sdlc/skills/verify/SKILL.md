@@ -56,7 +56,10 @@ The project's commands, folders and how to start the app come from its profile `
    - Browser tools not available: say so and ask what to do. Never write Pass for a step that didn't run.
    - Save a screenshot of the main result as `smoke-test.png` next to `verify.md`. Stop all app instances you started when done.
 5. **Handle what failed.** Don't fix it yourself. List it, say what you suggest (fix, or waive with a reason),
-   and ask. A fix is the build stage's work: a test first if one could catch it, then the code, committed. After that,
+   and ask. When the user has to check something themselves (a file in a program you can't run, a
+   device), the message gives all they need: the file's full path (under WSL also its Windows path,
+   `\\wsl.localhost\<distro>\…`), what to open it with and what to look for. An attachment is extra, never the only
+   pointer. A fix is the build stage's work: a test first if one could catch it, then the code, committed. After that,
    `/sdlc:verify <n>` runs again on the new commit and redoes the rows the fix touches; the row then reads "Failed, fixed in `<sha>`, pass".
 6. **Write `verify.md`** next to the plan, from [template.md](template.md). Keep `Status: draft`, fill in every section and
    remove the template's `<...>` hints. Every row says what was actually seen.
