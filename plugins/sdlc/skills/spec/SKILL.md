@@ -37,8 +37,9 @@ The spec says exactly what the user sees and can do, so that it can be tested. H
    - Each AC is one scenario with concrete example data and a clear result. If two people could disagree on
      whether it passed, rewrite it.
 5. **Ask for approval**, with a link to the file: "spec.md is ready, please review it. Approve?" List the decisions
-   you made that neither the intent nor the user's answers gave you. Offer **Approve** and **Change something**, then
-   stop. What counts as approval is in the sdlc instructions ("Gates"), and how to record it in
+   you made that neither the intent nor the user's answers gave you. Offer the two gate replies, then stop.
+   The replies and what counts as approval are in the sdlc instructions ("Gates"), how to record it in
    `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`.
 
-After approval, say that the plan is next (`/sdlc:plan-work <n>`). Don't start it in the same turn.
+After approval: on "Approve and start the plan", start it (`/sdlc:plan-work <n>`) in the same turn; on
+"Approve", say that the plan is next: "continue" or `/sdlc:plan-work <n>`.

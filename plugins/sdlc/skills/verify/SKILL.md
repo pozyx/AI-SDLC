@@ -61,7 +61,8 @@ The project's commands, folders and how to start the app come from its profile `
 6. **Write `verify.md`** next to the plan, from [template.md](template.md). Keep `Status: draft`, fill in every section and
    remove the template's `<...>` hints. Every row says what was actually seen.
 7. **Ask for approval**, with a link to the file: "verify.md is ready, please review it. Approve?" Say plainly if anything
-   is waived or not covered. Offer **Approve** and **Change something**, then stop. What counts as approval is in the sdlc
-   instructions ("Gates"), and how to record it in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`.
+   is waived or not covered. Offer the two gate replies, then stop. The replies and what counts as approval are in the
+   sdlc instructions ("Gates"), how to record it in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`.
 
-After approval, say that the review before the PR is next (`/sdlc:review-work <n>`). Don't start it in the same turn.
+After approval: on "Approve and start the review", start it (`/sdlc:review-work <n>`) in the same turn; on
+"Approve", say that the review before the PR is next: "continue" or `/sdlc:review-work <n>`.
