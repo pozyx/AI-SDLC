@@ -28,8 +28,9 @@ The intent says what problem we solve and why, never how. It is the first gate: 
    - Include what must keep working as it does now.
    - Out of scope names the things a reader might expect and won't get.
 5. **Ask for approval**, with a link to the file: "intent.md is ready, please review it. Approve?" List the decisions
-   you made that neither the issue nor the user's answers gave you. Offer **Approve** and **Change something**, then
-   stop. What counts as approval is in the sdlc instructions ("Gates"), and how to record it in
+   you made that neither the issue nor the user's answers gave you. Offer the two gate replies, then stop.
+   The replies and what counts as approval are in the sdlc instructions ("Gates"), how to record it in
    `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`.
 
-After approval, say that the spec is next (`/sdlc:spec <n>`). Don't start it in the same turn.
+After approval: on "Approve and start the spec", start it (`/sdlc:spec <n>`) in the same turn; on "Approve",
+say that the spec is next: "continue" or `/sdlc:spec <n>`.

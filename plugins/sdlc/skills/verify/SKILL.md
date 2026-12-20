@@ -56,12 +56,16 @@ The project's commands, folders and how to start the app come from its profile `
    - Browser tools not available: say so and ask what to do. Never write Pass for a step that didn't run.
    - Save a screenshot of the main result as `smoke-test.png` next to `verify.md`. Stop all app instances you started when done.
 5. **Handle what failed.** Don't fix it yourself. List it, say what you suggest (fix, or waive with a reason),
-   and ask. A fix is the build stage's work: a test first if one could catch it, then the code, committed. After that,
+   and ask. When the user has to check something themselves (a file in a program you can't run, a
+   device), the message gives all they need: the file's full path (under WSL also its Windows path,
+   `\\wsl.localhost\<distro>\…`), what to open it with and what to look for. An attachment is extra, never the only
+   pointer. A fix is the build stage's work: a test first if one could catch it, then the code, committed. After that,
    `/sdlc:verify <n>` runs again on the new commit and redoes the rows the fix touches; the row then reads "Failed, fixed in `<sha>`, pass".
 6. **Write `verify.md`** next to the plan, from [template.md](template.md). Keep `Status: draft`, fill in every section and
    remove the template's `<...>` hints. Every row says what was actually seen.
 7. **Ask for approval**, with a link to the file: "verify.md is ready, please review it. Approve?" Say plainly if anything
-   is waived or not covered. Offer **Approve** and **Change something**, then stop. What counts as approval is in the sdlc
-   instructions ("Gates"), and how to record it in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`.
+   is waived or not covered. Offer the two gate replies, then stop. The replies and what counts as approval are in the
+   sdlc instructions ("Gates"), how to record it in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`.
 
-After approval, say that the review before the PR is next (`/sdlc:review-work <n>`). Don't start it in the same turn.
+After approval: on "Approve and start the review", start it (`/sdlc:review-work <n>`) in the same turn; on
+"Approve", say that the review before the PR is next: "continue" or `/sdlc:review-work <n>`.

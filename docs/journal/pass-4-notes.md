@@ -945,3 +945,53 @@ the skills, agents, README and evals, then on ea405f8 (one regression: the narro
 the skills' branch search, fixed in 324bc16) and on 324bc16 (no problems; git refuses `-D` with `--no-merged`, tested).
 Checks green: `build-and-test`, `hook-tests`, `claude-review` (no issues). Approved for merge by Martin on 2026-12-16
 (in chat).
+
+## Plugin trial on #6 CSV export (2026-12-20)
+
+One full work item with the installed plugin, tutor mode off in the trial session, and a tutoring session beside it
+that only read and answered (from its notes). Process ideas from it are in `docs/process-log.md`, dated 2026-12-20.
+
+**Outcome.** #6 is done: PR #43 merged on 2026-12-20 at 16:13 UTC as `133637b`, pinned to the approved head `26063fc`
+after the checks passed on it again; the PR closed issue #6; local `main` pulled; branch `6-csv-export` kept. The
+session title went from `[intent]` to `[done] #6 csv-export`.
+
+**What the trial showed**
+- **Phase indicator.** The title didn't change at the first prompt: with no branch or work-item folder yet the label is
+  empty, by design. It changed once `intent.md` was written on `6-csv-export`, then at every stage. Two snags, both in
+  the process log: it jumps to the next stage at approval, and a `Status: re-approved` line kept it at `[verify]` until
+  the line went back to the standard form.
+- **"continue" instead of the typed command.** A plain "continue" after the spec approval started `sdlc:plan-work`
+  (the stage skills can be started by Claude, and their descriptions cover "continue a work item whose … is
+  approved"). It also worked at plan → build, which has no skill and relies on the always-on instructions.
+- **Build.** `sdlc:test-writer` wrote 20 tests (15 service, 5 page), red for the right reasons; they were committed on
+  their own (`e3f758e`, tests and stubs only), then code (`3b61691`) and product docs (`65492c0`) in the same turn. The
+  main session changed one of the test writer's tests in the code commit (a bUnit position check) and said so in the
+  commit and its summary.
+- **Verify.** A real-browser smoke test on throwaway data, checked byte for byte; Claude said it couldn't open a
+  spreadsheet and recorded the check as Martin's, "not seen by Claude".
+- **Review.** A fresh `sdlc:code-reviewer` found 3 things (1 fixed, 1 waived, 1 rejected); the fix sent verify back
+  for re-approval and a second fresh review, as the rules say. The reviewer subagent starts with no conversation, so a
+  long main session doesn't reach it; the main session still triages, so Martin's decisions are the check there.
+- **PR checks.** One background `sdlc-pr-status` per push; once it exited early (process log), and the trial session
+  started a second one.
+
+**Martin's decisions**
+- Keep `[review]` as the label from the code review through the PR to the merge.
+- Gates: two replies, **Approve** and **Approve and start <next stage>** (may still be reconsidered).
+- Support teams in the plugin (setup asks how many human approvals a PR needs; the ruleset enforces it; review-work
+  waits for them) together with the other findings, at the retro after this trial. Then a new trial pass to test all
+  of it, ideally with a friend's GitHub account as the second team member.
+
+**Lessons**
+- Clearing context between stages loses nothing that counts: the work-item files are the memory. Nothing prompts it
+  yet, though.
+- A rule that a script parses (the status line) needs exactly one form, written down, and a parser that tolerates the
+  likely slip.
+
+## Retro after the trial, PR #45 (2026-12-20)
+
+`/sdlc:retro` over 2026-12-11 to 2026-12-20; record `docs/retros/2026-12-20.md` (15 suggestions: 12 accepted, one
+of them from Martin's own answer, and 3 changed by Martin; team review gets its own design next). Reviews: `sdlc:code-reviewer` on
+c051576 (3 fixed, 1 waived), on 0797b96 (one cosmetic nit waived). Checks green on 4224942: `build-and-test`,
+`hook-tests`, `claude-review` (no issues). Trigger evals: 18 cases, all pass.
+Approved for merge by Martin on 2026-12-20 (in chat)

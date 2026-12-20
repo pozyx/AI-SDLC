@@ -46,9 +46,9 @@ written before it's approved.
    keep planning, change the draft and try again. Then create the branch if there's none yet, and save the draft as `plan.md` next to the spec.
    From then on `plan.md` is the only copy that counts: later changes go there, not in plan mode's file.
 7. **Ask for approval**, with a link to the file: "plan.md is ready, please review it. Approve?" List the decisions
-   you made that neither the spec nor the user's answers gave you. Offer **Approve** and **Change something**, then
-   stop. What counts as approval is in the sdlc instructions ("Gates"), and how to record it in
+   you made that neither the spec nor the user's answers gave you. Offer the two gate replies, then stop.
+   The replies and what counts as approval are in the sdlc instructions ("Gates"), how to record it in
    `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`.
 
-After approval, say what the plan's first step is: the build follows "Build" in the sdlc instructions. Don't start it in
-the same turn.
+After approval: on "Approve and start the build", start it in the same turn ("Build" in the sdlc instructions);
+on "Approve", say what the plan's first step is and that "continue" starts the build.

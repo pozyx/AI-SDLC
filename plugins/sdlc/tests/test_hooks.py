@@ -5,12 +5,14 @@ Self-contained: the cases build throwaway git repos with their own project profi
 depend on the repo the plugin is developed in. Claude Code's config folder (CLAUDE_CONFIG_DIR) and the plugin's data
 folder (CLAUDE_PLUGIN_DATA) point at throwaway folders too.
 """
+import glob
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
@@ -188,6 +190,10 @@ EDIT = [
     ("Grep", {"pattern": "TODO", "path": "src"}, None), ("Grep", {"pattern": "TODO"}, None),
     ("Glob", {"pattern": "**/.answers/*"}, "deny"), ("Glob", {"pattern": "*", "path": "docs/.answers"}, "deny"),
     ("Glob", {"pattern": "docs/*.md"}, None),
+    # MultiEdit is an edit tool like the others (hook-test gaps, retro 2026-12-20).
+    ("MultiEdit", {"file_path": "docs/.answers/x.md", "edits": [{"old_string": "a", "new_string": "b"}]}, "deny"),
+    ("MultiEdit", {"file_path": ".claude/sdlc.json", "edits": [{"old_string": "a", "new_string": "b"}]}, "ask"),
+    ("MultiEdit", {"file_path": "src/a.cs", "edits": [{"old_string": "a", "new_string": "b"}]}, None),
 ]
 EDIT_PROFILES = [
     (BARE, "Edit", {"file_path": "docs/.answers/x.md"}, None), (BARE, "Edit", {"file_path": ".github/workflows/ci.yml"}, "ask"),
@@ -283,11 +289,19 @@ case "$1 $2" in
       green) [[ " $* " == *" --watch "* ]] && exit 0; printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0 ;;
       fail) printf 'build\tfail\t1s\thttps://x/job/222\t\n'; exit 1 ;;
       pending|slow) [[ " $* " == *" --watch "* ]] && sleep 30; printf 'build\tpending\t0\thttps://x/job/333\t\n'; exit 8 ;;
+      late)  # a second check registers after the first watch ended (PR #43): pending until the second watch
+        n=$(cat "$FAKE_GH_STATE" 2>/dev/null || echo 0)
+        [[ " $* " == *" --watch "* ]] && { echo $((n + 1)) > "$FAKE_GH_STATE"; exit 0; }
+        (( n >= 2 )) && { printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0; }
+        printf 'build\tpass\t1s\thttps://x/job/111\t\nreview\tpending\t0\thttps://x/job/444\t\n'; exit 8 ;;
       nochecks) echo "no checks reported on the 'b' branch" >&2; exit 1 ;;
       noauth) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;;
     esac ;;
   "pr view") [[ " $* " == *headRefOid* ]] && echo abc1234 || echo "--- claude at t"; echo "Review text" ;;
-  "pr list") echo "#7  2026-12-12T10:00:00Z  A merged PR" ;;
+  "pr list")
+    if [[ " $* " == *" --json "* && " $* " != *" --template "* ]]; then
+      [[ $FAKE_GH_MODE == prjson ]] && echo '[{"number":9,"title":"Tags","state":"OPEN","closingIssuesReferences":[{"number":37,"title":"Tags"}]}]' || echo '[]'
+    else echo "#7  2026-12-12T10:00:00Z  A merged PR"; fi ;;
   "repo view") echo owner/repo ;;
   "run view") echo "FAILED LOG LINE" ;;
   "api repos/owner/repo/pulls/7/comments") echo "--- claude on a.cs:3" ;;
@@ -301,15 +315,21 @@ FAKE_PATH = {"PATH": f"{FAKE_BIN}:{os.environ['PATH']}"}
 
 def script_cases():
     """bin/ scripts against a fake gh, with the waits shortened (review of the first version, Pass 4)."""
-    env = {**os.environ, **FAKE_PATH, "PR_STATUS_TIMEOUT": "3", "PR_STATUS_FIRST_WAIT": "1", "PR_STATUS_POLL": "1"}
+    state = os.path.join(BASE, "fake-gh-state")
+    env = {**os.environ, **FAKE_PATH, "PR_STATUS_TIMEOUT": "3", "PR_STATUS_FIRST_WAIT": "1", "PR_STATUS_POLL": "1",
+           "FAKE_GH_STATE": state}
     for mode, args, code, text in [
         ("green", ["7"], 0, "Review text"), ("green", ["7", "--now"], 0, "claude on a.cs:3"),
         ("fail", ["7"], 1, "FAILED LOG LINE"), ("pending", ["7", "--now"], 8, "still running"),
         ("slow", ["7"], 2, "Timed out"), ("nochecks", ["7"], 2, "No checks listed"),
         ("noauth", ["7"], 2, "gh auth login"), ("green", ["x"], 2, "usage"),
+        ("late", ["7"], 0, "Review text"),  # waits again for a check that registered late (PR #43)
     ]:
+        if os.path.exists(state):
+            os.remove(state)
+        budget = {"PR_STATUS_TIMEOUT": "20"} if mode == "late" else {}  # room on a slow runner (retro review)
         r = subprocess.run([os.path.join(BIN, "sdlc-pr-status"), *args], capture_output=True, text=True, timeout=30,
-                           env={**env, "FAKE_GH_MODE": mode})
+                           env={**env, "FAKE_GH_MODE": mode, **budget})
         out = r.stdout + r.stderr
         yield r.returncode == code and text in out, f"{r.returncode:<5} PR    {mode} {' '.join(args)}"
 
@@ -601,18 +621,21 @@ def phase_cases():
     item = os.path.join(root, "docs", "work", "37-due-date-filter")
     ok, draft = "# X\n\nStatus: approved by A on 2026-12-15 (in chat)\n", "# X\n\nStatus: draft\n"
     steps = [
-        ({}, "intent"), ({"intent": draft}, "intent"), ({"intent": ok}, "spec"), ({"spec": draft}, "spec"),
-        ({"spec": ok}, "plan"), ({"plan": ok}, "build"), ({"verify": draft}, "verify"), ({"verify": ok}, "review"),
-        ({"review": "# R\n\nPR: #9\n"}, "review"), ({"review": "# R\n\nApproved for merge by A on 2026-12-15\n"}, "done"),
+        ({}, "intent"), ({"intent": draft}, "intent"), ({"intent": ok}, "intent ✓"), ({"spec": draft}, "spec"),
+        ({"spec": ok}, "spec ✓"), ({"plan": draft}, "plan"), ({"plan": ok}, "build"), ({"verify": draft}, "verify"),
+        ({"verify": ok}, "verify ✓"), ({"review": "# R\n\nPR: #9\n"}, "review"),
+        ({"review": "# R\n\nApproved for merge by A on 2026-12-15\n"}, "done"),
+        ({"verify": "# X\n\nStatus: re-approved by A on 2026-12-20 (in chat)\n"}, "done"),  # the likely slip
         ({"spec": draft}, "spec"),  # a late change sends an earlier stage back to draft
         ({"spec": "# X\n\nStatus: not approved yet\n"}, "spec"),
+        ({"spec": "# X\n\nStatus:\napproved by A\n"}, "spec"),  # "approved" on the next line isn't the Status line
     ]
     os.makedirs(item)
     for files, want in steps:
         for name, text in files.items():
             write(item, f"{name}.md", text)
         got = phase.label(root)
-        yield got == f"[{want}] #37 due-date-filter", f"{want:6} Phase {got}"
+        yield got == f"[{want}] #37 due-date-filter", f"{want:8} Phase {got}"
     yield phase.label(root, "feat/37-due-date-filter").startswith("[spec] #37"), "      Phase branch with a prefix"
     yield phase.label(root, "main") == "", "      Phase no work item: no label"
     yield phase.label(root, "137-other") == "", "      Phase 137 isn't 37"
@@ -664,6 +687,11 @@ def phase_cases():
     yield line(sl, root) == (0, rs + want + "\n"), "      Line  the phase"
     yield line(sl, os.path.join(item)) == (0, rs + want + "\n"), "      Line  from a subfolder"
     yield line(sl, main_repo) == (0, ""), "      Line  no work item: nothing"
+    os.remove(os.path.join(item, "review.md"))  # back to "[verify ✓]": a non-ASCII label
+    r = subprocess.run([sl], input=json.dumps({"workspace": {"current_dir": root}}).encode(), capture_output=True, cwd=BASE,
+                       env={**ENV, "PYTHONIOENCODING": "cp1252"}, timeout=30)
+    yield r.returncode == 0 and "[verify ✓] #37".encode() in r.stdout, "      Line  ✓ on a non-UTF-8 stdout"
+    write(item, "review.md", "# R\n\nApproved for merge by A on 2026-12-15\n")
     yield line(sl, BASE) == (0, ""), "      Line  outside a repo: nothing"
     yield line(sl, root, "--then", "grep -o hello") == (0, f"{rs}{want}\nhello\n"), "      Line  --then: the phase, then theirs (same input)"
     yield line(sl, main_repo, "--then", "echo mine") == (0, "mine\n"), "      Line  --then, no work item: theirs only"
@@ -680,6 +708,81 @@ def phase_cases():
     os.chmod(gone, 0o755)
     yield line(gone, root, "--then", "echo mine") == (0, "mine\n"), "      Stub  plugin gone: still the user's own line"
     yield line(gone, root) == (0, ""), "      Stub  plugin gone, no --then: nothing"
+
+
+def gap_cases():
+    """The hook-test gaps the plugin's second review listed (process log 2026-12-15, retro 2026-12-20)."""
+    def stop(root):
+        out = run("stop_tests.py", {"cwd": root}, root).stdout
+        return json.loads(out) if out.strip() else None
+
+    def tail(got):
+        return got["reason"].split("\n\n", 1)[-1] if got else ""
+
+    no_test = make_repo("gap-notest", {"paths": {"code": ["src/"]}})
+    write(no_test, "src/a.cs", "a")
+    yield stop(no_test) is None, "      Stop  no test command: does nothing"
+    red = "printf 'head\\nFAIL: x\\nlast line\\n'; exit 1"
+    plain = make_repo("gap-nolines", {"commands": {"test": red}})
+    write(plain, "src/a.cs", "a")
+    yield tail(stop(plain)) == "head\nFAIL: x\nlast line", "block Stop  no failureLines: the end of the output"
+    bad_re = make_repo("gap-badre", {"commands": {"test": red}, "stopTests": {"failureLines": "["}})
+    write(bad_re, "src/a.cs", "a")
+    yield tail(stop(bad_re)) == "head\nFAIL: x\nlast line", "block Stop  bad failureLines regex: the end of the output"
+    long = make_repo("gap-long", {"commands": {"test": f"{sys.executable} -c \"print('E' * 9000)\"; exit 1"}})
+    write(long, "src/a.cs", "a")
+    yield tail(stop(long)) == "E" * 4000, "block Stop  long output: cut at 4000 characters"
+
+    def edit(root, rel):
+        return run("format_on_edit.py", {"cwd": root, "tool_name": "Edit", "tool_input": {"file_path": rel}}, root)
+
+    two = make_repo("gap-fmt", {"commands": {"format": [{"match": r"\.txt$", "run": "echo first > {file}"},
+                                                        {"match": r"\.txt$", "run": "echo second > {file}"}]}})
+    write(two, "a.txt", "x\n")
+    edit(two, "a.txt")
+    yield open(os.path.join(two, "a.txt")).read() == "first\n", "      Fmt   two entries match: only the first runs"
+    bad_fmt = make_repo("gap-fmt-re", {"commands": {"format": [{"match": "[", "run": "true"}]}})
+    write(bad_fmt, "a.txt", "x\n")
+    r = edit(bad_fmt, "a.txt")
+    yield r.returncode == 1 and "bad regex" in r.stderr, "      Fmt   bad regex: hook error naming it"
+
+    data = ENV["CLAUDE_PLUGIN_DATA"]
+    old, new = write(data, "rules-gap-old.json", "{}"), write(data, "rules-gap-new.json", "{}")
+    then = time.time() - 20 * 86400
+    os.utime(old, (then, then))
+    run("session_context.py", {"cwd": REPO, "source": "startup", "session_id": "gap"}, REPO)
+    yield not os.path.exists(old) and os.path.exists(new), "      Rule  startup prunes state older than 14 days"
+
+    def touch(session):
+        event = {"cwd": REPO, "session_id": session, "tool_name": "Read", "tool_input": {"file_path": "docs/work/1-x/a.md"}}
+        return context(run("plugin_rules.py", event, REPO).stdout)
+
+    touch("gap-r")
+    out = run("session_context.py", {"cwd": REPO, "source": "resume", "session_id": "gap-r"}, REPO).stdout
+    yield "Session context (resume)" in out and touch("gap-r") == "", "      Start resume: rules not added again"
+    stub = os.path.join(data, "sdlc-statusline")
+    write(data, "sdlc-statusline", "old")
+    run("session_context.py", {"cwd": REPO, "source": "startup", "session_id": "gap-s"}, REPO)
+    yield os.path.join(PLUGIN, "bin", "sdlc-statusline") in open(stub).read(), "      Stub  stale stub rewritten"
+    tmp = os.path.join(BASE, "gap-tmp")
+    os.makedirs(tmp)
+    r = run("session_context.py", {"cwd": REPO, "source": "startup"}, REPO, {"CLAUDE_PLUGIN_DATA": "", "TMPDIR": tmp})
+    yield r.returncode == 0 and "# The sdlc process" in r.stdout, "      Start no CLAUDE_PLUGIN_DATA: still runs"
+    pr_repo = make_repo("gap-pr", {}, branch="37-tags")
+    out = run("session_context.py", {"cwd": pr_repo, "source": "startup"}, pr_repo,
+              {**FAKE_PATH, "FAKE_GH_MODE": "prjson"}).stdout
+    yield "- PR #9 (open): Tags; closes #37 Tags" in out, "      Start the branch's PR named"
+
+    known = {"ciCheck", "reviewCheck", "defaultBranch", "setup", "build", "test"}
+    for path in sorted(glob.glob(os.path.join(PLUGIN, "templates", "**", "*"), recursive=True)):
+        if not os.path.isfile(path):
+            continue
+        text = open(path).read()
+        found = set(re.findall(r"(?<!\$)\{\{(\w+)\}\}", text))
+        yield found <= known, f"      Tmpl  {os.path.relpath(path, PLUGIN)}: placeholders known" + \
+            (f" (unknown {sorted(found - known)})" if found - known else "")
+    filled = re.sub(r"\{\{\w+\}\}", "x", open(os.path.join(PLUGIN, "templates", "github", "ruleset.json")).read())
+    yield bool(json.loads(filled)["rules"]), "      Tmpl  ruleset.json is JSON once filled"
 
 
 def package_cases():
@@ -725,7 +828,7 @@ def package_cases():
 
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
-                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(),
+                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *gap_cases(),
                   *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))

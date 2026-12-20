@@ -70,7 +70,9 @@ def main(argv: list[str]) -> int:
     if theirs:
         out.append(theirs)
     if out:
-        print("\n".join(out))
+        # Bytes, not print(): the phase can hold "✓", which a non-UTF-8 stdout (e.g. cp1252) can't encode (retro review).
+        sys.stdout.buffer.write(("\n".join(out) + "\n").encode("utf-8"))
+        sys.stdout.flush()
     return 0
 
 

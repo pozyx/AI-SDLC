@@ -42,9 +42,10 @@ taken, ask.
 ## Gates
 
 - On approval Claude writes the line itself: `Status: approved by <approver> on <date> (in chat)`, commits it with the
-  file, and continues. `<approver>` is the first name of the person who approved (in a local session from
+  file, and goes on to the next stage only on "Approve and start …". `<approver>` is the first name of the person who approved (in a local session from
   `git config user.name`), never a bot's name. The approver's responsibility for having read it is the same as with a
-  file edit.
+  file edit. A re-approval writes the same line with the new date, never "re-approved" (the phase indicator reads it);
+  what was re-checked, and for which commit, goes in the file's body (in `verify.md`, its re-verification section).
 - Where the gate is recorded: **where GitHub can record and enforce a gate, GitHub is the record; where it can't, an
   explicit line in the file.** Intent, spec, plan and verify come before any PR, so they are lines in the file. The
   merge gate is GitHub's Approve in a team; a PR author can't approve their own PR, so for one person it's a line in

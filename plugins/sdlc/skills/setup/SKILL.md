@@ -115,7 +115,8 @@ Merge into it:
 - `permissions.allow`: read-only git and gh: `Bash(git status *)`, `Bash(git diff *)`, `Bash(git log *)`,
   `Bash(git branch --show-current)`, `Bash(git branch --list *)`, `Bash(git branch -a)`,
   `Bash(git branch -a --no-merged *)` (the branch search in `work-items.md`; not `Bash(git branch *)` or
-  `Bash(git branch -a *)`, which would also allow `-D`), `Bash(gh issue view *)`, `Bash(gh issue list *)`,
+  `Bash(git branch -a *)`, which would also allow `-D`; git refuses `-D` together with `--no-merged`, exit 129, so
+  this one only lists), `Bash(gh issue view *)`, `Bash(gh issue list *)`,
   `Bash(gh pr view *)`, `Bash(gh pr list *)`, `Bash(gh pr checks *)`. The plugin's scripts: `Bash(sdlc-pr-status *)`,
   `Bash(sdlc-retro-gather)`, `Bash(sdlc-retro-gather *)`. Each profile command as `Bash(<command>)` and
   `Bash(<command> *)`; a format command up to its first `{`, e.g. `Bash(dotnet format *)`.
@@ -218,8 +219,8 @@ Finish with a short list: what was written, what was skipped and why, and what t
 
 ## 10. Check mode
 
-Read only: no writes, and no questions until the report is done (the `gh api` reads may still ask for permission: `gh
-api` is on the ask list). Report a table with one row per item: **ok**, **missing**, **drift** (differs from what
+Read only: no writes, and no questions until the report is done (the `gh api` reads may still ask for permission:
+`gh api` is on the ask list). Report a table with one row per item: **ok**, **missing**, **drift** (differs from what
 setup would write) or **off** (a guard that doesn't run, and why), and what to do about it.
 - **Tools:** `python3`, `git`, `gh` and `gh auth status`; each profile command on the PATH.
 - **Profile:** valid JSON, only known keys (a misspelt key is ignored without a word), a test command (without one the
