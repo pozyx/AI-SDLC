@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using TodoApp.Data;
 using TodoApp.Models;
@@ -176,5 +178,44 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         return string.IsNullOrEmpty(text) || item.Title.Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 
-    public Task<CsvExport> ExportCsvAsync() => throw new NotImplementedException();
+    /// <summary>
+    /// Every saved task as CSV (#6): a header, then one row per task in the default order. UTF-8 with a byte-order
+    /// mark, so Excel reads non-English letters correctly; rows end in CRLF.
+    /// </summary>
+    public async Task<CsvExport> ExportCsvAsync()
+    {
+        var csv = new StringBuilder();
+        AppendRow(csv, "Title", "Done", "Due date", "Tags", "Priority");
+        foreach (var item in await GetAllAsync())
+        {
+            AppendRow(csv,
+                item.Title,
+                item.IsCompleted ? "Yes" : "No",
+                item.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
+                string.Join(", ", item.Tags.Select(t => t.Name)),
+                item.Priority.ToString());
+        }
+
+        var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        byte[] content = [.. encoding.GetPreamble(), .. encoding.GetBytes(csv.ToString())];
+        var fileName = $"tasks-{clock.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv";
+        return new CsvExport(fileName, content);
+    }
+
+    private static void AppendRow(StringBuilder csv, params string[] cells) =>
+        csv.Append(string.Join(',', cells.Select(CsvCell))).Append("\r\n");
+
+    // A value a spreadsheet would read as a formula gets a ' in front, so it shows as text. Then a value with a
+    // comma, quote or line break is quoted, with inner quotes doubled.
+    private static string CsvCell(string value)
+    {
+        if (value.Length > 0 && value[0] is '=' or '+' or '-' or '@')
+        {
+            value = "'" + value;
+        }
+
+        return value.IndexOfAny([',', '"', '\r', '\n']) >= 0
+            ? "\"" + value.Replace("\"", "\"\"") + "\""
+            : value;
+    }
 }

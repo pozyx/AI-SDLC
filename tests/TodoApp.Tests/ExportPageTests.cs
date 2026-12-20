@@ -66,10 +66,11 @@ public sealed class ExportPageTests : IDisposable
         var page = RenderHome();
 
         AssertPlainDownloadLink(page);
-        var sort = page.Find("button.todo-sort");
-        Assert.True(
-            sort.CompareDocumentPosition(ExportLink(page)).HasFlag(DocumentPositions.Following),
-            "The export link should come after the Sort by priority button.");
+        // The element right after the Sort by priority button. (bUnit wraps found elements, so comparing
+        // positions of two separately found elements isn't reliable.)
+        var next = page.Find("button.todo-sort").NextElementSibling;
+        Assert.True(next is not null && next.ClassList.Contains("todo-export"),
+            "The export link should come right after the Sort by priority button.");
     }
 
     // AC3

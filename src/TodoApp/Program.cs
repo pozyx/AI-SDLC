@@ -37,6 +37,14 @@ app.UseHttpsRedirection();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
+// CSV export (#6): the page links here with a download link; all rules are in the service.
+app.MapGet("/export.csv", async (ITodoService todos) =>
+{
+    var export = await todos.ExportCsvAsync();
+    return Results.File(export.Content, "text/csv", export.FileName);
+});
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

@@ -55,6 +55,8 @@
 
     <button type="button" class="todo-sort" aria-pressed="@(sortByPriority ? "true" : "false")"
             @onclick="() => sortByPriority = !sortByPriority">Sort by priority</button>
+    @* A plain download link, so the browser fetches the file itself and nothing on the page changes (#6). *@
+    <a class="todo-export" href="export.csv" download>Export CSV</a>
 
     @if (items is null || visible is null)
     {
