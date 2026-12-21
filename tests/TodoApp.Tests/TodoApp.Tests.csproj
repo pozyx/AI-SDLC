@@ -10,6 +10,9 @@
   <ItemGroup>
     <PackageReference Include="bunit" Version="2.15.2" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <!-- Not used directly: lifts the version bunit brings in (10.0.13) above GHSA-rqwp-67g9-2w53.
+         Remove it once bunit itself brings in 10.0.16 or later (#44). -->
+    <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
