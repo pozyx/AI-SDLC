@@ -1063,3 +1063,7 @@ Approved for merge by Martin on 2026-12-21 (in chat)
   rounds here; they stayed small, and each round found less.
 - A sub-session shares the checkout: it doesn't switch branches on its own, only when Martin asks (he did, after the
   merge).
+
+PR #47 (these notes, the trial pass 2 plan entry, a process-log line): `sdlc:code-reviewer` on 055846b, no findings;
+checks green on 055846b.
+Approved for merge by Martin on 2026-12-21 (in chat)
