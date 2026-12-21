@@ -299,13 +299,15 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   required, and each seen recently where it runs: the CI check on `<default>`'s latest commit, the review check (it
   runs only on pull requests) on the latest PR into `<default>`.
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
-  `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than `<default>`'s file (or than
-  `<default>`'s profile when there is no file on `<default>`) on any field, even when it's stricter on another, is one
-  of 9.4's in-between states, which check mode can't always tell apart: a loosening whose PR is still to open or merge,
-  a loosening whose PR was abandoned, or a tightening whose `PUT` is still to do. Report it as drift naming the readings
-  and what each needs (merge the PR; 9.4's undo; or run `/sdlc:setup` for the `PUT`); an open PR that changes
-  `.github/rulesets/` (`gh pr list --search`) points to the first. Never report it as a mistake to undo. A live ruleset
-  only stricter than the file is plain drift, to fix with `/sdlc:setup`.
+  `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than `<default>`'s file, or
+  `<default>`'s profile when there is no file (both read from GitHub, e.g.
+  `gh api repos/<owner>/<repo>/contents/.github/rulesets/<default>.json?ref=<default>`, so a stale checkout can't
+  mislead), on any field, even when it's stricter on another, is one of 9.4's in-between states, which check mode can't
+  always tell apart: a loosening whose PR is still to open or merge, a loosening whose PR was abandoned, or a tightening
+  whose `PUT` is still to do. Report it as drift naming the readings and what each needs (merge the PR; 9.4's undo; or
+  run `/sdlc:setup` for the `PUT`); an open PR that changes `.github/rulesets/` (`gh pr list --search`) points to the
+  first. Never report it as a mistake to undo. A live ruleset only stricter than the file is plain drift, to fix with
+  `/sdlc:setup`.
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 
 End with the number of items to fix, and that `/sdlc:setup` proposes exactly those.
