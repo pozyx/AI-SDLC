@@ -266,12 +266,27 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   only a second person can show (review requested → GitHub refuses the merge → approval → merge).
   - **Roles:** Martin is the author; a friend with their own GitHub account is the reviewer. They need write access
     (only those approvals count) and review on GitHub; they don't run Claude Code.
-  - **Before it:** the friend's write access; `/sdlc:setup` to switch this repo to team mode (`github.requiredApprovals`
-    1, `github.reviewers`, the ruleset with last-push approval); picking one small issue, so the trial is about the
-    flow: #44 (the NU1903 dependency) or #37 (the one the first trial didn't reach).
+  - **Issue: #44** (Martin, 2026-12-21: "this is not about the complexity of the issue, but about the review flow").
+  - **Steps, each in a new session** (decided 2026-12-21 in the first trial's tutoring session):
+    0. The friend has accepted the collaborator invitation (write access counts only then). Martin invited them on
+       2026-12-21; check it was accepted.
+    1. **Setup**, an ordinary session: `/sdlc:setup`; answer required approvals **1** and reviewers **the friend's
+       login**. Its PR still merges solo; then it updates the live ruleset (1 approval, last-push approval). From then
+       on **every** PR into `main` needs the friend's approval, docs and notes PRs too.
+    2. **Tutoring session**, started with "Tutoring session beside the plugin trial (pass 2)": reads this entry, stays
+       read-only while the trial runs (`tutor-mode.md`).
+    3. **Trial session**, started with "Plugin trial session: tutor mode off. /sdlc:intent 44": intent to merge.
+  - **The review round, on purpose:** when review-work requests the review and stops, the friend opens the PR on
+    GitHub, **Review changes → Request changes**, with a comment like: "Please add a comment next to the reference
+    saying why it's there (it pins a transitive package because of advisory GHSA-rqwp-67g9-2w53) and when it can be
+    removed" (or the same request in whatever form the fix takes). Martin says "continue": review-work sees the
+    changes requested, fixes it as build work, updates `review.md` in the same push and re-requests. The friend
+    approves; Martin says "continue", then "merge".
   - **To watch:** the `[approval]` phase while waiting; that nothing is pushed after the approval; how review-work
-    counts the reviews (the `reviews` JSON is untested live); a fix after a review comment (re-request, same push).
-  - **After it:** course notes, then `/sdlc:retro`. Decide whether this repo stays in team mode.
+    counts the reviews (the `reviews` JSON is untested live); the fix after "Request changes" (re-request, same push);
+    the new gate replies and `✓` labels.
+  - **After it**, in the tutoring session: course notes, then `/sdlc:retro`. Decide whether this repo stays in team
+    mode (if not, `/sdlc:setup` back to 0 approvals).
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
