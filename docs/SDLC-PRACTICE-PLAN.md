@@ -272,9 +272,11 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
        2026-12-21; check it was accepted.
     1. **Setup**, an ordinary session, once this plan entry and sdlc 0.3.1 are merged: `/sdlc:setup`; answer required
        approvals **1** and reviewers **the friend's login**. The profile and the ruleset copy go in one PR that still
-       merges solo; then setup tightens the live ruleset (1 approval, last-push approval). From then on every PR into
-       `main` needs the friend's approval: #44's is the only one they see if nothing else merges between setup and
-       #44 (keep course notes on their branch until after the switch back).
+       merges solo. Setup stops there; once the PR is merged, run `/sdlc:setup` again: it tightens the live ruleset (1
+       approval, last-push approval). Before starting #44, `/sdlc:setup check` must show the ruleset at 1 approval, or
+       #44 merges without the review round. From then on every PR into `main` needs the friend's approval: #44's is the
+       only one they see if nothing else merges between setup and #44 (keep course notes on their branch until after the
+       switch back).
     2. **Tutoring session**, started with "Tutoring session beside the plugin trial (pass 2)": reads this entry, stays
        read-only while the trial runs (`tutor-mode.md`).
     3. **Trial session**, started with "Plugin trial session: tutor mode off. /sdlc:intent 44": intent to merge.
