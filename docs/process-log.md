@@ -19,3 +19,6 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   found nothing (pass4/trial2-steps: setup's ruleset order). No bugs after round 3; each round found new, smaller edge
   cases. The process has no stopping rule for suggestion-only rounds; Martin chose to fix all to see where it goes.
   (pass4/trial2-steps)
+- 2026-12-21: The ruleset template and setup 9.4 don't know `require_extra_approval_for_unattributed_changes` (GitHub's
+  Copilot setting, on by default). This repo's file now sets it, but a fill from the template would drop it.
+  (sdlc-setup)
