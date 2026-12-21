@@ -226,14 +226,14 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    is the user's call. When a ruleset already covers `<default>`, fill and compare its file (9.4, which also finds a
    missing id) before this commit: a changed file goes in this PR, and 9.4 says whether the live update comes before the
    merge (loosening) or after it (tightening).
-4. **Ruleset**, once the CI and review checks have run on `<default>`: in a new project, after the setup PR is merged.
-   Before that, say so and stop: running `/sdlc:setup` again later picks it up. The ruleset protects `<default>`: no
-   deletion or force push, changes only through PRs with review threads resolved, both checks required, and in team mode
-   the profile's number of approvals, the last push approved by someone else. It needs admin rights
-   (`viewerPermission`), and GitHub's free plan has no rulesets for private repos: then say so and skip. Fill
-   `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json` (`{{ciCheck}}`, `{{reviewCheck}}`; leave out a check that
-   doesn't run), `{{requiredApprovals}}` (the profile's `github.requiredApprovals`, 0 when missing) and
-   `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`), and keep it as
+4. **Ruleset**, once the CI and review checks have run on `<default>`: in a new project, after the setup PR is merged;
+   on a re-run where they have already run, at once. Before that, say so and stop: running `/sdlc:setup` again later
+   picks it up. The ruleset protects `<default>`: no deletion or force push, changes only through PRs with review
+   threads resolved, both checks required, and in team mode the profile's number of approvals, the last push approved by
+   someone else. It needs admin rights (`viewerPermission`), and GitHub's free plan has no rulesets for private repos:
+   then say so and skip. Fill `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json` (`{{ciCheck}}`, `{{reviewCheck}}`;
+   leave out a check that doesn't run), `{{requiredApprovals}}` (the profile's `github.requiredApprovals`, 0 when
+   missing) and `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`), and keep it as
    `.github/rulesets/<default>.json`. If a ruleset already covers `<default>`, compare and offer to update it instead of
    adding a second; a changed `github.requiredApprovals` is such an update. If the profile has no `github.rulesetId` for
    it, find it as check mode does (list the rulesets) and record it: in the setup PR for an existing ruleset, in its own
@@ -258,10 +258,10 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      `bypass_actors`, `conditions` and `rules`; GitHub's own read-only fields stay out), so no other live difference is
      overwritten; then the file and the profile go in that PR, which merges under the looser rule. If the PR is
      abandoned, `PUT` the file as it is on `<default>`, not the working copy:
-     `git show <default>:.github/rulesets/<default>.json` (a read that prompts), its output saved in the session's
-     scratchpad for `--input`. With no file on `<default>`, fill the template from `<default>`'s profile instead (0
-     approvals when it has none). The profile edit goes with the PR. An abandoned tightening PR needs no undo: nothing
-     went live.
+     `git show <default>:.github/rulesets/<default>.json` (a read that prompts), its output written to a file in the
+     session's scratchpad with the Write tool (no shell redirect) for `--input`. With no file on `<default>`, fill the
+     template from `<default>`'s profile instead (0 approvals when it has none). The profile edit goes with the PR. An
+     abandoned tightening PR needs no undo: nothing went live.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
@@ -301,13 +301,13 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
   `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than `<default>`'s file, or
   `<default>`'s profile when there is no file (both read from GitHub, e.g.
-  `gh api -H "Accept: application/vnd.github.raw" "repos/<owner>/<repo>/contents/<file>?ref=<default>"`, so a stale
-  checkout can't mislead), on any field, even when it's stricter on another, is one of 9.4's in-between states, which
-  check mode can't always tell apart: a loosening whose PR is still to open or merge, a loosening whose PR was
-  abandoned, or a tightening whose `PUT` is still to do. Report it as drift naming the readings and what each needs
-  (merge the PR; 9.4's undo; or run `/sdlc:setup` for the `PUT`); an open PR that changes `.github/rulesets/`
-  (`gh pr list --search`) points to the first. Never report it as a mistake to undo. A live ruleset only stricter than
-  the file is plain drift, to fix with `/sdlc:setup`.
+  `gh api -H "Accept: application/vnd.github.raw" "repos/<owner>/<repo>/contents/<file>?ref=<default>"`, `<file>` being
+  `.github/rulesets/<default>.json` or `.claude/sdlc.json`, so a stale checkout can't mislead), on any field, even when
+  it's stricter on another, is one of 9.4's in-between states, which check mode can't always tell apart: a loosening
+  whose PR is still to open or merge, a loosening whose PR was abandoned, or a tightening whose `PUT` is still to do.
+  Report it as drift naming the readings and what each needs (merge the PR; 9.4's undo; or run `/sdlc:setup` for the
+  `PUT`); an open PR that changes `.github/rulesets/` (`gh pr list --search`) points to the first. Never report it as a
+  mistake to undo. A live ruleset only stricter than the file is plain drift, to fix with `/sdlc:setup`.
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 
 End with the number of items to fix, and that `/sdlc:setup` proposes exactly those.
