@@ -227,20 +227,20 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    missing id) before this commit: a changed file goes in this PR, and 9.4 says whether the live update comes before the
    merge (loosening) or after it (tightening).
 4. **Ruleset**, once the CI and review checks have run on `<default>`: in a new project, after the setup PR is merged;
-   on a re-run where they have already run, at once. Before that, say so and stop: running `/sdlc:setup` again later
-   picks it up. The ruleset protects `<default>`: no deletion or force push, changes only through PRs with review
-   threads resolved, both checks required, and in team mode the profile's number of approvals, the last push approved by
-   someone else. It needs admin rights (`viewerPermission`), and GitHub's free plan has no rulesets for private repos:
-   then say so and skip. Fill `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json` (`{{ciCheck}}`, `{{reviewCheck}}`;
-   leave out a check that doesn't run), `{{requiredApprovals}}` (the profile's `github.requiredApprovals`, 0 when
-   missing) and `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`), and keep it as
-   `.github/rulesets/<default>.json`. If a ruleset already covers `<default>`, compare and offer to update it instead of
-   adding a second; a changed `github.requiredApprovals` is such an update. If the profile has no `github.rulesetId` for
-   it, find it as check mode does (list the rulesets) and record it: in the setup PR for an existing ruleset, in its own
-   PR for a new one. Ask before each `gh api` write, and before a `PUT` show what it changes against the live ruleset
-   (fetched with `gh api repos/<owner>/<repo>/rulesets/<id>`): a setting only the live ruleset has would be lost. The
-   order keeps the PR that records a change from waiting for an approval the change itself adds or removes (at 0
-   approvals, a solo author merges every step alone):
+   on a re-run where they have already run, at once. If the checks haven't run yet, say so and stop: running
+   `/sdlc:setup` again later picks it up. The ruleset protects `<default>`: no deletion or force push, changes only
+   through PRs with review threads resolved, both checks required, and in team mode the profile's number of approvals,
+   the last push approved by someone else. It needs admin rights (`viewerPermission`), and GitHub's free plan has no
+   rulesets for private repos: then say so and skip. Fill `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json`
+   (`{{ciCheck}}`, `{{reviewCheck}}`; leave out a check that doesn't run), `{{requiredApprovals}}` (the profile's
+   `github.requiredApprovals`, 0 when missing) and `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`),
+   and keep it as `.github/rulesets/<default>.json`. If a ruleset already covers `<default>`, compare and offer to
+   update it instead of adding a second; a changed `github.requiredApprovals` is such an update. If the profile has no
+   `github.rulesetId` for it, find it as check mode does (list the rulesets) and record it: in the setup PR for an
+   existing ruleset, in its own PR for a new one. Ask before each `gh api` write, and before a `PUT` show what it
+   changes against the live ruleset (fetched with `gh api repos/<owner>/<repo>/rulesets/<id>`): a setting only the live
+   ruleset has would be lost. The order keeps the PR that records a change from waiting for an approval the change
+   itself adds or removes (at 0 approvals, a solo author merges every step alone):
    - **New ruleset:** `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, with 0 approvals and last-push
      approval off even when the profile asks for more, and the required checks as in the file. Put the id GitHub
      returns in the profile (`github.rulesetId`), and commit it with `.github/rulesets/<default>.json` (the profile's
@@ -257,11 +257,11 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>` and send back only `name`, `target`, `enforcement`,
      `bypass_actors`, `conditions` and `rules`; GitHub's own read-only fields stay out), so no other live difference is
      overwritten; then the file and the profile go in that PR, which merges under the looser rule. If the PR is
-     abandoned, `PUT` the file as it is on `<default>`, not the working copy:
-     `git show <default>:.github/rulesets/<default>.json` (a read that prompts), its output written to a file in the
-     session's scratchpad with the Write tool (no shell redirect) for `--input`. With no file on `<default>`, fill the
-     template from `<default>`'s profile instead, as at the start of 9.4 (0 approvals when it has none). The profile
-     edit goes with the PR. An abandoned tightening PR needs no undo: nothing went live.
+     abandoned, `PUT` the file as it is on `<default>`, not the working copy: read from GitHub as check mode does
+     (`.github/rulesets/<default>.json`, so a stale checkout can't restore an older rule), its output written to a file
+     in the session's scratchpad with the Write tool (no shell redirect) for `--input`. With no file on `<default>`,
+     fill the template from `<default>`'s profile instead, as at the start of 9.4 (0 approvals when it has none). The
+     profile edit goes with the PR. An abandoned tightening PR needs no undo: nothing went live.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
