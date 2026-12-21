@@ -270,9 +270,10 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   - **Steps, each in a new session** (decided 2026-12-21 in the first trial's tutoring session):
     0. The friend has accepted the collaborator invitation (write access counts only then). Martin invited them on
        2026-12-21; check it was accepted.
-    1. **Setup**, an ordinary session: `/sdlc:setup`; answer required approvals **1** and reviewers **the friend's
-       login**. Its PR still merges solo; then it updates the live ruleset (1 approval, last-push approval). From then
-       on **every** PR into `main` needs the friend's approval, docs and notes PRs too.
+    1. **Setup**, an ordinary session, once this plan entry and sdlc 0.3.1 are merged: `/sdlc:setup`; answer required
+       approvals **1** and reviewers **the friend's login**. The profile and the ruleset copy go in one PR that still
+       merges solo; then setup tightens the live ruleset (1 approval, last-push approval). From then on every PR into
+       `main` needs the friend's approval, so the only one they see is #44's.
     2. **Tutoring session**, started with "Tutoring session beside the plugin trial (pass 2)": reads this entry, stays
        read-only while the trial runs (`tutor-mode.md`).
     3. **Trial session**, started with "Plugin trial session: tutor mode off. /sdlc:intent 44": intent to merge.
@@ -285,8 +286,9 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   - **To watch:** the `[approval]` phase while waiting; that nothing is pushed after the approval; how review-work
     counts the reviews (the `reviews` JSON is untested live); the fix after "Request changes" (re-request, same push);
     the new gate replies and `✓` labels.
-  - **After it**, in the tutoring session: course notes, then `/sdlc:retro`. Decide whether this repo stays in team
-    mode (if not, `/sdlc:setup` back to 0 approvals).
+  - **After it:** right after #44 merges, `/sdlc:setup` back to 0 approvals (it loosens the live ruleset first, so its
+    PR merges solo), unless Martin decides to stay in team mode. Then, in the tutoring session, course notes and
+    `/sdlc:retro`, merged solo.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
