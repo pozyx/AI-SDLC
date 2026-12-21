@@ -11,3 +11,7 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 
 - 2026-12-09: `claude-review` doesn't review commits pushed after its first review on a PR (the plugin skips PRs it has
   already commented on); needs its own design. Planned for Pass 5. (PR #30, pass-4-notes)
+- 2026-12-21: The review gate wants a recorded `sdlc:code-reviewer` review even on a branch that only changes the
+  review-free paths (`review_gate.py` `check()`: no record = deny), though the instructions say a review covers
+  "everything outside the review-free paths". A docs-only PR still costs a reviewer run. Let a branch whose own
+  commits are all review-free pass without a record, with a hook test. (pass4/notes-team-review)

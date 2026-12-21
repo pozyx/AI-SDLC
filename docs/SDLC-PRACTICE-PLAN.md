@@ -259,6 +259,19 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
     answers and suggests, and Martin decides what to do in the trial. It never acts in the trial, so the trial still
     tests the plugin alone. Its rules are in `tutor-mode.md`; it starts with "Tutoring session beside the plugin
     trial".
+  - **Done for #6** (2026-12-20, PR #43); #37 was not reached. The retro after it (`docs/retros/2026-12-20.md`, PR #45)
+    and team review support (PR #46, sdlc 0.3.0) changed the plugin.
+- **Trial pass 2, as a team of two** (Martin, 2026-12-20): the same kind of trial, tutoring session on the side, to
+  test everything since: the gate replies, the `✓` phase labels, the fixes from the retro, and the team flow, which
+  only a second person can show (review requested → GitHub refuses the merge → approval → merge).
+  - **Roles:** Martin is the author; a friend with their own GitHub account is the reviewer. They need write access
+    (only those approvals count) and review on GitHub; they don't run Claude Code.
+  - **Before it:** the friend's write access; `/sdlc:setup` to switch this repo to team mode (`github.requiredApprovals`
+    1, `github.reviewers`, the ruleset with last-push approval); picking one small issue, so the trial is about the
+    flow: #44 (the NU1903 dependency) or #37 (the one the first trial didn't reach).
+  - **To watch:** the `[approval]` phase while waiting; that nothing is pushed after the approval; how review-work
+    counts the reviews (the `reviews` JSON is untested live); a fix after a review comment (re-request, same push).
+  - **After it:** course notes, then `/sdlc:retro`. Decide whether this repo stays in team mode.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin

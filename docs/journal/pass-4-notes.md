@@ -995,3 +995,75 @@ of them from Martin's own answer, and 3 changed by Martin; team review gets its 
 c051576 (3 fixed, 1 waived), on 0797b96 (one cosmetic nit waived). Checks green on 4224942: `build-and-test`,
 `hook-tests`, `claude-review` (no issues). Trigger evals: 18 cases, all pass.
 Approved for merge by Martin on 2026-12-20 (in chat)
+
+## Team review support, PR #46 (2026-12-20/21)
+
+The retro's row 1 (process log "Team setups"): a design session of its own, started from the tutoring session as a
+sub-session, tutor mode on. Design first, one question at a time, then the build on `team-review` once Martin approved
+the design. GitHub's docs were checked before relying on them: rulesets (`required_approving_review_count`,
+`dismiss_stale_reviews_on_push`, `require_last_push_approval`), approving reviews ("Pull request authors cannot
+approve their own pull requests"; only people with write access count), team review auto-assignment (organizations
+only), `gh pr edit --add-reviewer`, `gh pr merge --match-head-commit`.
+
+**Outcome.** PR #46 merged on 2026-12-21 at 09:46 UTC as `4158a20`, pinned to the approved head `664a061`; plugin
+version 0.2.0 → 0.3.0; the process-log line removed; local `main` pulled; branch `team-review` kept. This repo stays
+solo: its profile has no `requiredApprovals`, and the live ruleset is unchanged. **The team flow is untested live:**
+no PR here has had a human review yet, so the `gh pr view --json reviews` shape (`state`, `commit.oid`) and the whole
+request → approve → merge path are first tried in trial pass 2, with a second GitHub account.
+
+**What was built**
+- Profile keys `github.requiredApprovals` (a number, 0 or more; missing or 0 = solo, as before) and `github.reviewers`.
+- Setup asks both and explains them; the ruleset template takes `{{requiredApprovals}}` and `{{lastPushApproval}}`;
+  check mode compares them.
+- review-work, team mode: `Merge approval: on GitHub, <n> required, requested from <who> on <date>` in `review.md`,
+  pushed before `gh pr edit --add-reviewer`, then stop. On "continue" it counts each reviewer's newest review that
+  isn't a plain comment, on the head commit; then Martin's "merge" and `gh pr merge --merge --match-head-commit`.
+  Nothing is pushed after an approval; a fix updates `review.md` in the same push and re-requests.
+- `phase.py`: `[approval]` while the GitHub line is there and the branch isn't merged; `done` = the solo line, or the
+  GitHub line plus the branch's tip in `origin/<default>` (local refs only, no network). Hook tests
+  `team_phase_cases`, and the ruleset template filled for 0 and 2 approvals.
+
+**Reviews.** Four fresh `sdlc:code-reviewer` runs, no bugs in any; Martin decided each suggestion.
+- On `dda47a3` (5): fixed: count approvals on the head instead of trusting `reviewDecision` (empty without a ruleset,
+  e.g. a private repo on the free plan) and say team mode wants the ruleset; `review.md` updated in the same push as a
+  fix; a test for a fresh branch off a merged item; the PR text names the resolved process-log line. The wording for
+  2+ approvals was covered by the first fix.
+- On `90233ec` (6): fixed: read `reviews` (`latestReviews` keeps only each reviewer's newest review, so a comment
+  after an approval could hide it); a README note that a squash done by hand leaves `[approval]`; "a number, 0 or
+  more". Waived: the count doesn't check write access (GitHub refuses such a merge visibly), with a line to show
+  GitHub's reason and stop. The process-log removal was already decided.
+- On `dd9b884` (4): fixed: a dismissed approval, or one on an older commit, counts as none. The version string was
+  checked (only `plugin.json`); a stale `origin/<default>` until the next fetch is documented and accepted.
+- On `664a061`: no findings.
+
+Checks green on `664a061`: `build-and-test`, `hook-tests`, `claude-review` ("No issues found"). `claude plugin
+validate` passed.
+Approved for merge by Martin on 2026-12-21 (in chat)
+
+**Martin's answers to the design questions**
+1. Where the approval count lives: a profile key (not read from the live ruleset each time).
+2. Ruleset strictness with 1+ approvals: last-push approval (not stale dismissal).
+3. Reviewers: a list in the profile. Before deciding, Martin asked whether it holds for teams of 1 to 10 and when the
+   choice is made; the answer gave the key its meaning: "requested on every PR", chosen at setup, not "the whole
+   team" (everyone, a few defaults, an org team with GitHub's auto-assignment, or empty to ask each time).
+4. Who merges after the approval: Martin's go-ahead in chat, then Claude merges (not GitHub auto-merge, not the
+   reviewer).
+5. "Done" for `phase.py`: as proposed, with the `[approval]` phase.
+- In triage, Martin's own wording: "a number, 0 or more", not "a whole number" ("that it's not real or complex number
+  is obvious").
+
+**Lessons**
+- Where GitHub keeps the approval, the file records the intent beforehand, not the approval afterwards: with
+  last-push approval, any push after an approval undoes it.
+- GitHub's summary fields depend on configuration: `reviewDecision` is empty unless a rule requires reviews, and
+  `latestReviews` keeps one review per person. Count from the raw `reviews`; the first review caught it.
+- Asking "would this work for N people?" turned a vague key into a defined one. A design question is worth testing
+  against the sizes and setups it must cover, not just the case at hand.
+- Each fix outside `docs/` needs a fresh review before the PR (the hook), so small prose fixes cost four review
+  rounds here; they stayed small, and each round found less.
+- A sub-session shares the checkout: it doesn't switch branches on its own, only when Martin asks (he did, after the
+  merge).
+
+PR #47 (these notes, the trial pass 2 plan entry, a process-log line): `sdlc:code-reviewer` on 055846b, no findings;
+checks green on 055846b.
+Approved for merge by Martin on 2026-12-21 (in chat)
