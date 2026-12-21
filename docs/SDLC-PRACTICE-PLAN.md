@@ -273,7 +273,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
     1. **Setup**, an ordinary session, once this plan entry and sdlc 0.3.1 are merged: `/sdlc:setup`; answer required
        approvals **1** and reviewers **the friend's login**. The profile and the ruleset copy go in one PR that still
        merges solo; then setup tightens the live ruleset (1 approval, last-push approval). From then on every PR into
-       `main` needs the friend's approval, so the only one they see is #44's.
+       `main` needs the friend's approval: #44's is the only one they see if nothing else merges between setup and
+       #44 (keep course notes on their branch until after the switch back).
     2. **Tutoring session**, started with "Tutoring session beside the plugin trial (pass 2)": reads this entry, stays
        read-only while the trial runs (`tutor-mode.md`).
     3. **Trial session**, started with "Plugin trial session: tutor mode off. /sdlc:intent 44": intent to merge.
@@ -286,8 +287,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   - **To watch:** the `[approval]` phase while waiting; that nothing is pushed after the approval; how review-work
     counts the reviews (the `reviews` JSON is untested live); the fix after "Request changes" (re-request, same push);
     the new gate replies and `✓` labels.
-  - **After it:** right after #44 merges, `/sdlc:setup` back to 0 approvals (it loosens the live ruleset first, so its
-    PR merges solo), unless Martin decides to stay in team mode. Then, in the tutoring session, course notes and
+  - **After it:** right after #44 merges, `/sdlc:setup` back to 0 approvals, unless Martin decides to stay in team
+    mode. Setup loosens the live ruleset first, before it opens its PR, so the PR merges solo. Then, in the tutoring session, course notes and
     `/sdlc:retro`, merged solo.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
