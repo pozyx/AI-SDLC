@@ -253,7 +253,8 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      profile go in the setup PR (9.3) first; once it's merged,
      `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`. A check whose workflow is new is in the file
      from the start, but its `PUT` waits until the check has run on `<default>`. If the PR isn't merged yet, say so and
-     stop (the PR's state: `gh pr view <n> --json state`); running `/sdlc:setup` again later picks it up.
+     stop (the PR's state: `gh pr list --state all --head <setup branch>`, or `gh pr view <n> --json state` when its
+     number is known); running `/sdlc:setup` again later picks it up.
    - **Loosening** (fewer approvals, last-push approval off, a required check removed): after filling the file and
      before the commit, so before the setup PR is opened, `PUT` the live ruleset with only the loosened fields changed
      (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>` and send back only `name`, `target`, `enforcement`,
@@ -263,8 +264,8 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      `PUT`), not the working copy: read from GitHub as check mode does (`.github/rulesets/<default>.json`, so a stale
      checkout can't restore an older rule), its output written to a file in the session's scratchpad with the Write tool
      (no shell redirect) for `--input`. With no file on `<default>`, fill the template from `<default>`'s profile
-     instead, as at the start of 9.4 (0 approvals when it has none). The profile edit goes with the PR. An abandoned
-     tightening PR needs no undo: nothing went live.
+     instead, as at the start of 9.4 (0 approvals when it has none). The profile edit is dropped with the abandoned
+     branch. An abandoned tightening PR needs no undo: nothing went live.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
