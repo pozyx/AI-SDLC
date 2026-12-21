@@ -114,9 +114,9 @@ can't tell, one question per message:
   Default: none. The hooks then deny every tool on it, every session is told, and step 4 adds deny rules.
 - `protectedPaths`: anything whose edits should ask first (generated or vendored code, infrastructure)? Default: none.
 - `app`, if step 1 didn't settle it.
-- `github.requiredApprovals` (with GitHub only): how many approvals besides the author's? Default: 0, solo. If the repo
-  has other people with write access (`gh api repos/<owner>/<repo>/collaborators --jq '.[].login'`, an ask-listed
-  read), say who; with 1 or more and nobody else, warn that nothing could merge. Team mode wants the ruleset (step 9):
+- `github.requiredApprovals` (with GitHub only): how many approvals besides the author's? Default: the profile's
+  current value (0, solo, when it has none); going back to solo is the user's answer 0. If the repo has other people
+  with write access (`gh api repos/<owner>/<repo>/collaborators --jq '.[].login'`, an ask-listed read), say who; with 1 or more and nobody else, warn that nothing could merge. Team mode wants the ruleset (step 9):
   without one GitHub enforces no approvals, and only review-work's own count holds the merge. Write the key only when
   it's 1 or more.
 - `github.reviewers`, only when it's 1 or more: who is requested on every PR (the options in "What the settings
