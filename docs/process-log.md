@@ -15,3 +15,7 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   review-free paths (`review_gate.py` `check()`: no record = deny), though the instructions say a review covers
   "everything outside the review-free paths". A docs-only PR still costs a reviewer run. Let a branch whose own
   commits are all review-free pass without a record, with a hook test. (pass4/notes-team-review)
+- 2026-12-21: Fixing every reviewer suggestion on plugin prose took 26 fresh `sdlc:code-reviewer` rounds before one
+  found nothing (pass4/trial2-steps: setup's ruleset order). No bugs after round 3; each round found new, smaller edge
+  cases. The process has no stopping rule for suggestion-only rounds; Martin chose to fix all to see where it goes.
+  (pass4/trial2-steps)
