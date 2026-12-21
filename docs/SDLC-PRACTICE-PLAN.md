@@ -266,12 +266,36 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   only a second person can show (review requested → GitHub refuses the merge → approval → merge).
   - **Roles:** Martin is the author; a friend with their own GitHub account is the reviewer. They need write access
     (only those approvals count) and review on GitHub; they don't run Claude Code.
-  - **Before it:** the friend's write access; `/sdlc:setup` to switch this repo to team mode (`github.requiredApprovals`
-    1, `github.reviewers`, the ruleset with last-push approval); picking one small issue, so the trial is about the
-    flow: #44 (the NU1903 dependency) or #37 (the one the first trial didn't reach).
+  - **Issue: #44** (Martin, 2026-12-21: "this is not about the complexity of the issue, but about the review flow").
+  - **Steps, each in a new session** (decided 2026-12-21 in the first trial's tutoring session):
+    0. The friend has accepted the collaborator invitation (write access counts only then). Martin invited them on
+       2026-12-21; check it was accepted.
+    1. **Setup**, an ordinary session, once this plan entry and sdlc 0.3.1 are merged. First `/sdlc:setup check`: it
+       shows the live ruleset at 0 approvals (it is today). Then `/sdlc:setup`; answer required approvals **1** and
+       reviewers **the friend's login**. Setup lists the collaborators: if the friend isn't there, the invitation isn't
+       accepted yet (`gh api repos/<owner>/<repo>/invitations` lists pending ones), so stop. The profile and the ruleset
+       copy go in one PR that still merges solo (it isn't a work item, so review-work's approval count doesn't apply,
+       and no hook reads the profile's approvals). Setup stops there; once the PR is merged, run `/sdlc:setup` again: it
+       tightens the live ruleset (1 approval, last-push approval). Before starting #44, `/sdlc:setup check` must show
+       the ruleset at 1 approval, or #44 merges without the review round. From then on every PR into `main` needs the
+       friend's approval: #44's is the only one they see if nothing else merges between setup and #44 (keep course notes
+       on their branch until after the switch back).
+    2. **Tutoring session**, started with "Tutoring session beside the plugin trial (pass 2)": reads this entry, stays
+       read-only while the trial runs (`tutor-mode.md`).
+    3. **Trial session**, started with "Plugin trial session: tutor mode off. /sdlc:intent 44": intent to merge.
+  - **The review round, on purpose:** when review-work requests the review and stops, the friend opens the PR on
+    GitHub, **Review changes → Request changes**, asking for the fix to explain itself in the code: why it's there
+    (advisory GHSA-rqwp-67g9-2w53, from the issue) and when it can be removed. If the fix is a pin, e.g. "Please add a
+    comment next to the reference saying why it's there and when it can go"; the friend words it for the fix they
+    see. Martin says "continue": review-work sees the changes requested, fixes it as build work, updates `review.md`
+    in the same push and re-requests. The friend approves; Martin says "continue", then "merge".
   - **To watch:** the `[approval]` phase while waiting; that nothing is pushed after the approval; how review-work
-    counts the reviews (the `reviews` JSON is untested live); a fix after a review comment (re-request, same push).
-  - **After it:** course notes, then `/sdlc:retro`. Decide whether this repo stays in team mode.
+    counts the reviews (the `reviews` JSON is untested live); the fix after "Request changes" (re-request, same push);
+    the new gate replies and `✓` labels.
+  - **After it:** right after #44 merges, `/sdlc:setup` back to 0 approvals, unless Martin decides to stay in team
+    mode. Going to 0, setup loosens the live ruleset first, before it opens its PR, and removes the two team keys
+    from the profile, so the PR merges solo. Then, in the tutoring session, course notes and `/sdlc:retro`, merged
+    solo.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin

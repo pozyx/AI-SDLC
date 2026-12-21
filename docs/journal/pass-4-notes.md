@@ -1067,3 +1067,14 @@ Approved for merge by Martin on 2026-12-21 (in chat)
 PR #47 (these notes, the trial pass 2 plan entry, a process-log line): `sdlc:code-reviewer` on 055846b, no findings;
 checks green on 055846b.
 Approved for merge by Martin on 2026-12-21 (in chat)
+
+## Trial pass 2 prep: setup's ruleset order, PR #48 (2026-12-21)
+
+Planning trial pass 2 here showed that switching to team mode would make the friend approve setup's own ruleset PR
+(setup applied the ruleset live before committing its copy). Martin asked why setup couldn't do it all while solo; it
+could, so setup was fixed first (sdlc 0.3.1): tighten after the PR merges, loosen before it is opened. Issue #44 was
+chosen for the trial (Martin: "this is not about the complexity of the issue, but about the review flow"). Martin chose
+to fix every reviewer suggestion rather than defer any ("that's just pushing problem forward"), to see where it goes:
+26 fresh `sdlc:code-reviewer` rounds until one found nothing; no bugs after the early rounds. Logged for the retro.
+Checks green on 9699d5e.
+Approved for merge by Martin on 2026-12-21 (in chat)

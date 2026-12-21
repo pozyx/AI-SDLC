@@ -11,10 +11,13 @@ paths:
   `review.md`.
 - `.github/rulesets/*.json` is a copy of the live ruleset (its id is the profile's `github.rulesetId`). GitHub doesn't
   sync it: change the live ruleset with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>` (owner and
-  repo from `gh repo view --json nameWithOwner`), and commit the copy in the same PR. A required check is added to the
-  ruleset only once the job that reports it runs on the default branch, or every PR waits for it.
+  repo from `gh repo view --json nameWithOwner`), and commit the copy in the same PR; the order is in `/sdlc:setup`,
+  step 9. A required check is added to the ruleset only once the job that reports it runs on the default branch, or
+  every PR waits for it.
 - The ruleset's required approvals come from the profile's `github.requiredApprovals` (`/sdlc:setup`); change both
-  together. With 1 or more, the last push needs an approval from someone else, so a push to an approved PR (a fix, an
-  update from the default branch) means asking for a new one.
+  together, in one PR. For an existing ruleset, more approvals go live after that PR is merged, fewer before it (a new
+  one starts at 0), so the PR never waits for an approval it is removing or adding (setup, step 9). With 1 or more, the
+  last push needs an approval from someone else, so a push to an approved PR (a fix, an update from the default branch)
+  means asking for a new one.
 - Check the latest major version of an action before adding or bumping it (`gh api repos/<owner>/<action>/releases/latest`).
 - Pushing workflow files needs the `workflow` scope on the `gh` token.
