@@ -249,10 +249,12 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`. A check whose workflow is new is in the file
      from the start, but its `PUT` waits until the check has run on `<default>`. If the PR isn't merged yet, say so
      and stop; running `/sdlc:setup` again later picks it up.
-   - **Loosening** (fewer approvals, last-push approval off, a required check removed): `PUT` first, before the setup
-     PR is opened; then the file and the profile go in that PR, which merges under the looser rule. If the PR is
-     abandoned, `PUT` the file as it is on `<default>` (`git show <default>:.github/rulesets/<default>.json`, not the
-     working copy), so the live rule doesn't stay looser than the repo says; the profile edit goes with the PR.
+   - **Loosening** (fewer approvals, last-push approval off, a required check removed): `PUT` the filled file after
+     filling it and before the commit, so before the setup PR is opened; then the file and the profile go in that PR,
+     which merges under the looser rule. If the PR is abandoned, `PUT` the file as it is on `<default>`
+     (`git show <default>:.github/rulesets/<default>.json`, which asks; not the working copy), so the live rule
+     doesn't stay looser than the repo says; with no file on `<default>`, fill the template from `<default>`'s profile
+     instead. The profile edit goes with the PR.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first (fetch the live ruleset with
      `gh api repos/<owner>/<repo>/rulesets/<id>` and change only the loosened fields), before the PR is opened; then
      the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned, undo it as for
@@ -285,14 +287,14 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   `gh api repos/<owner>/<repo>/rulesets` and take the one that targets `<default>`; several: list them and ask)
   against `.github/rulesets/` and against the template. Compare a ruleset by what it enforces, not field by field: the
   rule types, and in each rule only the fields the file sets (GitHub adds defaults of its own, such as
-  `required_reviewers` or `do_not_enforce_on_create`); a different `name` is cosmetic, not drift. Both checks required, and each seen
-  recently where it runs: the CI check on `<default>`'s latest commit, the review check (it runs only on pull
-  requests) on the latest PR into `<default>`.
+  `required_reviewers` or `do_not_enforce_on_create`); a different `name` is cosmetic, not drift. Both checks
+  required, and each seen recently where it runs: the CI check on `<default>`'s latest commit, the review check (it
+  runs only on pull requests) on the latest PR into `<default>`.
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
   `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than `<default>`'s file (or
   than the profile when there is no file on `<default>`) on any field, even when it's stricter on another, is one of
   9.4's in-between states, which check mode can't always tell apart: a loosening whose PR is still to open or merge,
-  or a tightening whose `PUT` is still to do. Report it as drift naming both; an open PR that changes
+  or a tightening whose `PUT` is still to do. Report it as drift naming both readings; an open PR that changes
   `.github/rulesets/` (`gh pr list --search`) points to the first. Never report it as a mistake to undo. A live
   ruleset only stricter than the file is plain drift, to fix with `/sdlc:setup`.
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
