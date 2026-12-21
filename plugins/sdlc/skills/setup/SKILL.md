@@ -254,12 +254,14 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      stop (the PR's state: `gh pr view <n> --json state`); running `/sdlc:setup` again later picks it up.
    - **Loosening** (fewer approvals, last-push approval off, a required check removed): after filling the file and
      before the commit, so before the setup PR is opened, `PUT` the live ruleset with only the loosened fields changed
-     (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>`), so no other live difference is overwritten; then the
-     file and the profile go in that PR, which merges under the looser rule. If the PR is abandoned, `PUT` the file as
-     it is on `<default>` (`git show <default>:.github/rulesets/<default>.json`, which asks, saved to a scratch file for
-     `--input`; not the working copy), so the live rule doesn't stay looser than the repo says; with no file on
-     `<default>`, fill the template from `<default>`'s profile instead (0 approvals when it has none). The profile edit
-     goes with the PR.
+     (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>` and send back only `name`, `target`, `enforcement`,
+     `bypass_actors`, `conditions` and `rules`; GitHub's own read-only fields stay out), so no other live difference is
+     overwritten; then the file and the profile go in that PR, which merges under the looser rule. If the PR is
+     abandoned, `PUT` the file as it is on `<default>`, not the working copy:
+     `git show <default>:.github/rulesets/<default>.json` (an ask-listed read), its output saved in the session's
+     scratchpad for `--input`. With no file on `<default>`, fill the template from `<default>`'s profile instead (0
+     approvals when it has none). The profile edit goes with the PR. An abandoned tightening PR needs no undo: nothing
+     went live.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
