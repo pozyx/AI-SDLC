@@ -11,7 +11,7 @@ paths:
   `review.md`.
 - `.github/rulesets/*.json` is a copy of the live ruleset (its id is the profile's `github.rulesetId`). GitHub doesn't
   sync it: change the live ruleset with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>` (owner and
-  repo from `gh repo view --json nameWithOwner`), and commit the copy in the same PR; which comes first: `/sdlc:setup`,
+  repo from `gh repo view --json nameWithOwner`), and commit the copy in the same PR; the order is in `/sdlc:setup`,
   step 9. A required check is added to the ruleset only once the job that reports it runs on the default branch, or
   every PR waits for it.
 - The ruleset's required approvals come from the profile's `github.requiredApprovals` (`/sdlc:setup`); change both

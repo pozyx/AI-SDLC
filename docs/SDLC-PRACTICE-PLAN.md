@@ -281,11 +281,11 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
        read-only while the trial runs (`tutor-mode.md`).
     3. **Trial session**, started with "Plugin trial session: tutor mode off. /sdlc:intent 44": intent to merge.
   - **The review round, on purpose:** when review-work requests the review and stops, the friend opens the PR on
-    GitHub, **Review changes → Request changes**, with a comment like: "Please add a comment next to the reference
-    saying why it's there (it pins a transitive package because of advisory GHSA-rqwp-67g9-2w53) and when it can be
-    removed" (or the same request in whatever form the fix takes). Martin says "continue": review-work sees the
-    changes requested, fixes it as build work, updates `review.md` in the same push and re-requests. The friend
-    approves; Martin says "continue", then "merge".
+    GitHub, **Review changes → Request changes**, asking for the fix to explain itself in the code: why it's there
+    (advisory GHSA-rqwp-67g9-2w53, from the issue) and when it can be removed. If the fix is a pin, e.g. "Please add a
+    comment next to the reference saying why it's there and when it can go"; the friend words it for the fix they
+    see. Martin says "continue": review-work sees the changes requested, fixes it as build work, updates `review.md`
+    in the same push and re-requests. The friend approves; Martin says "continue", then "merge".
   - **To watch:** the `[approval]` phase while waiting; that nothing is pushed after the approval; how review-work
     counts the reviews (the `reviews` JSON is untested live); the fix after "Request changes" (re-request, same push);
     the new gate replies and `✓` labels.

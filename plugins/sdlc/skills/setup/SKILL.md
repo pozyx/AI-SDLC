@@ -116,11 +116,12 @@ can't tell, one question per message:
 - `app`, if step 1 didn't settle it.
 - `github.requiredApprovals` (with GitHub only): how many approvals besides the author's? Default: the profile's
   current value (0, solo, when it has none); going back to solo is the user's answer 0. If the repo has other people
-  with write access (`gh api repos/<owner>/<repo>/collaborators --jq '.[].login'`, an ask-listed read), say who; with 1 or more and nobody else, warn that nothing could merge. Team mode wants the ruleset (step 9):
-  without one GitHub enforces no approvals, and only review-work's own count holds the merge. Write the key only when
-  it's 1 or more.
+  with write access (`gh api repos/<owner>/<repo>/collaborators --jq '.[].login'`, an ask-listed read), say who; with
+  1 or more and nobody else, warn that nothing could merge. Team mode wants the ruleset (step 9): without one GitHub
+  enforces no approvals, and only review-work's own count holds the merge. Write the key only when it's 1 or more.
 - `github.reviewers`, only when it's 1 or more: who is requested on every PR (the options in "What the settings
-  mean"). Default: the other collaborators, if there are at most four; otherwise ask.
+  mean"). Default: the profile's current list; without one, the other collaborators, if there are at most four;
+  otherwise ask.
 - Back to solo (0): remove both keys, the one removal setup makes in an existing profile; show it in the diff.
 
 Write pretty-printed JSON, two-space indent, backslashes in regexes doubled. The guard asks again before this write,
@@ -250,12 +251,13 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      and stop; running `/sdlc:setup` again later picks it up.
    - **Loosening** (fewer approvals, last-push approval off, a required check removed): `PUT` first, before the setup
      PR is opened; then the file and the profile go in that PR, which merges under the looser rule. If the PR is
-     abandoned, `PUT` `<default>`'s file back, so the live rule doesn't stay looser than the repo says.
+     abandoned, `PUT` the file as it is on `<default>` (`git show <default>:.github/rulesets/<default>.json`, not the
+     working copy), so the live rule doesn't stay looser than the repo says; the profile edit goes with the PR.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first (fetch the live ruleset with
      `gh api repos/<owner>/<repo>/rulesets/<id>` and change only the loosened fields), before the PR is opened; then
      the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned, undo it as for
      a loosening.
-   - **Neither** (a renamed ruleset): `PUT`, then the file in the setup PR.
+   - A different `name` alone is cosmetic (check mode doesn't count it as drift): no update for it.
    Between the two steps, check mode shows the ruleset as drift; say so, and name the step still to do.
 
 Finish with a short list: what was written, what was skipped and why, and what the user still has to do (the secret,
@@ -269,7 +271,8 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
 - **Tools:** `python3`, `git`, `gh` and `gh auth status`; each profile command on the PATH.
 - **Profile:** valid JSON, only known keys (a misspelt key is ignored without a word), a test command (without one the
   Stop hook is off), the `paths` exist (sealed paths: not checked, since naming one is denied; say so), `app` set
-  when the app has a UI or API (without it `/sdlc:verify` can't smoke-test), the GitHub names and id set.
+  when the app has a UI or API (without it `/sdlc:verify` can't smoke-test), the GitHub names and id set (a new
+  ruleset's id is missing on `<default>` until its PR is merged: say so, not missing).
 - **Status line:** whether the setting in force runs the stub (directly or with `--then`), and whether the stub exists.
   Not set up is **off**, not missing: it's optional.
 - **Settings:** `plansDirectory`; the allow, ask and deny rules from step 4, including one per sealed path and per
@@ -279,10 +282,10 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
 - **GitHub:** the CI runs the profile's commands under the profile's check name; the review workflow against the
   template (diff, leaving out the template's leading `#` comment block, which only describes the template); the secret
   by name; the live ruleset (`gh api repos/<owner>/<repo>/rulesets/<id>`; without an id on `<default>` yet, list
-  `gh api repos/<owner>/<repo>/rulesets` and take the one that targets `<default>`) against `.github/rulesets/` and
-  against the template. Compare a ruleset by what it enforces, not field by field: the rule types, and in each rule
-  only the fields the file sets (GitHub adds defaults of its own, such as `required_reviewers` or
-  `do_not_enforce_on_create`); a different `name` is cosmetic, not drift. Both checks required, and each seen
+  `gh api repos/<owner>/<repo>/rulesets` and take the one that targets `<default>`; several: list them and ask)
+  against `.github/rulesets/` and against the template. Compare a ruleset by what it enforces, not field by field: the
+  rule types, and in each rule only the fields the file sets (GitHub adds defaults of its own, such as
+  `required_reviewers` or `do_not_enforce_on_create`); a different `name` is cosmetic, not drift. Both checks required, and each seen
   recently where it runs: the CI check on `<default>`'s latest commit, the review check (it runs only on pull
   requests) on the latest PR into `<default>`.
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
