@@ -220,8 +220,9 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
    workflow files needs the `workflow` scope on the `gh` token. Wait for the checks with `sdlc-pr-status <n>`. The merge
-   is the user's call. When an existing ruleset changes too, its file goes in this PR, and step 4 says whether the live
-   update comes before the merge (loosening) or after it (tightening).
+   is the user's call. When a ruleset already covers `<default>`, fill and compare its file (step 4) before this
+   commit: a changed file goes in this PR, and step 4 says whether the live update comes before the merge (loosening)
+   or after it (tightening).
 4. **Ruleset**, once the CI and review checks have run on `<default>`: in a new project, after the setup PR is merged.
    Before that, say so and stop: running `/sdlc:setup` again later picks it up. The ruleset protects `<default>`: no
    deletion or force push, changes only through PRs with review threads resolved, both checks required, and in team
@@ -232,17 +233,19 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`), and keep it as
    `.github/rulesets/<default>.json`. If a ruleset already covers `<default>`, compare and offer to update it instead
    of adding a second; a changed `github.requiredApprovals` is such an update. Ask before each `gh api` write. The
-   order keeps every PR mergeable under the rule in force when it merges, so changing the rule never needs anyone's
-   approval:
+   order keeps the PR that records a change from waiting for an approval the change itself adds or removes (at 0
+   approvals, a solo author merges every step alone):
    - **New ruleset:** `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, with 0 approvals and last-push
      approval off even when the profile asks for more. Put the id GitHub returns in the profile (`github.rulesetId`),
      and commit it with `.github/rulesets/<default>.json` (the profile's real numbers) on a new branch; its PR merges
      solo. From now on `<default>` only takes PRs. With 1 or more approvals, `PUT` the file once that PR is merged.
-   - **Tightening** (more approvals than live, or last-push approval turned on): the file and the profile go in the
-     setup PR (step 3) first; once it's merged, `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`.
-   - **Loosening** (fewer approvals, or last-push approval off): `PUT` first, before the setup PR is merged; then the
-     file and the profile go in that PR, which now merges under the looser rule.
-   - **Any other change** (a check's name): `PUT`, then the file in the setup PR.
+   - **Tightening** (more approvals than live, last-push approval turned on, a required check added): the file and the
+     profile go in the setup PR (step 3) first; once it's merged,
+     `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`. A check is added only once it runs on
+     `<default>`.
+   - **Loosening** (fewer approvals, last-push approval off, a required check removed): `PUT` first, before the setup
+     PR is merged; then the file and the profile go in that PR, which now merges under the looser rule.
+   - **Neither** (a renamed ruleset): `PUT`, then the file in the setup PR.
    Between the two steps, check mode shows the ruleset as drift; say so, and name the step still to do.
 
 Finish with a short list: what was written, what was skipped and why, and what the user still has to do (the secret,
@@ -271,7 +274,9 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   a different `name` is cosmetic, not drift. Both checks required, and each seen recently where it runs: the CI check
   on `<default>`'s latest commit, the review check (it runs only on pull requests) on the latest PR into `<default>`.
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
-  `github.requiredApprovals` (0 and `false` when it's missing).
+  `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than the committed file, with
+  that file merged, is a tightening whose `PUT` is still to do (step 9): report it as drift with that step, not as a
+  mistake to undo.
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 
 End with the number of items to fix, and that `/sdlc:setup` proposes exactly those.
