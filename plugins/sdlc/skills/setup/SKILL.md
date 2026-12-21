@@ -241,12 +241,14 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    changes against the live ruleset (fetched with `gh api repos/<owner>/<repo>/rulesets/<id>`): a setting only the live
    ruleset has would be lost. The order keeps the PR that records a change from waiting for an approval the change
    itself adds or removes (at 0 approvals, a solo author merges every step alone):
-   - **New ruleset:** `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, with 0 approvals and last-push
-     approval off even when the profile asks for more, and the required checks as in the file. Put the id GitHub
-     returns in the profile (`github.rulesetId`), and commit it with `.github/rulesets/<default>.json` (the profile's
-     real numbers) on a new branch; its PR merges solo. From now on `<default>` only takes PRs. With 1 or more
-     approvals, `PUT` the file once that PR is merged: if it isn't merged yet, say so and stop; running `/sdlc:setup`
-     again later picks it up. Until then check mode shows the expected drift (below).
+   - **New ruleset:** `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, the body a copy in the session's
+     scratchpad with 0 approvals and last-push approval off even when the profile asks for more, and the required checks
+     as in the file; the committed file keeps the profile's numbers. Put the id GitHub returns in the profile
+     (`github.rulesetId`), and commit it with `.github/rulesets/<default>.json` (the profile's real numbers) on a new
+     branch; its PR merges solo. From now on `<default>` only takes PRs. With 1 or more approvals, `PUT` the file once
+     that PR is merged: if it isn't merged yet, say so and stop; running `/sdlc:setup` again later picks it up. Until
+     then check mode shows the expected drift (below). If that PR is abandoned, the live ruleset has no recorded id: a
+     later run finds it by listing, as check mode does.
    - **Tightening** (more approvals than live, last-push approval turned on, a required check added): the file and the
      profile go in the setup PR (9.3) first; once it's merged,
      `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`. A check whose workflow is new is in the file
@@ -257,11 +259,12 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>` and send back only `name`, `target`, `enforcement`,
      `bypass_actors`, `conditions` and `rules`; GitHub's own read-only fields stay out), so no other live difference is
      overwritten; then the file and the profile go in that PR, which merges under the looser rule. If the PR is
-     abandoned, `PUT` the file as it is on `<default>`, not the working copy: read from GitHub as check mode does
-     (`.github/rulesets/<default>.json`, so a stale checkout can't restore an older rule), its output written to a file
-     in the session's scratchpad with the Write tool (no shell redirect) for `--input`. With no file on `<default>`,
-     fill the template from `<default>`'s profile instead, as at the start of 9.4 (0 approvals when it has none). The
-     profile edit goes with the PR. An abandoned tightening PR needs no undo: nothing went live.
+     abandoned, `PUT` the file as it is on `<default>` (shown against the live ruleset like any `PUT`), not the working
+     copy: read from GitHub as check mode does (`.github/rulesets/<default>.json`, so a stale checkout can't restore an
+     older rule), its output written to a file in the session's scratchpad with the Write tool (no shell redirect) for
+     `--input`. With no file on `<default>`, fill the template from `<default>`'s profile instead, as at the start of
+     9.4 (0 approvals when it has none). The profile edit goes with the PR. An abandoned tightening PR needs no undo:
+     nothing went live.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
