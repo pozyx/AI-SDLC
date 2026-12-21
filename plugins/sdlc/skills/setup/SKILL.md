@@ -258,13 +258,13 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      before the commit, so before the setup PR is opened, `PUT` the live ruleset with only the loosened fields changed
      (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>` and send back only `name`, `target`, `enforcement`,
      `bypass_actors`, `conditions` and `rules`; GitHub's own read-only fields stay out), so no other live difference is
-     overwritten; then the file and the profile go in that PR, which merges under the looser rule. If the PR is
-     abandoned, `PUT` the file as it is on `<default>` (shown against the live ruleset like any `PUT`), not the working
-     copy: read from GitHub as check mode does (`.github/rulesets/<default>.json`, so a stale checkout can't restore an
-     older rule), its output written to a file in the session's scratchpad with the Write tool (no shell redirect) for
-     `--input`. With no file on `<default>`, fill the template from `<default>`'s profile instead, as at the start of
-     9.4 (0 approvals when it has none). The profile edit goes with the PR. An abandoned tightening PR needs no undo:
-     nothing went live.
+     overwritten; then the file and the profile go in that PR, which then needs only the looser rule's approvals (none
+     at 0). If the PR is abandoned, `PUT` the file as it is on `<default>` (shown against the live ruleset like any
+     `PUT`), not the working copy: read from GitHub as check mode does (`.github/rulesets/<default>.json`, so a stale
+     checkout can't restore an older rule), its output written to a file in the session's scratchpad with the Write tool
+     (no shell redirect) for `--input`. With no file on `<default>`, fill the template from `<default>`'s profile
+     instead, as at the start of 9.4 (0 approvals when it has none). The profile edit goes with the PR. An abandoned
+     tightening PR needs no undo: nothing went live.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.

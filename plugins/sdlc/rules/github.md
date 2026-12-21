@@ -15,8 +15,9 @@ paths:
   step 9. A required check is added to the ruleset only once the job that reports it runs on the default branch, or
   every PR waits for it.
 - The ruleset's required approvals come from the profile's `github.requiredApprovals` (`/sdlc:setup`); change both
-  together, in one PR. More approvals go live after that PR is merged, fewer before it, so the PR never waits for an
-  approval it is removing or adding (setup, step 9). With 1 or more, the last push needs an approval from someone
-  else, so a push to an approved PR (a fix, an update from the default branch) means asking for a new one.
+  together, in one PR. For an existing ruleset, more approvals go live after that PR is merged, fewer before it (a new
+  one starts at 0), so the PR never waits for an approval it is removing or adding (setup, step 9). With 1 or more, the
+  last push needs an approval from someone else, so a push to an approved PR (a fix, an update from the default branch)
+  means asking for a new one.
 - Check the latest major version of an action before adding or bumping it (`gh api repos/<owner>/<action>/releases/latest`).
 - Pushing workflow files needs the `workflow` scope on the `gh` token.

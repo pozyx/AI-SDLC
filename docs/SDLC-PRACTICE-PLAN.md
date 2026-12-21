@@ -293,8 +293,9 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
     counts the reviews (the `reviews` JSON is untested live); the fix after "Request changes" (re-request, same push);
     the new gate replies and `✓` labels.
   - **After it:** right after #44 merges, `/sdlc:setup` back to 0 approvals, unless Martin decides to stay in team
-    mode. Setup loosens the live ruleset first, before it opens its PR, and removes the two team keys from the
-    profile, so the PR merges solo. Then, in the tutoring session, course notes and `/sdlc:retro`, merged solo.
+    mode. Going to 0, setup loosens the live ruleset first, before it opens its PR, and removes the two team keys
+    from the profile, so the PR merges solo. Then, in the tutoring session, course notes and `/sdlc:retro`, merged
+    solo.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
