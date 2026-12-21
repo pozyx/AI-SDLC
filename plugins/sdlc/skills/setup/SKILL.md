@@ -236,11 +236,11 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`), and keep it as
    `.github/rulesets/<default>.json`. If a ruleset already covers `<default>`, compare and offer to update it instead of
    adding a second; a changed `github.requiredApprovals` is such an update. If the profile has no `github.rulesetId` for
-   it, record the id: in the setup PR for an existing ruleset, in its own PR for a new one. Ask before each `gh api`
-   write, and before a `PUT` show what it changes against the live ruleset (fetched with
-   `gh api repos/<owner>/<repo>/rulesets/<id>`): a setting only the live ruleset has would be lost. The order keeps the
-   PR that records a change from waiting for an approval the change itself adds or removes (at 0 approvals, a solo
-   author merges every step alone):
+   it, find it as check mode does (list the rulesets) and record it: in the setup PR for an existing ruleset, in its own
+   PR for a new one. Ask before each `gh api` write, and before a `PUT` show what it changes against the live ruleset
+   (fetched with `gh api repos/<owner>/<repo>/rulesets/<id>`): a setting only the live ruleset has would be lost. The
+   order keeps the PR that records a change from waiting for an approval the change itself adds or removes (at 0
+   approvals, a solo author merges every step alone):
    - **New ruleset:** `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, with 0 approvals and last-push
      approval off even when the profile asks for more, and the required checks as in the file. Put the id GitHub
      returns in the profile (`github.rulesetId`), and commit it with `.github/rulesets/<default>.json` (the profile's
@@ -263,7 +263,8 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
    - A different `name` alone is cosmetic (check mode doesn't count it as drift): no update for it.
-   Between the two steps, check mode shows the ruleset as drift; say so, and name the step still to do.
+   Between the live update and the merge, in whichever order the case above gives, check mode shows the ruleset as
+   drift; say so, and name the step still to do.
 
 Finish with a short list: what was written, what was skipped and why, and what the user still has to do (the secret,
 `/install-github-app`, adding a local marketplace on each machine, the status line in a new session, the merge).
@@ -295,9 +296,9 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   runs only on pull requests) on the latest PR into `<default>`.
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
   `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than `<default>`'s file (or than
-  the profile when there is no file on `<default>`) on any field, even when it's stricter on another, is one of 9.4's
-  in-between states, which check mode can't always tell apart: a loosening whose PR is still to open or merge, a
-  loosening whose PR was abandoned, or a tightening whose `PUT` is still to do. Report it as drift naming the readings
+  `<default>`'s profile when there is no file on `<default>`) on any field, even when it's stricter on another, is one
+  of 9.4's in-between states, which check mode can't always tell apart: a loosening whose PR is still to open or merge,
+  a loosening whose PR was abandoned, or a tightening whose `PUT` is still to do. Report it as drift naming the readings
   and what each needs (merge the PR; 9.4's undo; or run `/sdlc:setup` for the `PUT`); an open PR that changes
   `.github/rulesets/` (`gh pr list --search`) points to the first. Never report it as a mistake to undo. A live ruleset
   only stricter than the file is plain drift, to fix with `/sdlc:setup`.
