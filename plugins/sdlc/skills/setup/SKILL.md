@@ -256,13 +256,15 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      before the commit, so before the setup PR is opened, `PUT` the live ruleset with only the loosened fields changed
      (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>`), so no other live difference is overwritten; then the
      file and the profile go in that PR, which merges under the looser rule. If the PR is abandoned, `PUT` the file as
-     it is on `<default>` (`git show <default>:.github/rulesets/<default>.json`, which asks; not the working copy), so
-     the live rule doesn't stay looser than the repo says; with no file on `<default>`, fill the template from
-     `<default>`'s profile instead (0 approvals when it has none). The profile edit goes with the PR.
+     it is on `<default>` (`git show <default>:.github/rulesets/<default>.json`, which asks, saved to a scratch file for
+     `--input`; not the working copy), so the live rule doesn't stay looser than the repo says; with no file on
+     `<default>`, fill the template from `<default>`'s profile instead (0 approvals when it has none). The profile edit
+     goes with the PR.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
    - A different `name` alone is cosmetic (check mode doesn't count it as drift): no update for it.
+
    Between the live update and the merge, in whichever order the case above gives, check mode shows the ruleset as
    drift; say so, and name the step still to do.
 
