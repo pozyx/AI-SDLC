@@ -121,6 +121,7 @@ can't tell, one question per message:
   it's 1 or more.
 - `github.reviewers`, only when it's 1 or more: who is requested on every PR (the options in "What the settings
   mean"). Default: the other collaborators, if there are at most four; otherwise ask.
+- Back to solo (0): remove both keys, the one removal setup makes in an existing profile; show it in the diff.
 
 Write pretty-printed JSON, two-space indent, backslashes in regexes doubled. The guard asks again before this write,
 because the profile controls the guards. From the next prompt on, the session context says if the hooks can't read it.
@@ -273,8 +274,9 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   the process docs.
 - **GitHub:** the CI runs the profile's commands under the profile's check name; the review workflow against the
   template (diff, leaving out the template's leading `#` comment block, which only describes the template); the secret
-  by name; the live ruleset (`gh api repos/<owner>/<repo>/rulesets/<id>`) against `.github/rulesets/` and against the
-  template. Compare a ruleset by what it enforces, not field by field: the rule types, and in each rule only the
+  by name; the live ruleset (`gh api repos/<owner>/<repo>/rulesets/<id>`; without an id on `<default>` yet, list
+  `gh api repos/<owner>/<repo>/rulesets` and take the one that targets `<default>`) against `.github/rulesets/` and
+  against the template. Compare a ruleset by what it enforces, not field by field: the rule types, and in each rule only the
   fields the file sets (GitHub adds defaults of its own, such as `required_reviewers` or `do_not_enforce_on_create`);
   a different `name` is cosmetic, not drift. Both checks required, and each seen recently where it runs: the CI check
   on `<default>`'s latest commit, the review check (it runs only on pull requests) on the latest PR into `<default>`.
