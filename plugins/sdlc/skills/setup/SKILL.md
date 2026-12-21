@@ -276,9 +276,9 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   template (diff, leaving out the template's leading `#` comment block, which only describes the template); the secret
   by name; the live ruleset (`gh api repos/<owner>/<repo>/rulesets/<id>`; without an id on `<default>` yet, list
   `gh api repos/<owner>/<repo>/rulesets` and take the one that targets `<default>`) against `.github/rulesets/` and
-  against the template. Compare a ruleset by what it enforces, not field by field: the rule types, and in each rule only the
-  fields the file sets (GitHub adds defaults of its own, such as `required_reviewers` or `do_not_enforce_on_create`);
-  a different `name` is cosmetic, not drift. Both checks required, and each seen recently where it runs: the CI check
+  against the template. Compare a ruleset by what it enforces, not field by field: the rule types, and in each rule
+  only the fields the file sets (GitHub adds defaults of its own, such as `required_reviewers` or
+  `do_not_enforce_on_create`); a different `name` is cosmetic, not drift. Both checks required, and each seen recently where it runs: the CI check
   on `<default>`'s latest commit, the review check (it runs only on pull requests) on the latest PR into `<default>`.
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
   `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than `<default>`'s file (or
