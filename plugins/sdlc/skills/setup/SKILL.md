@@ -248,8 +248,8 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    - **Tightening** (more approvals than live, last-push approval turned on, a required check added): the file and the
      profile go in the setup PR (9.3) first; once it's merged,
      `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`. A check whose workflow is new is in the file
-     from the start, but its `PUT` waits until the check has run on `<default>`. If the PR isn't merged yet, say so
-     and stop; running `/sdlc:setup` again later picks it up.
+     from the start, but its `PUT` waits until the check has run on `<default>`. If the PR isn't merged yet, say so and
+     stop (the PR's state: `gh pr list --state all --search`); running `/sdlc:setup` again later picks it up.
    - **Loosening** (fewer approvals, last-push approval off, a required check removed): after filling the file and
      before the commit, so before the setup PR is opened, `PUT` the live ruleset with only the loosened fields changed
      (fetch it with `gh api repos/<owner>/<repo>/rulesets/<id>`), so no other live difference is overwritten; then the
@@ -294,11 +294,11 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   The ruleset's `required_approving_review_count` and `require_last_push_approval` match the profile's
   `github.requiredApprovals` (0 and `false` when it's missing). A live ruleset looser than `<default>`'s file (or than
   the profile when there is no file on `<default>`) on any field, even when it's stricter on another, is one of 9.4's
-  in-between states, which check mode can't always tell apart: a loosening whose PR is still to open or merge, or a
-  tightening whose `PUT` is still to do. Report it as drift naming both readings and what each needs (merge the PR, or
-  run `/sdlc:setup` for the `PUT`); an open PR that changes `.github/rulesets/` (`gh pr list --search`) points to the
-  first. Never report it as a mistake to undo. A live ruleset only stricter than the file is plain drift, to fix with
-  `/sdlc:setup`.
+  in-between states, which check mode can't always tell apart: a loosening whose PR is still to open or merge, a
+  loosening whose PR was abandoned, or a tightening whose `PUT` is still to do. Report it as drift naming the readings
+  and what each needs (merge the PR; 9.4's undo; or run `/sdlc:setup` for the `PUT`); an open PR that changes
+  `.github/rulesets/` (`gh pr list --search`) points to the first. Never report it as a mistake to undo. A live ruleset
+  only stricter than the file is plain drift, to fix with `/sdlc:setup`.
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 
 End with the number of items to fix, and that `/sdlc:setup` proposes exactly those.
