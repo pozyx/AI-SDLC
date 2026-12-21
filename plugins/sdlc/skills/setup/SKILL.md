@@ -260,8 +260,8 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
      abandoned, `PUT` the file as it is on `<default>`, not the working copy:
      `git show <default>:.github/rulesets/<default>.json` (a read that prompts), its output written to a file in the
      session's scratchpad with the Write tool (no shell redirect) for `--input`. With no file on `<default>`, fill the
-     template from `<default>`'s profile instead (0 approvals when it has none). The profile edit goes with the PR. An
-     abandoned tightening PR needs no undo: nothing went live.
+     template from `<default>`'s profile instead, as at the start of 9.4 (0 approvals when it has none). The profile
+     edit goes with the PR. An abandoned tightening PR needs no undo: nothing went live.
    - **Both** (one requirement added, another removed): `PUT` the loosened part first, as for a loosening, before the PR
      is opened; then the PR; then the whole file once it's merged, or later as for a tightening. If the PR is abandoned,
      undo it as for a loosening.
