@@ -272,7 +272,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
        2026-12-21; check it was accepted.
     1. **Setup**, an ordinary session, once this plan entry and sdlc 0.3.1 are merged: `/sdlc:setup`; answer required
        approvals **1** and reviewers **the friend's login**. Before that, `/sdlc:setup check` shows the live ruleset at
-       0 approvals (it is today). The profile and the ruleset copy go in one PR that still merges solo. Setup stops
+       0 approvals (it is today). The profile and the ruleset copy go in one PR that still merges solo (it isn't a work
+       item, so review-work's approval count doesn't apply, and no hook reads the profile's approvals). Setup stops
        there; once the PR is merged, run `/sdlc:setup` again: it tightens the live ruleset (1 approval, last-push
        approval). Before starting #44, `/sdlc:setup check` must show the ruleset at 1 approval, or #44 merges without
        the review round. From then on every PR into `main` needs the friend's approval: #44's is the only one they see
