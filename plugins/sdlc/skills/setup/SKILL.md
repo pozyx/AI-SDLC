@@ -220,20 +220,30 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
    workflow files needs the `workflow` scope on the `gh` token. Wait for the checks with `sdlc-pr-status <n>`. The merge
-   is the user's call.
-4. **Ruleset**, once the CI and review checks have run on `<default>`, i.e. after the setup PR is merged. Before that,
-   say so and stop: running `/sdlc:setup` again later picks it up. The ruleset protects `<default>`: no deletion or
-   force push, changes only through PRs with review threads resolved, both checks required, and in team mode the
-   profile's number of approvals, the last push approved by someone else. It needs admin rights
+   is the user's call. When an existing ruleset changes too, its file goes in this PR, and step 4 says whether the live
+   update comes before the merge (loosening) or after it (tightening).
+4. **Ruleset**, once the CI and review checks have run on `<default>`: in a new project, after the setup PR is merged.
+   Before that, say so and stop: running `/sdlc:setup` again later picks it up. The ruleset protects `<default>`: no
+   deletion or force push, changes only through PRs with review threads resolved, both checks required, and in team
+   mode the profile's number of approvals, the last push approved by someone else. It needs admin rights
    (`viewerPermission`), and GitHub's free plan has no rulesets for private repos: then say so and skip. Fill
    `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json` (`{{ciCheck}}`, `{{reviewCheck}}`; leave out a check that
    doesn't run), `{{requiredApprovals}}` (the profile's `github.requiredApprovals`, 0 when missing) and
-   `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`). If a ruleset already covers `<default>`,
-   compare and offer to update it instead of adding a second; a changed `github.requiredApprovals` is such an update.
-   Ask before applying it: `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, or for an update
-   `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`. Then save the same JSON as
-   `.github/rulesets/<default>.json`, put the id in the profile (`github.rulesetId`), and commit both on a new branch:
-   from now on `<default>` only takes PRs.
+   `{{lastPushApproval}}` (`true` when that is 1 or more, else `false`), and keep it as
+   `.github/rulesets/<default>.json`. If a ruleset already covers `<default>`, compare and offer to update it instead
+   of adding a second; a changed `github.requiredApprovals` is such an update. Ask before each `gh api` write. The
+   order keeps every PR mergeable under the rule in force when it merges, so changing the rule never needs anyone's
+   approval:
+   - **New ruleset:** `gh api -X POST repos/<owner>/<repo>/rulesets --input <file>`, with 0 approvals and last-push
+     approval off even when the profile asks for more. Put the id GitHub returns in the profile (`github.rulesetId`),
+     and commit it with `.github/rulesets/<default>.json` (the profile's real numbers) on a new branch; its PR merges
+     solo. From now on `<default>` only takes PRs. With 1 or more approvals, `PUT` the file once that PR is merged.
+   - **Tightening** (more approvals than live, or last-push approval turned on): the file and the profile go in the
+     setup PR (step 3) first; once it's merged, `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>`.
+   - **Loosening** (fewer approvals, or last-push approval off): `PUT` first, before the setup PR is merged; then the
+     file and the profile go in that PR, which now merges under the looser rule.
+   - **Any other change** (a check's name): `PUT`, then the file in the setup PR.
+   Between the two steps, check mode shows the ruleset as drift; say so, and name the step still to do.
 
 Finish with a short list: what was written, what was skipped and why, and what the user still has to do (the secret,
 `/install-github-app`, adding a local marketplace on each machine, the status line in a new session, the merge).
