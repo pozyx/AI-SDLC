@@ -11,11 +11,15 @@ Its phase is the first stage not done yet, or the last one done while the next s
   build                plan approved, no verify.md yet (build has no file of its own, so no "plan ✓")
   verify               verify.md not approved yet
   verify ✓             verify approved, no review.md yet
-  review               review.md has no "Approved for merge" line yet
-  done                 approved for merge
+  review               review.md has no merge-approval line yet
+  approval             team mode: review.md says the merge approval is on GitHub, and the branch isn't merged yet
+  done                 solo: an "Approved for merge" line; team: the GitHub line, and the branch's last commit is in
+                       origin/<default> as the last fetch saw it (review-work merges with --merge and then pulls)
 
 "Approved" is a Status line starting with "approved" or "re-approved" (the rule writes "approved" for both; the
 second is the likely slip, retro 2026-12-20).
+
+A squash merge done by hand leaves a team item at "approval": its commits aren't in origin/<default>.
 
 No gh call and no network, so the status line can run it after every message. Used by session_context.py (the
 session title) and bin/sdlc-statusline.
@@ -27,9 +31,12 @@ import os
 import re
 import subprocess
 
+import sdlc_config
+
 STAGES = ("intent", "spec", "plan")
 APPROVED = re.compile(r"^Status:[ \t]*(re-)?approved\b", re.IGNORECASE | re.MULTILINE)
 MERGE_OK = re.compile(r"^Approved for merge\b", re.IGNORECASE | re.MULTILINE)
+ON_GITHUB = re.compile(r"^Merge approval:[ \t]*on GitHub\b", re.IGNORECASE | re.MULTILINE)
 
 
 def branch(root: str) -> str:
@@ -56,7 +63,20 @@ def _read(path: str) -> str | None:
         return None
 
 
-def phase_of(folder: str) -> str:
+def merged(root: str, branch_name: str = "") -> bool:
+    """Whether the branch's last commit is in origin/<default> (local refs only, as the last fetch left them)."""
+    ref = f"refs/heads/{branch_name}" if branch_name else "HEAD"
+    upstream = f"refs/remotes/origin/{sdlc_config.default_branch(root)}"
+    try:
+        r = subprocess.run(["git", "merge-base", "--is-ancestor", ref, upstream], cwd=root, capture_output=True,
+                           timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0
+
+
+def phase_of(folder: str, root: str | None = None, branch_name: str = "") -> str:
+    """The phase of the work item in folder; root (the checkout) is needed only to see a team item merged."""
     for i, stage in enumerate(STAGES):
         text = _read(os.path.join(folder, f"{stage}.md"))
         if text is None:
@@ -71,16 +91,19 @@ def phase_of(folder: str) -> str:
     review = _read(os.path.join(folder, "review.md"))
     if review is None:
         return "verify ✓"
-    if not MERGE_OK.search(review):
+    if MERGE_OK.search(review):
+        return "done"
+    if not ON_GITHUB.search(review):
         return "review"
-    return "done"
+    return "done" if root and merged(root, branch_name) else "approval"
 
 
 def label(root: str, branch_name: str | None = None) -> str:
     """'[build] #37 due-date-filter' for the branch's work item, or '' when the branch has none."""
-    items = work_items(root, branch(root) if branch_name is None else branch_name)
+    name = branch(root) if branch_name is None else branch_name
+    items = work_items(root, name)
     if not items:
         return ""
     folder = items[0]
     num, _, slug = os.path.basename(folder).partition("-")
-    return f"[{phase_of(folder)}] #{num} {slug}"
+    return f"[{phase_of(folder, root, name)}] #{num} {slug}"

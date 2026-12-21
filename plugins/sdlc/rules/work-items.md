@@ -48,10 +48,17 @@ taken, ask.
   what was re-checked, and for which commit, goes in the file's body (in `verify.md`, its re-verification section).
 - Where the gate is recorded: **where GitHub can record and enforce a gate, GitHub is the record; where it can't, an
   explicit line in the file.** Intent, spec, plan and verify come before any PR, so they are lines in the file. The
-  merge gate is GitHub's Approve in a team; a PR author can't approve their own PR, so for one person it's a line in
-  `review.md`: on "approve for merge" Claude writes `Approved for merge by <approver> on <date> (in chat)`, commits and
-  pushes it to the PR branch **before** the merge (a merge only takes what is on the branch). Who clicks merge is
-  separate.
+  merge gate depends on the profile's `github.requiredApprovals`:
+  - **Solo** (0 or missing): a PR author can't approve their own PR, so it's a line in `review.md`: on "approve for
+    merge" Claude writes `Approved for merge by <approver> on <date> (in chat)`, commits and pushes it to the PR branch
+    **before** the merge (a merge only takes what is on the branch).
+  - **Team** (1 or more): GitHub's Approve is the gate and the record. The ruleset requires the last push to be
+    approved by someone other than its pusher, so nothing is pushed after the approval: `review.md` says beforehand
+    `Merge approval: on GitHub, <n> required, requested from <reviewers> on <date>`, and the merge, on the author's
+    go-ahead in chat, is pinned to the approved commit (`--match-head-commit`). A push after an approval (a fix, an
+    update from the default branch) needs a new approval.
+
+  Who clicks merge is separate.
 - Verify gate: an approved `verify.md` means "checked, the PR can be opened". If the code changes after it, e.g. after
   `sdlc:code-reviewer` findings, the rows the change touches are redone and approved again before the PR.
 - A late change reopens the **later** gates that made claims about what changed, never the earlier ones: intent →
