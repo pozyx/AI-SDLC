@@ -41,6 +41,10 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
      - anything outside the review-free paths changed: run a fresh `sdlc:code-reviewer` on the new changes (the hook
        holds the PR until then);
      - only the review-free paths changed: nothing to redo.
+   - **Only suggestions left** (no bug, spec, rule, test or docs finding): the user picks which to fix, and they're fixed
+     in one batch. Tell the fresh reviewer of that batch what changed and to report real problems only. List any new
+     suggestions it still makes as waived; the user can pick one after all. A real problem is fixed and reviewed again
+     as usual. Without this the rounds don't end: a fresh reviewer nearly always finds one more thing to suggest.
    - A new issue for something out of scope: draft it and create it (`gh issue create`, a fitting label), then link it.
 4. **Open the PR** when the triage is done. Push the branch, then `gh pr create` against `<default>` with "Closes #<n>"
    and a body like earlier work-item PRs (`gh pr view <recent n>`): what changes, how it was checked (link `verify.md` on
