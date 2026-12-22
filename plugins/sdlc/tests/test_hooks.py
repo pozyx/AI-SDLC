@@ -469,6 +469,28 @@ def review_gate_cases():
     yield gate("gh pr create --head 33-never-reviewed") == "deny", "deny  Gate  --head names an unreviewed branch"
     yield gate("gh pr create -H33-never-reviewed") == "deny", "deny  Gate  -H attached to the value"
     yield gate("gh pr create --head=me:31-x") is None, "None  Gate  --head owner:branch, reviewed"
+    # A branch that only changes the review-free paths needs no review (retro 2026-12-22).
+    git(repo, "switch", "-q", "-c", "notes", "main")
+    yield gate(pr) == "deny", "deny  Gate  no difference from the default branch: no review-free pass"
+    commit(repo, "docs/journal/n.md")
+    yield gate(pr) is None, "None  Gate  docs-only branch, never reviewed"
+    yield gate(f"{pr} --base main") is None, "None  Gate  docs-only branch, --base names the default branch"
+    yield gate(f"{pr} --base 31-x") == "deny", "deny  Gate  docs-only branch against another base"
+    git(repo, "switch", "-q", "-c", "notes-code")
+    commit(repo, "src/e.cs")
+    yield gate(pr) == "deny", "deny  Gate  docs and code, never reviewed"
+    git(repo, "switch", "-q", "-c", "notes-move", "notes")
+    git(repo, "mv", "src/main-only.cs", "docs/main-only.cs")
+    git(repo, "commit", "-q", "-m", "move")
+    yield gate(pr) == "deny", "deny  Gate  never reviewed, file moved from src/ into docs/"
+    git(repo, "switch", "-q", "-c", "notes-merge2", "notes")
+    commit(repo, "docs/journal/m.md")
+    git(repo, "merge", "-q", "--no-edit", "notes-code")
+    yield gate(pr) == "deny", "deny  Gate  docs-only commits, but a branch with code merged in"
+    git(repo, "switch", "-q", "--orphan", "notes-orphan")
+    commit(repo, "docs/o.md")
+    yield gate(pr) == "deny", "deny  Gate  docs-only, but git can't compare it (no common history)"
+    git(repo, "switch", "-q", "31-x")
     # The review-free paths come from the profile.
     write(repo, ".claude/sdlc.json", json.dumps({"paths": {"reviewFree": ["docs/", "notes/"]}}))
     commit(repo, "notes/n.md")
