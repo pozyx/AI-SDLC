@@ -1,6 +1,7 @@
 # Review: Open tabs and windows don't show changes made in another one (#37)
 
 PR: [#55](https://github.com/pozyx/AI-SDLC/pull/55)
+Approved for merge by Martin on 2026-12-23 (in chat)
 Reviewed: `18ff205`
 
 ## Findings
@@ -13,6 +14,8 @@ Reviewed: `18ff205`
 | 4 | `sdlc:code-reviewer` agent | Suggestion: `docs/features.md` ("Tags") says the filter clears "when a new task is added without that tag"; that's now true only for a task added in this tab | Fixed | Agreed by Martin on 2026-12-23 (in chat); `69b6473` |
 | — | CI `build-and-test` | Pass on `e4cc94d` (51 s) | — | |
 | — | `claude-review` | Fail on `e4cc94d`, twice (35 s, 32 s): it stopped without posting a review | Fixed outside this item | Not about this change: the project's ask rule for `gh api` denied a command the review workflow needs. Fixed in [#56](https://github.com/pozyx/AI-SDLC/pull/56), merged into this branch |
+| — | CI `build-and-test` | Pass on `29e31e3` (32 s) | — | |
+| — | `claude-review` | Pass on `29e31e3` (58 s), PR comment: "No issues found. Checked for bugs and CLAUDE.md compliance." | — | It really ran and posted, but its log shows one model and 6 denied actions, so probably a light review (`docs/process-log.md`) |
 
 ## Notes
 - Two reviews: the whole branch up to `d2b68ff` (findings 1–4), then the batch of fixes up to `18ff205` (no findings).
