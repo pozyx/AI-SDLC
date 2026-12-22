@@ -25,7 +25,8 @@ The project's commands, folders and how to start the app come from its profile `
    - Uncommitted changes in the item's files or code: ask whether to commit them first. Verify checks a commit, not a working tree.
    - `verify.md` already approved: compare with the commit it names (`git diff --stat <sha> HEAD -- <code and test
      paths>`). No change: say so and stop, unless the user asked to redo it. Changed: say which rows the change touches;
-     redo those, set `Status: draft`, and ask for a new approval.
+     redo those, set `Status: draft`, and ask for a new approval. Only comments changed: the short path ("Comments
+     only" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`).
    - `verify.md` is still a draft: continue from it, keep the rows that still hold for the current commit.
    - If the item's PR is already open, the new `verify.md` is committed and pushed to its branch, like any other change.
 2. **Build and test** with the profile's `commands.build` and `commands.test`. If anything fails, report it and stop
