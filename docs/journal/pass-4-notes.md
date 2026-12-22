@@ -1096,20 +1096,21 @@ and so has the switch into team mode and back.
   title changes. Everything was still local, so it cost nothing: the plan draft was committed, the branch renamed to
   `trial2-first-attempt` (the plugin searches for `44-*`), and a new session started from `/sdlc:intent 44`. At
   Martin's request the tutoring session did this, the one exception to its read-only rule.
-- **Review round, on purpose.** The request planned beforehand (a comment on why the package reference is there) no
-  longer fitted, because the build had already written one. `sais15` asked instead for the full advisory link and a way
+- **Review round, on purpose.** The request planned beforehand (a comment on why the package reference is there
+  and when it can go) no longer fitted, because the build had already written one. `sais15` asked instead for the full advisory link and a way
   to check bUnit's version, as an inline comment with **Request changes**. On "continue" the trial session found the
   inline comment, tried the obvious command and found that it misleads, and proposed a wording that works.
-- **Its cost.** That one XML comment took two rounds of verify, approval and fresh review, since the first of those
-  reviews suggested more wording; the second one's only suggestion was waived (process log).
+- **Its cost.** That one XML comment took two rounds of verify, approval and fresh review, since the review of
+  the first fix suggested more wording; the last review's only suggestion was waived (process log).
 - **Approval.** The first request went out on 2026-12-21 at 18:11, changes were requested on 2026-12-22 at 14:08, the
   review was requested again at 14:20 and approved at 14:34, on the last commit. Nothing was pushed after the approval,
   and the merge was pinned to that commit. Counting from the raw `reviews` worked with both states.
 - **On the reviewer's side.** After requesting changes, `sais15` couldn't find Approve on the PR's conversation page and
   asked if it was "Close pull request". It's under **Files changed**.
-- **Phase indicator.** Two problems (process log). A stage's title appears only when its file is saved, so during plan
-  mode it still says `[spec ✓]`. And after the merge it stayed at `[approval]`: the merge only becomes visible once the
-  session is on `main`, where the hook finds no work item.
+- **Phase indicator.** Two problems (process log). The title of a stage with a file of its own (all but the build)
+  appears only when that file is saved, so during plan mode it still says `[spec ✓]`. And after the merge it stayed at
+  `[approval]`: the merge became visible locally only with the pull, and by then the session was on `main`, where the
+  hook finds no work item.
 - **Team → solo.** The first `/sdlc:setup` found nothing to do: the profile's value of 1 answered its own question. Told
   to go back to solo, it loosened the live ruleset at 14:43:49, then opened PR #51 (14:45:15), which merged with no
   approval at 14:46:30. The live ruleset and its file agree.

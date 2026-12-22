@@ -28,8 +28,8 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-22: A change to one XML comment, asked for by the human reviewer, went through the full loop twice: all verify
   rows, a new approval of `verify.md` and a fresh `sdlc:code-reviewer` each time, because the second review suggested more
   wording. A lighter path for changes that can't affect behaviour might be enough. (#44 review, PR #50)
-- 2026-12-22: The session title shows a stage only once its file exists: during plan mode it still says `[spec ✓]`, and
-  verify and review have the same lag. Agreed with Martin: starting a stage's skill moves the title to that stage at
+- 2026-12-22: The session title shows a stage that has a file (intent, spec, plan, verify, review; not the build) only
+  once that file is saved: during plan mode it still says `[spec ✓]`. Agreed with Martin: starting a stage's skill moves the title to that stage at
   once, but only forward to the stage that is due next; where the files disagree, the files win. The status line uses
   the same logic (`phase.py`). To check first: does one hook see both a typed command and a skill Claude starts?
   (#44 trial, `phase_title.py`)
