@@ -841,7 +841,9 @@ def reopened_verify_cases():
     yield saved("spec.md", draft) == "[spec] #44 pkg" and saved("spec.md", ok) == "[verify ✓] #44 pkg", \
         "      Reopen an earlier stage reopened: the review starts over"
     skill("sdlc:review-work")
-    saved("review.md", "# R\n")
+    saved("review.md", "# R\n\nPR: not opened yet\n")
+    yield saved("verify.md", draft) == "[verify] #44 pkg" and saved("verify.md", ok) == "[review] #44 pkg", \
+        "      Reopen with review.md there already: verify, then review"
     yield saved("review.md", "# R\n\nApproved for merge by A on 2026-12-22 (in chat)\n") == "[done] #44 pkg", \
         "      Reopen review.md takes over"
 

@@ -1,6 +1,7 @@
 # Review: <title> (#<issue>)
 
-PR: [#<n>](<PR URL>)
+PR: <not opened yet, then [#<n>](<PR URL>)>
+Reviewed: `<sha>` <the last commit `sdlc:code-reviewer` covered; updated after every review, also one without findings>
 <Solo, on "approve for merge": Approved for merge by <approver> on <date> (in chat)>
 <Team, written before the review request: Merge approval: on GitHub, <n> required, requested from <reviewers> on <date>>
 
