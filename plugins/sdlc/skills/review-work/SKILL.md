@@ -63,6 +63,10 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
    <reviewers> on <date>` under the PR line now, because nothing can be pushed after the approval. The reviewers are the
    profile's `github.reviewers` without the PR's author, or the ones the user named for this PR; if that leaves nobody,
    ask who to request. Commit and push it to the PR branch.
+
+   Then wait for the checks on that push as in step 5, before step 7: the automated review may run on every push, and
+   whoever approves the merge should know its result. A new finding goes back to step 3 and into `review.md`. With
+   none, leave `review.md` as it is: a push only to record a clean pass would start the next review.
 7. **Ask for the merge approval.**
    - **Solo:** with a link to the PR and to `review.md`: "PR #<n> is ready. Approve for merge?" Say plainly what was
      waived. Offer **Approve for merge** and **Change something**, then stop. Only "approve for merge" in the user's
@@ -72,8 +76,9 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
      Then stop: never wait for or poll human reviewers ("PRs" in the sdlc instructions).
 8. **Merge.**
    - **Solo, on approval:** write `Approved for merge by <approver> on <date> (in chat)` under the PR line in
-     `review.md`, commit, push, and wait for the checks on that commit as in step 5. Then merge it pinned to that
-     commit.
+     `review.md`, commit, push, and wait for the checks on that commit as in step 5. A new finding on it: don't
+     merge. Take the approval line out again, triage the finding as in step 3, and ask for a new approval (step 7).
+     Otherwise merge it pinned to that commit.
    - **Team, on "continue":** read where the PR stands:
      `gh pr view <n> --json author,reviews,reviewRequests,headRefOid,comments`. For each reviewer other than the PR's
      author, their newest review that isn't a plain comment (`state` `APPROVED`, `CHANGES_REQUESTED` or `DISMISSED`)
