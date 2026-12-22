@@ -1133,3 +1133,11 @@ and so has the switch into team mode and back.
 PR #52 (these notes, three process-log lines, the plan's "Done" note): `sdlc:code-reviewer` on 9174e25, one correction
 and wording, all applied; checks green on 3b750a9.
 Approved for merge by Martin on 2026-12-22 (in chat)
+
+## Retro after trial pass 2, PR #53 (2026-12-22)
+
+`/sdlc:retro` over 2026-12-20 to 2026-12-22; record `docs/retros/2026-12-22.md` (12 suggestions: 11 accepted, one
+rejected by Martin; one memory promoted to the plugin). Plugin version 0.3.1 → 0.4.0. Three fresh `sdlc:code-reviewer`
+rounds under the new stopping rule: three real problems, then two small ones, then none. Checks green on 35020e4:
+`build-and-test`, `hook-tests`, `claude-review` (no issues). Next: a solo trial, to try the changes live.
+Approved for merge by Martin on 2026-12-22 (in chat)
