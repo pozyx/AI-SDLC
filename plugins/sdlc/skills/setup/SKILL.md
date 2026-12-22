@@ -101,14 +101,19 @@ Say it this way, in the user's terms, before asking about one:
   on a port of its own (`{port}`) with its data in a scratch folder (`{dataDir}`), through a flag or an environment
   variable, so a check never touches the user's own instance or data.
 
-Then show one message: a table of what exists and what this run would add or change, and how many questions follow.
-
 If the profile names a ruleset, or one covers `<default>`, compare it here ("Compare" in [ruleset.md](ruleset.md)): a
 live update still to do from an earlier run is something to change, even when all the files are complete.
 
-**Nothing to add or change:** say so, then list the settings people change later, each with its current value and what
-to type, e.g. "Required approvals: 0 (solo). To change: `/sdlc:setup 1 required approval`". List the required approvals
-and reviewers, sealed and protected paths, the build, test and format commands, and how the app starts. Then stop.
+Then show one message:
+- **Something to add or change:** a table of what exists and what this run would add or change, and how many questions
+  follow.
+- **Nothing to add or change:** no table and no list of what was checked, because the settings get overlooked below it.
+  Only these three parts, then stop:
+  1. One line: "Everything is set up, nothing to change."
+  2. The settings people change later, each with its current value and what to type, e.g. "Required approvals: 0
+     (solo). To change: `/sdlc:setup 1 required approval`": the required approvals and reviewers, sealed and protected
+     paths, the build, test and format commands, and how the app starts.
+  3. A last line: "For the full status: `/sdlc:setup check`."
 
 ## 2. Branch
 
@@ -223,8 +228,8 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    action at its latest major version (`gh api repos/<owner>/<action>/releases/latest`). If a CI exists, put its test
    job's check name in the profile instead.
 2. **Claude review.** `${CLAUDE_PLUGIN_ROOT}/templates/github/claude-code-review.yml` →
-   `.github/workflows/claude-code-review.yml`; if a different one exists, show the diff and ask. It reviews every PR
-   with the `code-review` plugin and fails when no review was posted. Its check is `claude-review`
+   `.github/workflows/claude-code-review.yml`; if a different one exists, show the diff and ask. It reviews every
+   push to a PR with the `code-review` plugin and fails when that push got no review. Its check is `claude-review`
    (`github.reviewCheck`, also written to the profile). It needs the Claude GitHub app and the secret
    `CLAUDE_CODE_OAUTH_TOKEN`. If `gh secret list` doesn't show the secret, the user runs `/install-github-app` in the
    `claude` CLI (it also offers the `@claude` workflow), or `claude setup-token` and then
