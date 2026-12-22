@@ -58,6 +58,8 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
      ruleset may require that). In solo mode, until the approval line is pushed, it also goes in `review.md`,
      committed but not pushed: it goes along with the next fix or the approval line. After that, and in team mode, the
      thread is the record, and `review.md` gets it only if a fix has to be pushed anyway.
+   - **Before any fix**, take an `Approved for merge` line out of `review.md` if there is one, and commit that: the old
+     approval must not cover the fix, and the title would say `[done]`.
    - A fix is build-stage work: a test first if one could catch it, then the code, build and tests green, committed. It
      changes what was reviewed and verified, so both are redone, **the review first and verify once at the end**, so
      that the user approves `verify.md` once and not after every round:
@@ -107,8 +109,7 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
      that commit. A new finding: don't merge yet, triage it as in step 3.
      - Waived or rejected: answer it in its thread, then ask for the approval again (step 7), saying what was waived.
        On approval merge this same commit; the line is already there, so there's nothing to push.
-     - To be fixed: take the approval line out and commit that **before** the fix, so the old approval can't cover it.
-       Then fix as in step 3, push both together, and go on from step 5 to a new approval.
+     - To be fixed: as in step 3, which takes the approval line out first; then on from step 5 to a new approval.
    - **Team, on "continue":** read where the PR stands:
      `gh pr view <n> --json author,reviews,reviewRequests,headRefOid,comments`, and `sdlc-pr-status <n> --now` for the
      inline comments, which that leaves out. For each reviewer other than the PR's author, their newest review that isn't a plain comment (`state` `APPROVED`, `CHANGES_REQUESTED` or `DISMISSED`)
