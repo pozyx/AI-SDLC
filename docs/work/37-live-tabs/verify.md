@@ -1,6 +1,6 @@
 # Verify: Open tabs and windows don't show changes made in another one (#37)
 
-Status: draft
+Status: approved by Martin on 2026-12-23 (in chat)
 Spec: [spec.md](spec.md), plan: [plan.md](plan.md). Verified on commit `4aeb175`, 2026-12-23.
 
 ## Build and tests
