@@ -732,6 +732,68 @@ def phase_cases():
     yield line(gone, root) == (0, ""), "      Stub  plugin gone, no --then: nothing"
 
 
+def started_phase_cases():
+    """A stage shows as soon as its skill starts, and a merged item gets its [done] on the default branch."""
+    root = make_repo("phase-start", {}, branch="44-pkg")
+    item = os.path.join(root, "docs", "work", "44-pkg")
+    ok, draft = "# X\n\nStatus: approved by A on 2026-12-22 (in chat)\n", "# X\n\nStatus: draft\n"
+    desk = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}
+    sl = os.path.join(BIN, "sdlc-statusline")
+
+    def hook(sid, env=desk, **event):
+        out = run("phase_title.py", {"cwd": root, "session_id": sid, **event}, root, env).stdout
+        got = re.search(r'"(\[.*?)"', context(out))
+        return got.group(1) if got else ""
+
+    def skill(name, args="44", sid="s1", **extra):
+        return hook(sid, hook_event_name="PreToolUse", tool_name="Skill", tool_input={"skill": name, "args": args}, **extra)
+
+    def typed(text, sid="s1", **extra):
+        return hook(sid, hook_event_name="UserPromptSubmit", prompt=text, **extra)
+
+    def bash(sid="s1"):
+        return hook(sid, hook_event_name="PostToolUse", tool_name="Bash", tool_input={"command": "git status"})
+
+    def line():
+        r = subprocess.run([sl], input=json.dumps({"cwd": root}), capture_output=True, text=True, timeout=30, env=ENV)
+        return r.stdout
+
+    write(item, "intent.md", ok)
+    write(item, "spec.md", ok)
+    yield typed("hi") == "[spec ✓] #44 pkg", "      Begin nothing started: from the files"
+    yield skill("sdlc:verify") == "", "      Begin a skill that isn't due: nothing"
+    yield skill("other:plan-work") == "" and typed("/plan-work 44") == "", "      Begin another plugin's or an unprefixed skill: nothing"
+    yield skill("sdlc:plan-work", agent_id="a1") == "" and bash() == "", "      Begin inside a subagent: nothing"
+    yield skill("sdlc:plan-work") == "[plan] #44 pkg", "      Begin skill called by Claude: its stage at once"
+    yield bash() == "" and "[plan] #44" in line(), "      Begin it stays, and the status line shows it"
+    write(item, "plan.md", draft)
+    yield bash() == "", "      Begin its file exists: the same stage, from the file"
+    write(item, "plan.md", ok)
+    yield bash() == "[build] #44 pkg", "      Begin approved: build (a skill out of turn, verify, wasn't kept)"
+    yield typed("/sdlc:verify") == "[verify] #44 pkg", "      Begin typed, no number: the branch's item"
+    write(item, "spec.md", draft)
+    yield bash() == "[spec] #44 pkg", "      Begin an earlier stage reopened: the files win"
+    write(item, "spec.md", ok)
+    yield bash() == "[build] #44 pkg", "      Begin ...and the old start isn't kept for later"
+    yield typed("/sdlc:verify #44 please", env={"CLAUDE_CODE_ENTRYPOINT": "cli"}) == "" and "[verify] #44" in line(), \
+        "      Begin typed in a terminal: no title note, but the status line shows it"
+    write(item, "verify.md", ok)
+    write(item, "review.md", "# R\n\nMerge approval: on GitHub, 1 required, requested from @b on 2026-12-22\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "item")
+    git(root, "branch", "main", "HEAD~1")
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+    yield bash() == "[approval] #44 pkg", "      Merge waiting for GitHub"
+    git(root, "switch", "-q", "main")
+    yield bash() == "", "      Merge on main, not merged: the title stays"
+    git(root, "merge", "-q", "--no-ff", "--no-edit", "44-pkg")
+    yield bash() == "", "      Merge merged here only, not in origin/main: the title stays"
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+    yield bash("s2") == "", "      Merge a session that had no item: nothing"
+    yield bash() == "[done] #44 pkg", "      Merge merged and pulled: done"
+    yield bash() == "", "      Merge ...told once"
+
+
 def team_phase_cases():
     """phase.py, team mode: the merge approval is on GitHub, so done is the branch merged, from local refs only."""
     import phase
@@ -865,7 +927,7 @@ def package_cases():
     yield hooks["SubagentStop"][0]["matcher"] == f"^{REVIEWER}$", "      Pkg   review_record matches the plugin's reviewer"
     for folder in ("skills", "agents"):
         for path in sorted(os.popen(f"find {os.path.join(PLUGIN, folder)} -name '*.md'").read().split()):
-            if os.path.basename(path) in ("CLAUDE.md", "template.md", "checklist.md"):
+            if os.path.basename(path) in ("CLAUDE.md", "template.md", "checklist.md", "ruleset.md"):
                 continue
             text = open(path).read()
             front = re.match(r"---\n(.*?)\n---\n", text, re.S)
@@ -894,8 +956,8 @@ def package_cases():
 
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
-                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *team_phase_cases(), *gap_cases(),
-                  *package_cases()]:
+                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *started_phase_cases(),
+                  *team_phase_cases(), *gap_cases(), *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))
 print(f"{failures} failure(s)")

@@ -38,13 +38,18 @@ terminal, the status line can show the same (`/sdlc:setup` offers it).
 
 - **When it appears:** once the work item has its branch and folder, i.e. when `intent.md` is first written. Before
   that, and on a branch without a work item, the title is left alone.
-- **What it says:** worked out from the work-item files' `Status` lines only. `[intent]`, `[spec]`, `[plan]`,
+- **What it says:** worked out from the work-item files' `Status` lines. `[intent]`, `[spec]`, `[plan]`,
   `[verify]`, `[review]`: that stage is in progress. `[intent ✓]`, `[spec ✓]`, `[verify ✓]`: that stage is approved and
-  the next one hasn't started (its file doesn't exist yet). `[build]`: the plan is approved and there's no
+  the next one hasn't started. `[build]`: the plan is approved and there's no
   `verify.md` yet. `[approval]` (team mode): the PR waits for a teammate's approval on GitHub. `[done]`: approved for
   merge (solo), or merged into the default branch as the last fetch saw it (team; `/sdlc:review-work` merges with
   `--merge`, while a squash or rebase merge done by hand on GitHub leaves the item at `[approval]`).
-- **When it changes:** at your next message, or right after Claude edits a work-item file or runs a shell command
+- **A started stage shows at once:** when the skill of the stage due next starts, typed by you or by Claude, the title
+  moves to it (e.g. `[plan]` during plan mode) before its file exists. A skill started out of turn changes nothing, and
+  once the files say something else, the files win.
+- **After the merge:** back on the default branch the title stays, and a team item gets its `[done]` when the merge has
+  been pulled or fetched.
+- **When it changes:** at your next message, when a stage's skill starts, or right after Claude edits a work-item file or runs a shell command
   (`phase_title.py`). So it can trail the work by a step.
 
 ## Requirements
@@ -134,11 +139,11 @@ commands.
 | `protect_paths.py` | PreToolUse on the file tools | Denies sealed paths (reading too) and edits of installed plugin copies; asks before edits of workflows, the profile, `bin/` scripts, protected paths. Fails closed |
 | `guard_bash.py` | PreToolUse on Bash | Denies `rm -rf`, force push, `reset --hard` in any spelling or chain, and shell access to sealed paths; asks before shell writes to protected paths |
 | `reviewer_git_only.py` | PreToolUse on Bash | For `sdlc:code-reviewer` only: one read-only git command at a time |
-| `review_gate.py` | PreToolUse on Bash | Denies `gh pr create` until a `sdlc:code-reviewer` review covers the branch's changes outside the review-free paths |
+| `review_gate.py` | PreToolUse on Bash | Denies `gh pr create` until a `sdlc:code-reviewer` review covers the branch's changes outside the review-free paths; a branch that only changes those needs none |
 | `review_record.py` | SubagentStop on `sdlc:code-reviewer` | Records the commit the review saw (`Reviewed commit:` line), for the gate |
 | `format_on_edit.py` | PostToolUse on edits | Runs the profile's formatter; tells Claude to re-read a file it changed |
 | `plugin_rules.py` | PostToolUse on file tools | Adds a rule from `rules/` the first time a conversation touches a matching file |
-| `phase_title.py` | UserPromptSubmit; PostToolUse on work-item edits and every Bash command | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
+| `phase_title.py` | UserPromptSubmit; PreToolUse on Skill; PostToolUse on work-item edits and every Bash command | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
 | `stop_tests.py` | Stop | Runs the tests when code changed since the last green run; a red run blocks the end of the turn |
 
 The guards catch forgetting, not malice: a determined command (variables, `eval`, `gh api`) gets past them. Each hook's
