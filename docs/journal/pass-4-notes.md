@@ -1078,3 +1078,52 @@ to fix every reviewer suggestion rather than defer any ("that's just pushing pro
 26 fresh `sdlc:code-reviewer` rounds until one found nothing; no bugs after the early rounds. Logged for the retro.
 Checks green on 9699d5e.
 Approved for merge by Martin on 2026-12-21 (in chat)
+
+## Trial pass 2, as a team of two: #44 (2026-12-21/22)
+
+Martin as the author, `sais15` as the reviewer on GitHub, sdlc 0.3.1; tutor mode off in the trial sessions, and a
+tutoring session beside them that only read and answered (from its notes, checked against GitHub and the session
+transcripts). Times are UTC. Process ideas from it are in `docs/process-log.md`, dated 2026-12-21 and 2026-12-22.
+
+**Outcome.** #44 is done: PR #50 merged on 2026-12-22 at 14:35 as `59db55f`, pinned to the approved head `8d7d0bf`;
+issue closed, local `main` pulled, branch `44-vulnerable-package` kept. The team flow has now run live from end to end,
+and so has the switch into team mode and back.
+
+**What the trial showed**
+- **Solo → team.** Setup's PR #49 merged solo at 12:18:51 on 2026-12-21; the live ruleset was tightened at 12:19:50. The
+  order from PR #48 worked on its first real run: the PR that records the rule didn't need the rule's approval.
+- **Restart.** The first attempt was set aside at the plan gate, because Martin wasn't sure of having followed the
+  title changes. Everything was still local, so it cost nothing: the plan draft was committed, the branch renamed to
+  `trial2-first-attempt` (the plugin searches for `44-*`), and a new session started from `/sdlc:intent 44`. At
+  Martin's request the tutoring session did this, the one exception to its read-only rule.
+- **Review round, on purpose.** The request planned beforehand (a comment on why the package reference is there) no
+  longer fitted, because the build had already written one. `sais15` asked instead for the full advisory link and a way
+  to check bUnit's version, as an inline comment with **Request changes**. On "continue" the trial session found the
+  inline comment, tried the obvious command and found that it misleads, and proposed a wording that works.
+- **Its cost.** That one XML comment took two rounds of verify, approval and fresh review, since the first of those
+  reviews suggested more wording; the second one's only suggestion was waived (process log).
+- **Approval.** The first request went out on 2026-12-21 at 18:11, changes were requested on 2026-12-22 at 14:08, the
+  review was requested again at 14:20 and approved at 14:34, on the last commit. Nothing was pushed after the approval,
+  and the merge was pinned to that commit. Counting from the raw `reviews` worked with both states.
+- **On the reviewer's side.** After requesting changes, `sais15` couldn't find Approve on the PR's conversation page and
+  asked if it was "Close pull request". It's under **Files changed**.
+- **Phase indicator.** Two problems (process log). A stage's title appears only when its file is saved, so during plan
+  mode it still says `[spec ✓]`. And after the merge it stayed at `[approval]`: the merge only becomes visible once the
+  session is on `main`, where the hook finds no work item.
+- **Team → solo.** The first `/sdlc:setup` found nothing to do: the profile's value of 1 answered its own question. Told
+  to go back to solo, it loosened the live ruleset at 14:43:49, then opened PR #51 (14:45:15), which merged with no
+  approval at 14:46:30. The live ruleset and its file agree.
+
+**Martin's decisions**
+- The title should show a stage as soon as its skill starts (Martin's idea, from finding the plan stage the most
+  jarring). Agreed limit: a started skill only moves the title forward to the stage that is due next; where the files
+  disagree, the files win.
+- When there is nothing to set up, setup should say how to change a setting with an argument (Martin's idea).
+- Order from here: notes, retro, build, then another trial, solo this time, to check that the changes work.
+
+**Lessons**
+- A label worked out from files says what is finished, not what is being worked on. For a user watching a session, the
+  second is what counts.
+- A check that depends on the current branch goes blind at the step that leaves the branch, here the merge.
+- "It asks only what it can't find out" makes a tool quiet on a re-run, and hides how to change what it found.
+- A review request scripted beforehand can be overtaken by the work. Check it against the PR before asking for it.

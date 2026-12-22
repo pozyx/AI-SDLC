@@ -296,6 +296,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
     mode. Going to 0, setup loosens the live ruleset first, before it opens its PR, and removes the two team keys
     from the profile, so the PR merges solo. Then, in the tutoring session, course notes and `/sdlc:retro`, merged
     solo.
+  - **Done** (2026-12-22, PR #50; setup PRs #49 and #51). The review request was reworded: the build had already added
+    the comment planned here. Next: the retro, its changes, then another trial, solo, to check them (Martin).
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
