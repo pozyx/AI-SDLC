@@ -1,7 +1,7 @@
 # Review: Open tabs and windows don't show changes made in another one (#37)
 
 PR: not opened yet
-Reviewed: `d2b68ff`
+Reviewed: `18ff205`
 
 ## Findings
 
@@ -13,4 +13,5 @@ Reviewed: `d2b68ff`
 | 4 | `sdlc:code-reviewer` agent | Suggestion: `docs/features.md` ("Tags") says the filter clears "when a new task is added without that tag"; that's now true only for a task added in this tab | Fixed | Agreed by Martin on 2026-12-23 (in chat); `69b6473` |
 
 ## Notes
+- Two reviews: the whole branch up to `d2b68ff` (findings 1–4), then the batch of fixes up to `18ff205` (no findings).
 - The reviewer didn't run the build, the tests or a browser; `verify.md` has those. It didn't open `smoke-test.png`.
