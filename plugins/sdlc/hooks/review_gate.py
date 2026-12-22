@@ -21,7 +21,8 @@ PR's branch is the one checked out in that folder, or `--head`/`-H`; `--repo`/`-
 A guardrail against forgetting the review, not a sandbox. Known holes: `gh api` POST to /pulls, `eval` and scripts, a
 GitHub MCP tool, editing the record by hand; merges that resolve conflicts by hand or bring in a branch other than the
 default one aren't counted as the branch's own changes, while a fast-forward of the default branch into the branch is
-(a safe false alarm). Fails closed: if git can't answer within the time limit, or the profile can't be read, it denies.
+(a safe false alarm). It reads the local branch, so commits that are only on GitHub (a stale local branch named with
+`--head`) aren't seen. Fails closed: if git can't answer within the time limit, or the profile can't be read, it denies.
 """
 from __future__ import annotations
 
@@ -52,7 +53,8 @@ def git(root: str, *args: str) -> str | None:
     if left <= 0:
         return None
     try:
-        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=min(4, left))
+        # quotePath off: otherwise git quotes a name like docs/poznámky.md, and it matches no path.
+        r = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=root, capture_output=True, text=True, timeout=min(4, left))
     except (OSError, subprocess.TimeoutExpired):
         return None
     return r.stdout.strip() if r.returncode == 0 else None

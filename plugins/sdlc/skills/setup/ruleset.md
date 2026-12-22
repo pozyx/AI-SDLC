@@ -45,6 +45,8 @@ The PR that records a change must not wait for an approval or a check that the c
 - Compare what is enforced: the rule types, and in each rule only the fields the file sets (GitHub adds defaults of its
   own). A different `name` is cosmetic. The approvals and last-push approval match the profile. Both checks are
   required, and each ran recently: the CI check on `<default>`'s latest commit, the review check on the latest PR.
+- Compare the file with the plugin's template, filled in, too: a setting only the template has came with a plugin
+  update. Offer to add it.
 - Live stricter than the file: drift, to fix with `/sdlc:setup`.
 - Live looser on any field: drift too, but maybe a step in between: a loosening whose PR is still open (look for one
   that changes `.github/rulesets/`) or was abandoned, or a tightening whose `PUT` is still to do. Name the

@@ -103,6 +103,9 @@ Say it this way, in the user's terms, before asking about one:
 
 Then show one message: a table of what exists and what this run would add or change, and how many questions follow.
 
+If the profile names a ruleset, or one covers `<default>`, compare it here ("Compare" in [ruleset.md](ruleset.md)): a
+live update still to do from an earlier run is something to change, even when all the files are complete.
+
 **Nothing to add or change:** say so, then list the settings people change later, each with its current value and what
 to type, e.g. "Required approvals: 0 (solo). To change: `/sdlc:setup 1 required approval`". List the required approvals
 and reviewers, sealed and protected paths, the build, test and format commands, and how the app starts. Then stop.

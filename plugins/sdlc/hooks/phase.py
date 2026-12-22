@@ -21,7 +21,8 @@ second is the likely slip, retro 2026-12-20).
 
 A stage that has started but has no file yet: phase_title.py notes when a stage's skill starts (mark_started()), and
 label() then shows that stage instead of "intent ✓", "spec ✓", "build" or "verify ✓". Only the stage due next counts;
-once its file exists, or the files say anything else, the files win. The notes are in sdlc-started.json in the repo's
+once its file exists, or the files say anything else, the files win. A started verify also ends with the branch's next
+commit: it may have stopped early ("not built yet", red tests), and the build has no file to say it goes on. The notes are in sdlc-started.json in the repo's
 git folder, shared by its worktrees and sessions, so the status line sees them too.
 
 A squash merge done by hand leaves a team item at "approval": its commits aren't in origin/<default>.
@@ -115,8 +116,17 @@ def _started_path(root: str) -> str | None:
     return os.path.join(r.stdout.strip(), STARTED_FILE) if r.returncode == 0 else None
 
 
+def _tip(root: str, branch_name: str) -> str:
+    try:
+        r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"refs/heads/{branch_name}"], cwd=root,
+                           capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
 def started(root: str) -> dict:
-    """{issue number: the stage whose skill started}, as last noted."""
+    """{issue number: {"stage": the stage whose skill started, "tip": the branch's commit then (verify only)}}."""
     path = _started_path(root)
     try:
         data = json.loads(_read(path) or "{}") if path else {}
@@ -133,19 +143,31 @@ def _save_started(root: str, notes: dict) -> None:
 
 
 def mark_started(root: str, num: str, stage: str) -> None:
-    _save_started(root, {**started(root), num: stage})
+    _save_started(root, {**started(root), num: {"stage": stage}})
+
+
+def _is_due(root: str, note: object, now: str, branch_name: str) -> bool:
+    """Whether the noted stage is the one due next after phase `now` (and, for verify, no commit came since)."""
+    if not isinstance(note, dict) or note.get("stage") != DUE_NEXT.get(now, ""):
+        return False
+    return not note.get("tip") or note["tip"] == _tip(root, branch_name)
 
 
 def drop_stale(root: str) -> None:
     """Forget the note of the current branch's item when that stage isn't the one due next: its file exists by now,
-    or its skill was started at the wrong time. Otherwise it would show up later, when the stage does come due."""
+    or its skill was started at the wrong time. Otherwise it would show up later, when the stage does come due.
+    A verify that is due gets the branch's commit here, since the skill may have been typed on another branch."""
     name = branch(root)
     items = work_items(root, name)
     if not items:
         return
     num, notes = os.path.basename(items[0]).partition("-")[0], started(root)
-    if num in notes and DUE_NEXT.get(phase_of(items[0], root, name)) != notes[num]:
+    if num not in notes:
+        return
+    if not _is_due(root, notes[num], phase_of(items[0], root, name), name):
         _save_started(root, {k: v for k, v in notes.items() if k != num})
+    elif notes[num]["stage"] == "verify" and not notes[num].get("tip"):
+        _save_started(root, {**notes, num: {"stage": "verify", "tip": _tip(root, name)}})
 
 
 def label(root: str, branch_name: str | None = None) -> str:
@@ -157,7 +179,6 @@ def label(root: str, branch_name: str | None = None) -> str:
     folder = items[0]
     num, _, slug = os.path.basename(folder).partition("-")
     now = phase_of(folder, root, name)
-    due = DUE_NEXT.get(now)
-    if due and started(root).get(num) == due:
-        now = due
+    if now in DUE_NEXT and _is_due(root, started(root).get(num), now, name):
+        now = DUE_NEXT[now]
     return f"[{now}] #{num} {slug}"

@@ -476,6 +476,8 @@ def review_gate_cases():
     yield gate(pr) is None, "None  Gate  docs-only branch, never reviewed"
     yield gate(f"{pr} --base main") is None, "None  Gate  docs-only branch, --base names the default branch"
     yield gate(f"{pr} --base 31-x") == "deny", "deny  Gate  docs-only branch against another base"
+    commit(repo, "docs/poznámky.md")
+    yield gate(pr) is None, "None  Gate  docs-only branch, a file name with accents"
     git(repo, "switch", "-q", "-c", "notes-code")
     commit(repo, "src/e.cs")
     yield gate(pr) == "deny", "deny  Gate  docs and code, never reviewed"
@@ -771,6 +773,15 @@ def started_phase_cases():
     write(item, "plan.md", ok)
     yield bash() == "[build] #44 pkg", "      Begin approved: build (a skill out of turn, verify, wasn't kept)"
     yield typed("/sdlc:verify") == "[verify] #44 pkg", "      Begin typed, no number: the branch's item"
+    yield bash() == "", "      Begin verify stays while there's no new commit"
+    git(root, "commit", "-q", "--allow-empty", "-m", "build goes on")
+    yield bash() == "[build] #44 pkg", "      Begin a commit after a verify that stopped early: build again"
+    yield bash() == "" and "[build] #44" in line(), "      Begin ...and it stays, in the status line too"
+    typed("/sdlc:verify")
+    git(root, "switch", "-q", "-c", "elsewhere")
+    typed("/sdlc:verify 44")
+    git(root, "switch", "-q", "44-pkg")
+    yield bash() == "" and "[verify] #44" in line(), "      Begin typed with the number on another branch: shown on the item's"
     write(item, "spec.md", draft)
     yield bash() == "[spec] #44 pkg", "      Begin an earlier stage reopened: the files win"
     write(item, "spec.md", ok)
@@ -924,6 +935,10 @@ def package_cases():
             for h in group["hooks"]:
                 script = re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/(\S+?)\"?(?:\s|$)", h["command"]).group(1)
                 yield os.path.isfile(os.path.join(PLUGIN, script)), f"      Pkg   {event}: {script} exists"
+    titled = {(e, g.get("matcher", "")) for e, gs in hooks.items() for g in gs for h in g["hooks"]
+              if "phase_title.py" in h["command"]}
+    yield titled == {("UserPromptSubmit", ""), ("PreToolUse", "Skill"), ("PostToolUse", "Edit|Write|MultiEdit|Bash")}, \
+        "      Pkg   phase_title runs on prompts, skills, edits and shell commands"
     yield hooks["SubagentStop"][0]["matcher"] == f"^{REVIEWER}$", "      Pkg   review_record matches the plugin's reviewer"
     for folder in ("skills", "agents"):
         for path in sorted(os.popen(f"find {os.path.join(PLUGIN, folder)} -name '*.md'").read().split()):
