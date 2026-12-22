@@ -1,6 +1,6 @@
 # Verify: Open tabs and windows don't show changes made in another one (#37)
 
-Status: approved by Martin on 2026-12-23 (in chat)
+Status: draft
 Spec: [spec.md](spec.md), plan: [plan.md](plan.md). Verified on commit `4aeb175`, 2026-12-23.
 
 ## Build and tests
@@ -20,7 +20,7 @@ Tests are in `LiveTabsPageTests` (page, bUnit over a real in-memory SQLite DB) u
 | AC6 | `TagAddedAndRemovedElsewhere_UpdatesRowAndFilterBar`, step 1 | Pass |
 | AC7 | `AddElsewhere_UpdatesEveryOtherTab`, step 13 | Pass |
 | AC8 | `ChangeElsewhere_KeepsAddForm`, step 6 | Pass |
-| AC9 | `DeleteElsewhere_KeepsTextTypedInOtherRow`, `RowTagInputsTests.Typed_KeepsRenderedValue_UntilShowTyped`, steps 2 and 3 | Pass |
+| AC9 | `DeleteElsewhere_KeepsTextTypedInOtherRow`, `RowTagInputsTests.Typed_KeepsRenderedValue_UntilShowTyped`, steps 2 and 3 | Pass (tests redone on `70bbd69`) |
 | AC10 | `DeleteElsewhere_TaskWithTypedTag_ShowsMessage`, step 4 | Pass |
 | AC11 | `DeleteElsewhere_OnlySpacesTyped_NoMessage`, step 7 | Pass |
 | AC12 | `AddElsewhere_KeepsSearch`, step 8 | Pass |
@@ -31,7 +31,7 @@ Tests are in `LiveTabsPageTests` (page, bUnit over a real in-memory SQLite DB) u
 | AC17 | `OnlyTaskDeletedThenOneAddedElsewhere_SwitchesEmptyList`, step 16 | Pass |
 | AC18 | `TenAddsElsewhere_AllShowInOrder`, step 10 | Pass |
 | AC19 | step 11 (browser only) | Pass |
-| AC20 | `OtherTabClosed_ChangesKeepWorking`, `TodoChangesTests.Publish_AfterDispose_NotCalled`, step 13 | Pass |
+| AC20 | `OtherTabClosed_ChangesKeepWorking`, `ClosedTab_EndsItsSubscription`, `TodoChangesTests.Publish_AfterDispose_NotCalled`, step 13 | Pass (tests redone on `70bbd69`) |
 | AC21 | `Tick_DeletedElsewhereNotYetUpdated_ShowsMessage`, and all of `StaleTaskPageTests` (#31) | Pass (tests only) |
 | AC22 | `RefusedAddElsewhere_ChangesNothing`, `TodoChangesTests.OnChangedElsewhere_NothingSaved_NotCalled`, step 5 | Pass |
 | — | Every kind of save is announced to other tabs only: `TodoChangesTests.OnChangedElsewhere_EachSave_NotifiesOtherServiceOnly` (7 cases) | Pass |
@@ -48,6 +48,11 @@ Tests are in `LiveTabsPageTests` (page, bUnit over a real in-memory SQLite DB) u
 | — | Midnight refresh of the overdue marking: the existing `HomePageTests` | Pass (tests only) |
 | — | Away too long to rejoin: step 15 (browser only) | Pass |
 | — | Narrow window (390px): step 14 | Pass |
+
+## Re-verification
+| Commit | Date | What changed since the row before | Redone | Result |
+|---|---|---|---|---|
+| `70bbd69` | 2026-12-23 | Review findings 2 and 3, in `LiveTabsPageTests.cs` only: new test `ClosedTab_EndsItsSubscription`, and an assert in the AC9 test that a keystroke isn't rendered back. No app code changed | Build and all tests (0 warnings, 0 errors; 224 passed, 0 failed, 0 skipped); the AC9 and AC20 tests on their own (5 passed). Both new checks were seen failing with the page broken on purpose. Browser steps not redone: the app is the same as on `4aeb175` | Pass |
 
 ## Browser smoke test
 Driven by Claude in a real browser (Chrome DevTools MCP), two to four tabs on the same instance. App: commit `4aeb175`,
