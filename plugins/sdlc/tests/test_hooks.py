@@ -835,6 +835,9 @@ def reopened_verify_cases():
     yield skill("sdlc:verify") == "", "      Reopen the verify skill redoes the rows: still review until verify.md changes"
     yield saved("verify.md", draft) == "[verify] #44 pkg" and saved("verify.md", ok) == "[review] #44 pkg", \
         "      Reopen ...and back to review after it too"
+    saved("verify.md", draft)
+    skill("sdlc:review-work")
+    yield saved("verify.md", ok) == "[review] #44 pkg", "      Reopen review-work started again meanwhile: still back to review"
     yield saved("spec.md", draft) == "[spec] #44 pkg" and saved("spec.md", ok) == "[verify ✓] #44 pkg", \
         "      Reopen an earlier stage reopened: the review starts over"
     skill("sdlc:review-work")
@@ -894,6 +897,19 @@ def intent_start_cases():
     typed("/sdlc:spec 40", "i4")
     git(root, "switch", "-q", "40-new")
     yield bash("i4") == "[spec] #40 new", "      Begin typed with the number on the default branch: shown on the item's"
+    yield typed("/sdlc:intent 41", "i4") == "[intent] #41", "      Intent from another item's branch: the new issue"
+    yield bash("i4") == "" and typed("an answer", "i4") == "", "      Intent ...and it stays while that item doesn't move"
+    write(root, "docs/work/40-new/spec.md", draft)
+    write(root, "docs/work/40-new/spec.md", ok)
+    yield bash("i4") == "[spec ✓] #40 new", "      Intent given up, the branch's item moves on: its title again"
+    for name in ("plan.md", "verify.md"):
+        write(root, f"docs/work/40-new/{name}", ok)
+    write(root, "docs/work/40-new/review.md", "# R\n\nApproved for merge by A on 2026-12-22 (in chat)\n")
+    yield typed("/sdlc:intent 41", "i4") == "[intent] #41", "      Intent the next one from a finished item's branch"
+    git(root, "switch", "-q", "-c", "41-next")
+    yield bash("i4") == "", "      Intent ...on its new branch, before the file: not back to the finished item"
+    write(root, "docs/work/41-next/intent.md", draft)
+    yield bash("i4") == "[intent] #41 next", "      Intent ...then its full title"
 
 
 def team_phase_cases():
@@ -973,10 +989,13 @@ def gap_cases():
 
     data = ENV["CLAUDE_PLUGIN_DATA"]
     old, new = write(data, "rules-gap-old.json", "{}"), write(data, "rules-gap-new.json", "{}")
+    old_title, new_title = write(data, "title-gap-old.json", "{}"), write(data, "title-gap-new.json", "{}")
     then = time.time() - 20 * 86400
     os.utime(old, (then, then))
+    os.utime(old_title, (then, then))
     run("session_context.py", {"cwd": REPO, "source": "startup", "session_id": "gap"}, REPO)
     yield not os.path.exists(old) and os.path.exists(new), "      Rule  startup prunes state older than 14 days"
+    yield not os.path.exists(old_title) and os.path.exists(new_title), "      Title startup prunes its state too"
 
     def touch(session):
         event = {"cwd": REPO, "session_id": session, "tool_name": "Read", "tool_input": {"file_path": "docs/work/1-x/a.md"}}

@@ -44,9 +44,9 @@ def forget(session_id: str) -> None:
 
 
 def prune() -> None:
-    """Drop the state of sessions untouched for KEEP_DAYS."""
+    """Drop the state of sessions untouched for KEEP_DAYS: the rules seen, and the last title (phase_title.py)."""
     cutoff = time.time() - KEEP_DAYS * 86400
-    for path in glob.glob(os.path.join(state_dir(), "rules-*.json")):
+    for path in [p for kind in ("rules", "title") for p in glob.glob(os.path.join(state_dir(), f"{kind}-*.json"))]:
         try:
             if os.path.getmtime(path) < cutoff:
                 os.remove(path)

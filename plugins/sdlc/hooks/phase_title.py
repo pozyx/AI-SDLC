@@ -12,7 +12,8 @@ for UserPromptSubmit and SessionStart, not for the tool events, where most chang
   changed.
 - PreToolUse on Skill, and a typed `/sdlc:<stage>` in UserPromptSubmit (typing a skill skips PreToolUse): a stage's
   skill has started, which phase.py shows before the stage's file exists. Noted in a terminal too, for the status line.
-  The intent skill has no work item to show yet, so its title is just the issue number it was given ("[intent] #37").
+  The intent skill has no work item to show yet, so its title is just the issue number it was given ("[intent] #37"). On
+  another item's branch it stays until that item's label changes or the branch does.
 - On a branch without a work item (after a merge: the default branch), the session's last item is looked at once more,
   so a team item gets its "[done]" when the merge is pulled. Until it's done the title stays as it is.
 - Only in the desktop app: a terminal session has no title tool. The test is CLAUDE_CODE_ENTRYPOINT=claude-desktop,
@@ -98,7 +99,10 @@ def note(event: dict, root: str) -> str:
     except (OSError, ValueError):
         last = {}
     branch = phase.branch(root)
-    label = phase.label(root, branch) or intent_label(event, root)
+    own, intent = phase.label(root, branch), intent_label(event, root)
+    if not intent and last.get("over") and last["over"] == own:
+        return ""  # an intent for another issue was started on this item's branch; nothing has moved since
+    label = intent or own
     if not label and last.get("branch"):  # e.g. back on the default branch: has the last item been merged?
         branch = last["branch"]
         label = phase.label(root, branch)
@@ -109,7 +113,8 @@ def note(event: dict, root: str) -> str:
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"label": label, "branch": branch}, f)
+            # An intent has no branch yet; "over" is the label of the branch's own item, which it replaced.
+            json.dump({"label": label, "branch": "" if intent else branch, "over": own if intent else ""}, f)
     except OSError:
         return ""
     return (f"Phase indicator: this session's work item is now at {label}. First, before anything else, set the "

@@ -109,7 +109,8 @@ Then show one message:
   follow.
 - **Nothing to add or change:** no table and no list of what was checked, because the settings get overlooked below it.
   Only these three parts, then stop:
-  1. One line: "Everything is set up, nothing to change."
+  1. One line: "Everything is set up, nothing to change." If something was skipped (e.g. step 9, without GitHub or
+     `gh`), a second line says what and why.
   2. The settings people change later, each with its current value and what to type, e.g. "Required approvals: 0
      (solo). To change: `/sdlc:setup 1 required approval`": the required approvals and reviewers, sealed and protected
      paths, the build, test and format commands, and how the app starts.

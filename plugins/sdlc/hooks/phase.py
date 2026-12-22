@@ -147,8 +147,8 @@ def _save_started(root: str, notes: dict) -> None:
 
 def mark_started(root: str, num: str, stage: str) -> None:
     notes = started(root)
-    if stage == "verify" and isinstance(notes.get(num), dict) and notes[num].get("begun"):
-        return  # verify redoes rows for a fix during the review, which goes on afterwards
+    if stage in ("verify", "review") and isinstance(notes.get(num), dict) and notes[num].get("begun"):
+        return  # verify redoes rows for a fix during the review, which goes on afterwards (or was started again)
     _save_started(root, {**notes, num: {"stage": stage}})
 
 
