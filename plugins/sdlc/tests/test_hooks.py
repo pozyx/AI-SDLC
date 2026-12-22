@@ -914,6 +914,78 @@ def intent_start_cases():
     yield bash("i4") == "[intent] #41 next", "      Intent ...then its full title"
 
 
+def same_label_cases():
+    """The title and the status line of one session show the same stage after every step (Martin, 2026-12-22)."""
+    root = make_repo("phase-same", {})
+    git(root, "commit", "-q", "--allow-empty", "-m", "first")
+    ok, draft = "# X\n\nStatus: approved by A on 2026-12-22 (in chat)\n", "# X\n\nStatus: draft\n"
+    item, title = "docs/work/37-tabs", ""
+
+    def step(what, want, sid="same", **event):
+        nonlocal title
+        for entry in ("claude-desktop", "cli"):  # the same steps in an app session and in a terminal session
+            out = run("phase_title.py", {"cwd": root, "session_id": f"{sid}-{entry}", **event}, root,
+                      {"CLAUDE_CODE_ENTRYPOINT": entry}).stdout
+            got = re.search(r'"(\[.*?)"', context(out))
+            if entry == "claude-desktop":
+                title = got.group(1) if got else title
+            else:
+                quiet = not got
+        r = subprocess.run([os.path.join(BIN, "sdlc-statusline")], capture_output=True, text=True, timeout=30, env=ENV,
+                           input=json.dumps({"cwd": root, "session_id": f"{sid}-cli"}))
+        line = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout).strip()
+        return title == line == want and quiet, f"      Same  {what}: {want or 'nothing'}" + \
+            ("" if title == line == want else f" (title {title!r}, status line {line!r})")
+
+    def typed(text):
+        return {"hook_event_name": "UserPromptSubmit", "prompt": text}
+
+    def skill(name):
+        return {"hook_event_name": "PreToolUse", "tool_name": "Skill", "tool_input": {"skill": name, "args": "37"}}
+
+    bash = {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "git status"}}
+
+    yield step("no work item", "", **typed("hi"))
+    yield step("intent typed", "[intent] #37", **typed("/sdlc:intent 37"))
+    yield step("a question answered", "[intent] #37", **typed("yes"))
+    run("session_context.py", {"cwd": root, "source": "startup", "session_id": "same-cli"}, root)
+    bare = {k: v for k, v in ENV.items() if k != "CLAUDE_PLUGIN_DATA"}  # as the terminal runs it
+    r = subprocess.run([os.path.join(ENV["CLAUDE_PLUGIN_DATA"], "sdlc-statusline")], capture_output=True, text=True,
+                       timeout=30, env=bare, input=json.dumps({"cwd": root, "session_id": "same-cli"}))
+    yield "[intent] #37" in r.stdout, "      Same  through the stub, which has to say where the state is"
+    git(root, "switch", "-q", "-c", "37-tabs")
+    yield step("its branch, no file yet", "[intent] #37", **bash)
+    write(root, f"{item}/intent.md", draft)
+    yield step("intent.md saved", "[intent] #37 tabs", **bash)
+    write(root, f"{item}/intent.md", ok)
+    yield step("intent approved", "[intent ✓] #37 tabs", **bash)
+    yield step("spec started", "[spec] #37 tabs", **skill("sdlc:spec"))
+    write(root, f"{item}/spec.md", ok)
+    yield step("spec approved", "[spec ✓] #37 tabs", **bash)
+    yield step("plan started", "[plan] #37 tabs", **skill("sdlc:plan-work"))
+    write(root, f"{item}/plan.md", ok)
+    yield step("plan approved", "[build] #37 tabs", **bash)
+    yield step("verify started", "[verify] #37 tabs", **skill("sdlc:verify"))
+    write(root, f"{item}/verify.md", ok)
+    yield step("verify approved", "[verify ✓] #37 tabs", **bash)
+    yield step("review started", "[review] #37 tabs", **skill("sdlc:review-work"))
+    write(root, f"{item}/review.md", "# R\n\nMerge approval: on GitHub, 1 required, requested from @b on 2026-12-22\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "item")
+    yield step("waiting for GitHub", "[approval] #37 tabs", **bash)
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+    git(root, "switch", "-q", "main")
+    yield step("on the default branch, not merged", "[approval] #37 tabs", **bash)
+    git(root, "merge", "-q", "--no-ff", "--no-edit", "37-tabs")
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+    yield step("merged and pulled", "[done] #37 tabs", **bash)
+    yield step("the next intent", "[intent] #38", **typed("/sdlc:intent 38"))
+    git(root, "switch", "-q", "37-tabs")
+    yield step("another item's branch", "[done] #37 tabs", **bash)
+    yield step("an intent from there", "[intent] #39", **typed("/sdlc:intent 39"))
+    yield step("another session, nothing started", "[done] #37 tabs", sid="other", **typed("hi"))
+
+
 def team_phase_cases():
     """phase.py, team mode: the merge approval is on GitHub, so done is the branch merged, from local refs only."""
     import phase
@@ -1084,7 +1156,7 @@ def package_cases():
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
                   *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *started_phase_cases(),
-                  *reopened_verify_cases(), *intent_start_cases(),
+                  *reopened_verify_cases(), *intent_start_cases(), *same_label_cases(),
                   *team_phase_cases(), *gap_cases(), *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))

@@ -29,8 +29,12 @@ them too.
 
 A squash merge done by hand leaves a team item at "approval": its commits aren't in origin/<default>.
 
-No gh call and no network, so the status line can run it after every message. Used by session_context.py (the
-session title) and bin/sdlc-statusline.
+What a session shows is decided here once, in advance(), for the session title (phase_title.py) and the status line
+(bin/sdlc-statusline) alike: the branch's item, an intent that has no folder yet ("[intent] #37"), or the session's last
+item after its branch was left. phase_title.py runs it on every event, in the app and in a terminal, and saves the
+result per session (title-<session>.json in the plugin's data folder); the status line runs it on that saved state.
+
+No gh call and no network, so the status line can run it after every message.
 """
 from __future__ import annotations
 
@@ -41,6 +45,7 @@ import re
 import subprocess
 
 import sdlc_config
+from plugin_rules import state_dir
 
 STAGES = ("intent", "spec", "plan")
 DUE_NEXT = {"intent ✓": "spec", "spec ✓": "plan", "build": "verify", "verify ✓": "review"}
@@ -194,3 +199,44 @@ def label(root: str, branch_name: str | None = None) -> str:
     if now in DUE_NEXT and _is_due(root, started(root).get(num), now, name):
         now = DUE_NEXT[now]
     return f"[{now}] #{num} {slug}"
+
+
+def _session_file(session_id: str) -> str:
+    return os.path.join(state_dir(), "title-" + re.sub(r"[^\w.-]", "_", session_id) + ".json")
+
+
+def load_session(session_id: str) -> dict:
+    """What the session showed last: "label", the "branch" of its item, "over" (see advance()), "told" (the title)."""
+    try:
+        data = json.loads(_read(_session_file(session_id)) or "{}") if session_id else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_session(session_id: str, state: dict) -> None:
+    path = _session_file(session_id)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(state, f)
+
+
+def advance(root: str, state: dict, intent: str = "") -> dict:
+    """The session's state now, given its last one; intent = the issue number when the intent skill starts just now.
+
+    - An intent for an issue without a folder shows as "[intent] #<n>". On another item's branch, whose label it
+      replaces ("over"), it stays until that label changes or the branch does.
+    - Nothing to show here, e.g. back on the default branch: the last label stays; the last item is looked at once
+      more, so a team item gets its "[done]" when the merge is pulled.
+    """
+    name = branch(root)
+    own = label(root, name)
+    if intent and not work_items(root, f"{intent}-"):
+        return {**state, "label": f"[intent] #{intent}", "branch": "", "over": own}
+    if state.get("over") and state["over"] == own:
+        return state
+    if own:
+        return {**state, "label": own, "branch": name, "over": ""}
+    last = state.get("branch")
+    after = label(root, last) if last else ""
+    return {**state, "label": after} if after.startswith("[done]") else state

@@ -86,6 +86,8 @@ def instructions() -> str:
 STUB = """#!/bin/sh
 # Written by the sdlc plugin at every session start: runs the plugin's current status-line script, wherever the
 # plugin is installed now. Without the plugin it still runs the user's own command (--then), or prints nothing.
+# The plugin's data folder, where the session's phase is kept; a status-line command doesn't get this variable.
+export CLAUDE_PLUGIN_DATA={data}
 S={script}
 [ -f "$S" ] && exec python3 "$S" "$@"
 [ "$1" = --then ] && exec sh -c "$2"
@@ -99,7 +101,8 @@ def statusline_stub() -> None:
     if not data:
         return
     script = os.path.join(cfg.PLUGIN_ROOT, "bin", "sdlc-statusline")
-    text = STUB.format(script="'" + script.replace("'", "'\\''") + "'")
+    quoted = ["'" + value.replace("'", "'\\''") + "'" for value in (script, data)]
+    text = STUB.format(script=quoted[0], data=quoted[1])
     path = os.path.join(data, "sdlc-statusline")
     try:
         with open(path, encoding="utf-8") as f:
