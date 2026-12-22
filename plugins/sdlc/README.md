@@ -36,8 +36,9 @@ Gates are approved in chat: only a clear "approve" in your own message counts, a
 In the desktop app the session title shows where the work item stands, e.g. `[build] #37 due-date-filter`; in a
 terminal, the status line can show the same (`/sdlc:setup` offers it).
 
-- **When it appears:** once the work item has its branch and folder, i.e. when `intent.md` is first written. Before
-  that, and on a branch without a work item, the title is left alone.
+- **When it appears:** when `/sdlc:intent <n>` starts, as `[intent] #<n>`; the full title follows once the work item has
+  its branch and folder, i.e. when `intent.md` is first written. Without an issue number it waits for the file. On a
+  branch without a work item the title is otherwise left alone.
 - **What it says:** worked out from the work-item files' `Status` lines. `[intent]`, `[spec]`, `[plan]`,
   `[verify]`, `[review]`: that stage is in progress. `[intent ✓]`, `[spec ✓]`, `[verify ✓]`: that stage is approved and
   the next one hasn't started. `[build]`: the plan is approved and there's no
@@ -48,7 +49,8 @@ terminal, the status line can show the same (`/sdlc:setup` offers it).
   moves to it (e.g. `[plan]` during plan mode) before its file exists. A skill started out of turn changes nothing, and
   once the files say something else, the files win. A started `[verify]` also ends with the next commit, because the
   verify may have stopped early; so if verify first commits leftover changes, the title says `[build]` until
-  `verify.md` is saved.
+  `verify.md` is saved. A started `[review]` comes back after a fix: `[verify]` while `verify.md` is reopened, then
+  `[review]` again once it's approved.
 - **After the merge:** back on the default branch the title stays, and a team item gets its `[done]` once the merge has
   been pulled.
 - **When it changes:** at your next message, when a stage's skill starts, or right after Claude edits a work-item file or runs a shell command

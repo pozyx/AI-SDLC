@@ -12,6 +12,7 @@ for UserPromptSubmit and SessionStart, not for the tool events, where most chang
   changed.
 - PreToolUse on Skill, and a typed `/sdlc:<stage>` in UserPromptSubmit (typing a skill skips PreToolUse): a stage's
   skill has started, which phase.py shows before the stage's file exists. Noted in a terminal too, for the status line.
+  The intent skill has no work item to show yet, so its title is just the issue number it was given ("[intent] #37").
 - On a branch without a work item (after a merge: the default branch), the session's last item is looked at once more,
   so a team item gets its "[done]" when the merge is pulled. Until it's done the title stays as it is.
 - Only in the desktop app: a terminal session has no title tool. The test is CLAUDE_CODE_ENTRYPOINT=claude-desktop,
@@ -34,8 +35,7 @@ from plugin_rules import state_dir  # noqa: E402
 from worktree import locate, work_root  # noqa: E402
 
 
-# The intent skill is left out: before intent.md there is no work item to show.
-SKILL_STAGES = {"spec": "spec", "plan-work": "plan", "verify": "verify", "review-work": "review"}
+SKILL_STAGES = {"intent": "intent", "spec": "spec", "plan-work": "plan", "verify": "verify", "review-work": "review"}
 
 
 def desktop() -> bool:
@@ -61,16 +61,27 @@ def started_skill(event: dict) -> tuple[str, str] | None:
     return (stage, args) if stage else None
 
 
+def issue_number(args: str) -> str:
+    number = re.match(r"\s*#?(\d+)\b", args)
+    return number.group(1) if number else ""
+
+
+def intent_label(event: dict, root: str) -> str:
+    """'[intent] #37' when this event starts the intent skill for an issue that has no work-item folder yet."""
+    stage, args = started_skill(event) or ("", "")
+    num = issue_number(args) if stage == "intent" else ""
+    return f"[intent] #{num}" if num and not phase.work_items(root, f"{num}-") else ""
+
+
 def note_start(event: dict, root: str) -> None:
     """Record a started stage for the item its argument names, else the branch's item; drop a note that isn't due."""
     if event.get("agent_id"):
         return
     begun = started_skill(event)
-    if begun:
+    if begun and begun[0] != "intent":
         stage, args = begun
-        number = re.match(r"\s*#?(\d+)\b", args)
         items = phase.work_items(root, phase.branch(root))
-        num = number.group(1) if number else os.path.basename(items[0]).partition("-")[0] if items else ""
+        num = issue_number(args) or (os.path.basename(items[0]).partition("-")[0] if items else "")
         if num:
             phase.mark_started(root, num, stage)
     phase.drop_stale(root)
@@ -87,7 +98,7 @@ def note(event: dict, root: str) -> str:
     except (OSError, ValueError):
         last = {}
     branch = phase.branch(root)
-    label = phase.label(root, branch)
+    label = phase.label(root, branch) or intent_label(event, root)
     if not label and last.get("branch"):  # e.g. back on the default branch: has the last item been merged?
         branch = last["branch"]
         label = phase.label(root, branch)

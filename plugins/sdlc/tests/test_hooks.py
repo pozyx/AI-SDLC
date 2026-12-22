@@ -805,6 +805,97 @@ def started_phase_cases():
     yield bash() == "", "      Merge ...told once"
 
 
+def reopened_verify_cases():
+    """A review that has started comes back after a fix reopened verify.md (found by simulation, 2026-12-22)."""
+    root = make_repo("phase-reopen", {}, branch="44-pkg")
+    item = os.path.join(root, "docs", "work", "44-pkg")
+    ok, draft = "# X\n\nStatus: approved by A on 2026-12-22 (in chat)\n", "# X\n\nStatus: draft\n"
+    desk = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}
+
+    def hook(**event):
+        out = run("phase_title.py", {"cwd": root, "session_id": "r1", **event}, root, desk).stdout
+        got = re.search(r'"(\[.*?)"', context(out))
+        return got.group(1) if got else ""
+
+    def skill(name):
+        return hook(hook_event_name="PreToolUse", tool_name="Skill", tool_input={"skill": name, "args": "44"})
+
+    def saved(name, content):
+        path = write(item, name, content)
+        return hook(hook_event_name="PostToolUse", tool_name="Edit", tool_input={"file_path": path})
+
+    for name in ("intent.md", "spec.md", "plan.md"):
+        write(item, name, ok)
+    saved("verify.md", draft)
+    yield skill("sdlc:review-work") == "" and saved("verify.md", ok) == "[verify ✓] #44 pkg", \
+        "      Reopen a review started before verify was approved: not kept"
+    yield skill("sdlc:review-work") == "[review] #44 pkg", "      Reopen the review starts"
+    yield saved("verify.md", draft) == "[verify] #44 pkg", "      Reopen a fix reopens verify.md: verify"
+    yield saved("verify.md", ok) == "[review] #44 pkg", "      Reopen approved again: back to review"
+    yield skill("sdlc:verify") == "", "      Reopen the verify skill redoes the rows: still review until verify.md changes"
+    yield saved("verify.md", draft) == "[verify] #44 pkg" and saved("verify.md", ok) == "[review] #44 pkg", \
+        "      Reopen ...and back to review after it too"
+    yield saved("spec.md", draft) == "[spec] #44 pkg" and saved("spec.md", ok) == "[verify ✓] #44 pkg", \
+        "      Reopen an earlier stage reopened: the review starts over"
+    skill("sdlc:review-work")
+    saved("review.md", "# R\n")
+    yield saved("review.md", "# R\n\nApproved for merge by A on 2026-12-22 (in chat)\n") == "[done] #44 pkg", \
+        "      Reopen review.md takes over"
+
+
+def intent_start_cases():
+    """The intent skill has no work item yet: the title is the issue number it was given, until the folder exists."""
+    root = make_repo("phase-intent", {})
+    git(root, "commit", "-q", "--allow-empty", "-m", "first")
+    desk = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}
+    ok, draft = "# X\n\nStatus: approved by A on 2026-12-22 (in chat)\n", "# X\n\nStatus: draft\n"
+
+    def hook(sid, env=desk, **event):
+        out = run("phase_title.py", {"cwd": root, "session_id": sid, **event}, root, env).stdout
+        got = re.search(r'"(\[.*?)"', context(out))
+        return got.group(1) if got else ""
+
+    def typed(text, sid="i1", **extra):
+        return hook(sid, hook_event_name="UserPromptSubmit", prompt=text, **extra)
+
+    def skill(args, sid, **extra):
+        return hook(sid, hook_event_name="PreToolUse", tool_name="Skill",
+                    tool_input={"skill": "sdlc:intent", "args": args}, **extra)
+
+    def bash(sid="i1"):
+        return hook(sid, hook_event_name="PostToolUse", tool_name="Bash", tool_input={"command": "git status"})
+
+    yield typed("/sdlc:intent") == "" and typed("/sdlc:intent export to csv") == "", "      Intent no number: waits for the file"
+    yield typed("/intent 37") == "", "      Intent an unprefixed skill: nothing"
+    yield typed("/sdlc:intent 37", env={"CLAUDE_CODE_ENTRYPOINT": "cli"}) == "", "      Intent in a terminal: nothing"
+    yield skill("37", "i2", agent_id="a1") == "", "      Intent inside a subagent: nothing"
+    yield typed("/sdlc:intent 37") == "[intent] #37", "      Intent typed: the issue number at once"
+    yield skill("#37", "i2") == "[intent] #37", "      Intent called by Claude: the same"
+    yield typed("some answer") == "" and bash() == "", "      Intent the title stays while questions are answered"
+    git(root, "switch", "-q", "-c", "37-tabs")
+    yield bash() == "", "      Intent ...and on the new branch, before the file"
+    write(root, "docs/work/37-tabs/intent.md", draft)
+    yield bash() == "[intent] #37 tabs", "      Intent the file exists: the full title"
+    write(root, "docs/work/37-tabs/intent.md", ok)
+    bash()
+    typed("/sdlc:spec 37")
+    yield typed("/sdlc:intent 37") == "" and bash("i3") == "[spec] #37 tabs", "      Intent started again later: the files and a started spec win"
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "item")
+    git(root, "switch", "-q", "main")
+    yield typed("/sdlc:intent 38") == "[intent] #38", "      Intent the next item in the same session"
+    write(root, "docs/work/39-old/intent.md", ok)
+    yield typed("/sdlc:intent 39") == "", "      Intent an item that already has its folder: nothing until its branch"
+    git(root, "switch", "-q", "-c", "40-new")
+    write(root, "docs/work/40-new/intent.md", ok)
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "item 40")
+    git(root, "switch", "-q", "main")
+    typed("/sdlc:spec 40", "i4")
+    git(root, "switch", "-q", "40-new")
+    yield bash("i4") == "[spec] #40 new", "      Begin typed with the number on the default branch: shown on the item's"
+
+
 def team_phase_cases():
     """phase.py, team mode: the merge approval is on GitHub, so done is the branch merged, from local refs only."""
     import phase
@@ -972,6 +1063,7 @@ def package_cases():
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
                   *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *started_phase_cases(),
+                  *reopened_verify_cases(), *intent_start_cases(),
                   *team_phase_cases(), *gap_cases(), *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))

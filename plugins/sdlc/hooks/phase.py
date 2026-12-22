@@ -22,8 +22,10 @@ second is the likely slip, retro 2026-12-20).
 A stage that has started but has no file yet: phase_title.py notes when a stage's skill starts (mark_started()), and
 label() then shows that stage instead of "intent ✓", "spec ✓", "build" or "verify ✓". Only the stage due next counts;
 once its file exists, or the files say anything else, the files win. A started verify also ends with the branch's next
-commit: it may have stopped early ("not built yet", red tests), and the build has no file to say it goes on. The notes are in sdlc-started.json in the repo's
-git folder, shared by its worktrees and sessions, so the status line sees them too.
+commit: it may have stopped early ("not built yet", red tests), and the build has no file to say it goes on.
+A started review outlives a fix that reopens verify.md: once that is approved again, the label is "review" again. The
+notes are in sdlc-started.json in the repo's git folder, shared by its worktrees and sessions, so the status line sees
+them too.
 
 A squash merge done by hand leaves a team item at "approval": its commits aren't in origin/<default>.
 
@@ -126,7 +128,8 @@ def _tip(root: str, branch_name: str) -> str:
 
 
 def started(root: str) -> dict:
-    """{issue number: {"stage": the stage whose skill started, "tip": the branch's commit then (verify only)}}."""
+    """{issue number: {"stage": the stage whose skill started, "tip": the branch's commit then (verify only),
+    "begun": True once the stage was due, so it really started (review only)}}."""
     path = _started_path(root)
     try:
         data = json.loads(_read(path) or "{}") if path else {}
@@ -143,7 +146,10 @@ def _save_started(root: str, notes: dict) -> None:
 
 
 def mark_started(root: str, num: str, stage: str) -> None:
-    _save_started(root, {**started(root), num: {"stage": stage}})
+    notes = started(root)
+    if stage == "verify" and isinstance(notes.get(num), dict) and notes[num].get("begun"):
+        return  # verify redoes rows for a fix during the review, which goes on afterwards
+    _save_started(root, {**notes, num: {"stage": stage}})
 
 
 def _is_due(root: str, note: object, now: str, branch_name: str) -> bool:
@@ -156,6 +162,7 @@ def _is_due(root: str, note: object, now: str, branch_name: str) -> bool:
 def drop_stale(root: str) -> None:
     """Forget the note of the current branch's item when that stage isn't the one due next: its file exists by now,
     or its skill was started at the wrong time. Otherwise it would show up later, when the stage does come due.
+    A review that has begun is kept while a fix has verify.md reopened.
     A verify that is due gets the branch's commit here, since the skill may have been typed on another branch."""
     name = branch(root)
     items = work_items(root, name)
@@ -164,9 +171,14 @@ def drop_stale(root: str) -> None:
     num, notes = os.path.basename(items[0]).partition("-")[0], started(root)
     if num not in notes:
         return
-    if not _is_due(root, notes[num], phase_of(items[0], root, name), name):
+    note, now = notes[num], phase_of(items[0], root, name)
+    if not _is_due(root, note, now, name):
+        if now == "verify" and isinstance(note, dict) and note.get("begun"):
+            return
         _save_started(root, {k: v for k, v in notes.items() if k != num})
-    elif notes[num]["stage"] == "verify" and not notes[num].get("tip"):
+    elif note["stage"] == "review" and not note.get("begun"):
+        _save_started(root, {**notes, num: {"stage": "review", "begun": True}})
+    elif note["stage"] == "verify" and not note.get("tip"):
         _save_started(root, {**notes, num: {"stage": "verify", "tip": _tip(root, name)}})
 
 
