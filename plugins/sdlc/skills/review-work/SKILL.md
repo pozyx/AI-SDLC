@@ -37,11 +37,11 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
         (`git log --first-parent --no-merges --name-only --format= <sha>..HEAD`): the fresh review in step 3 (1).
      4. Code or tests changed since the last commit verified: the verify in step 3 (2).
      5. There's no PR: step 4.
-     6. The branch has commits the PR doesn't, other than ones that only record something in `review.md`: push, then
-        step 5.
-     7. Solo: with the approval line in `review.md`, step 8 from its push and wait on; without it, step 5.
-     8. Team: without the `Merge approval: on GitHub` line, step 5; with it, but its reviewers neither requested nor
-        in the PR's reviews, the wait at the end of step 6; else step 8.
+     6. The branch has commits the PR doesn't: push, then step 5.
+     7. Solo: step 5. An approval line already in `review.md` doesn't count any more: an approval holds only in the
+        conversation it was given in, so step 7 asks again before the merge.
+     8. Team: without the `Merge approval: on GitHub` line, step 5. With it: step 8 if reviewers are requested or a
+        person other than the PR's author has reviewed (`claude[bot]` isn't one), else the wait at the end of step 6.
 2. **Run a fresh `sdlc:code-reviewer`** on the branch: issue number, folder, what the change is for. Fresh each time,
    never resumed. When it reports, check every finding against the code yourself and read what it says it did *not*
    check. If it skipped changed files (other than generated ones and images), send it back to finish before going on.
@@ -102,7 +102,8 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
      Then stop: never wait for or poll human reviewers ("PRs" in the sdlc instructions).
 8. **Merge.**
    - **Solo, on approval:** write `Approved for merge by <approver> on <date> (in chat)` under the PR line in
-     `review.md`, commit, push, and wait for the checks on that commit as in step 5. No new finding: merge it, pinned to
+     `review.md` (already there from an earlier approval, and nothing else to push: leave it, and merge once the checks
+     on the PR's last commit have passed), commit, push, and wait for the checks on that commit as in step 5. No new finding: merge it, pinned to
      that commit. A new finding: don't merge yet, triage it as in step 3.
      - Waived or rejected: answer it in its thread, then ask for the approval again (step 7), saying what was waived.
        On approval merge this same commit; the line is already there, so there's nothing to push.
