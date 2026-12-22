@@ -19,7 +19,7 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | `/sdlc:verify <n>` | Runs the build and tests, maps every AC to its tests, smoke-tests the running app on throwaway data, writes `verify.md` |
 | `/sdlc:review-work <n>` | Runs `sdlc:code-reviewer`, triages its findings with you, opens the PR, waits for the checks, writes `review.md`, merges on your approval (team mode: after a teammate's approval on GitHub and your go-ahead) |
 | `/sdlc:retro` | Reads the process log, reviews, recent work and auto memory; suggests what to change, add or remove; applies what you accept |
-| `/sdlc:setup` | Sets a project up for the process; `/sdlc:setup check` reports what is missing or has drifted |
+| `/sdlc:setup` | Sets a project up for the process; `/sdlc:setup check` reports what is missing or has drifted, `/sdlc:setup <what to change>` changes a setting (e.g. `back to solo`) |
 | agents | `sdlc:code-reviewer` (read-only, git only), `sdlc:test-writer` (tests from ACs, red first), `sdlc:codebase-explorer` (cheap "where is" lookups) |
 | hooks | See [Hooks](#hooks) |
 | `bin/` | `sdlc-pr-status <pr>` (waits for a PR's checks, then shows results, failed logs and comments), `sdlc-retro-gather [date]` (the facts a retro starts from), `sdlc-statusline [--then '<cmd>']` (the work item's phase for the status line, on a line above the user's own; settings point at the stub `${CLAUDE_PLUGIN_DATA}/sdlc-statusline` that the SessionStart hook keeps up to date, because a status line doesn't get `bin/` on its PATH) |

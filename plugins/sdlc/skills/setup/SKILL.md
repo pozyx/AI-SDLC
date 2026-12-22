@@ -1,7 +1,7 @@
 ---
 name: setup
 description: Sets a project up for the sdlc process - the project profile (.claude/sdlc.json), the process permissions and plan folder in .claude/settings.json, .gitignore lines, a CLAUDE.md skeleton, the process docs, the phase in the user's status line, and on GitHub a CI workflow, the Claude review workflow and a ruleset for the default branch. With "check" it only reports what is missing or has drifted. Started by the user, once per project and again after a plugin update.
-argument-hint: "[check]"
+argument-hint: "[check | what to change]"
 disable-model-invocation: true
 allowed-tools: Bash(gh auth status), Bash(gh repo view *), Bash(gh secret list), Bash(gh secret list *), Bash(claude plugin list *), Bash(claude plugin marketplace list)
 ---
@@ -17,6 +17,8 @@ sets that half up. It only adds what is missing, so running it again is safe; th
 a newer plugin version needs.
 
 - `check` in the arguments: **check mode**, step 10 only. Read, report, change nothing.
+- Any other text is **a requested change**, e.g. `back to solo` or `2 required approvals`. It wins over the profile's
+  current value. Setup mode, but ask only what that change needs and leave the other settings alone.
 - Otherwise **setup mode**. Ask before each write, one question per message ("Questions" in the sdlc instructions),
   and show what will be written: the whole file, or the diff for a file that exists. Merge into existing files; never
   overwrite, reorder or drop what is there (one exception: going back to solo removes the profile's two team keys).
@@ -100,6 +102,10 @@ Say it this way, in the user's terms, before asking about one:
   variable, so a check never touches the user's own instance or data.
 
 Then show one message: a table of what exists and what this run would add or change, and how many questions follow.
+
+**Nothing to add or change:** say so, then list the settings people change later, each with its current value and what
+to type, e.g. "Required approvals: 0 (solo). To change: `/sdlc:setup 1 required approval`". List the required approvals
+and reviewers, sealed and protected paths, the build, test and format commands, and how the app starts. Then stop.
 
 ## 2. Branch
 
