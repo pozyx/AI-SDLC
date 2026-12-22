@@ -34,10 +34,13 @@ Gates are approved in chat: only a clear "approve" in your own message counts, a
 ## Phase in the title
 
 In the desktop app the session title shows where the work item stands, e.g. `[build] #37 due-date-filter`; in a
-terminal, the status line can show the same (`/sdlc:setup` offers it).
+terminal, the status line can show the same (`/sdlc:setup` offers it). Both come from the same logic (`advance()` in
+`hooks/phase.py`), so everything below holds for both. The title changes when Claude sets it; the status line when the
+terminal next refreshes it.
 
-- **When it appears:** once the work item has its branch and folder, i.e. when `intent.md` is first written. Before
-  that, and on a branch without a work item, the title is left alone.
+- **When it appears:** when `/sdlc:intent <n>` starts, as `[intent] #<n>`; the full title follows once the work item has
+  its branch and folder, i.e. when `intent.md` is first written. Without an issue number it waits for the file. On a
+  branch without a work item a session that hasn't worked on one shows nothing.
 - **What it says:** worked out from the work-item files' `Status` lines. `[intent]`, `[spec]`, `[plan]`,
   `[verify]`, `[review]`: that stage is in progress. `[intent ✓]`, `[spec ✓]`, `[verify ✓]`: that stage is approved and
   the next one hasn't started. `[build]`: the plan is approved and there's no
@@ -48,11 +51,13 @@ terminal, the status line can show the same (`/sdlc:setup` offers it).
   moves to it (e.g. `[plan]` during plan mode) before its file exists. A skill started out of turn changes nothing, and
   once the files say something else, the files win. A started `[verify]` also ends with the next commit, because the
   verify may have stopped early; so if verify first commits leftover changes, the title says `[build]` until
-  `verify.md` is saved.
-- **After the merge:** back on the default branch the title stays, and a team item gets its `[done]` once the merge has
+  `verify.md` is saved. A started `[review]` comes back after a fix: `[verify]` while `verify.md` is reopened, then
+  `[review]` again once it's approved.
+- **After the merge:** back on the default branch the session's last stage stays, and a team item gets its `[done]` once the merge has
   been pulled.
-- **When it changes:** at your next message, when a stage's skill starts, or right after Claude edits a work-item file or runs a shell command
-  (`phase_title.py`). So it can trail the work by a step.
+- **When it changes:** at your next message, when a stage's skill starts, or right after Claude edits a work-item file
+  or runs a shell command (`phase_title.py`). So it can trail the work by a step. What was only started, or left, is
+  kept per session: another session in the same folder shows what the files and the started stages say.
 
 ## Requirements
 
@@ -145,7 +150,7 @@ commands.
 | `review_record.py` | SubagentStop on `sdlc:code-reviewer` | Records the commit the review saw (`Reviewed commit:` line), for the gate |
 | `format_on_edit.py` | PostToolUse on edits | Runs the profile's formatter; tells Claude to re-read a file it changed |
 | `plugin_rules.py` | PostToolUse on file tools | Adds a rule from `rules/` the first time a conversation touches a matching file |
-| `phase_title.py` | UserPromptSubmit; PreToolUse on Skill; PostToolUse on work-item edits and every Bash command | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
+| `phase_title.py` | UserPromptSubmit; PreToolUse on Skill; PostToolUse on work-item edits and every Bash command | Keeps the work item's phase for the session (`[build] #37 due-date-filter`), which the status line shows; in the desktop app, asks Claude to set the session title to it when it changes |
 | `stop_tests.py` | Stop | Runs the tests when code changed since the last green run; a red run blocks the end of the turn |
 
 The guards catch forgetting, not malice: a determined command (variables, `eval`, `gh api`) gets past them. Each hook's

@@ -22,13 +22,19 @@ second is the likely slip, retro 2026-12-20).
 A stage that has started but has no file yet: phase_title.py notes when a stage's skill starts (mark_started()), and
 label() then shows that stage instead of "intent ✓", "spec ✓", "build" or "verify ✓". Only the stage due next counts;
 once its file exists, or the files say anything else, the files win. A started verify also ends with the branch's next
-commit: it may have stopped early ("not built yet", red tests), and the build has no file to say it goes on. The notes are in sdlc-started.json in the repo's
-git folder, shared by its worktrees and sessions, so the status line sees them too.
+commit: it may have stopped early ("not built yet", red tests), and the build has no file to say it goes on.
+A started review outlives a fix that reopens verify.md: once that is approved again, the label is "review" again. The
+notes are in sdlc-started.json in the repo's git folder, shared by its worktrees and sessions, so the status line sees
+them too.
 
 A squash merge done by hand leaves a team item at "approval": its commits aren't in origin/<default>.
 
-No gh call and no network, so the status line can run it after every message. Used by session_context.py (the
-session title) and bin/sdlc-statusline.
+What a session shows is decided here once, in advance(), for the session title (phase_title.py) and the status line
+(bin/sdlc-statusline) alike: the branch's item, an intent that has no folder yet ("[intent] #37"), or the session's last
+item after its branch was left. phase_title.py runs it on every event, in the app and in a terminal, and saves the
+result per session (title-<session>.json in the plugin's data folder); the status line runs it on that saved state.
+
+No gh call and no network, so the status line can run it after every message.
 """
 from __future__ import annotations
 
@@ -39,6 +45,7 @@ import re
 import subprocess
 
 import sdlc_config
+from plugin_rules import state_dir
 
 STAGES = ("intent", "spec", "plan")
 DUE_NEXT = {"intent ✓": "spec", "spec ✓": "plan", "build": "verify", "verify ✓": "review"}
@@ -126,7 +133,8 @@ def _tip(root: str, branch_name: str) -> str:
 
 
 def started(root: str) -> dict:
-    """{issue number: {"stage": the stage whose skill started, "tip": the branch's commit then (verify only)}}."""
+    """{issue number: {"stage": the stage whose skill started, "tip": the branch's commit then (verify only),
+    "begun": True once the stage was due, so it really started (review only)}}."""
     path = _started_path(root)
     try:
         data = json.loads(_read(path) or "{}") if path else {}
@@ -143,7 +151,10 @@ def _save_started(root: str, notes: dict) -> None:
 
 
 def mark_started(root: str, num: str, stage: str) -> None:
-    _save_started(root, {**started(root), num: {"stage": stage}})
+    notes = started(root)
+    if stage in ("verify", "review") and isinstance(notes.get(num), dict) and notes[num].get("begun"):
+        return  # verify redoes rows for a fix during the review, which goes on afterwards (or was started again)
+    _save_started(root, {**notes, num: {"stage": stage}})
 
 
 def _is_due(root: str, note: object, now: str, branch_name: str) -> bool:
@@ -156,6 +167,7 @@ def _is_due(root: str, note: object, now: str, branch_name: str) -> bool:
 def drop_stale(root: str) -> None:
     """Forget the note of the current branch's item when that stage isn't the one due next: its file exists by now,
     or its skill was started at the wrong time. Otherwise it would show up later, when the stage does come due.
+    A review that has begun is kept while a fix has verify.md reopened.
     A verify that is due gets the branch's commit here, since the skill may have been typed on another branch."""
     name = branch(root)
     items = work_items(root, name)
@@ -164,9 +176,14 @@ def drop_stale(root: str) -> None:
     num, notes = os.path.basename(items[0]).partition("-")[0], started(root)
     if num not in notes:
         return
-    if not _is_due(root, notes[num], phase_of(items[0], root, name), name):
+    note, now = notes[num], phase_of(items[0], root, name)
+    if not _is_due(root, note, now, name):
+        if now == "verify" and isinstance(note, dict) and note.get("begun"):
+            return
         _save_started(root, {k: v for k, v in notes.items() if k != num})
-    elif notes[num]["stage"] == "verify" and not notes[num].get("tip"):
+    elif note["stage"] == "review" and not note.get("begun"):
+        _save_started(root, {**notes, num: {"stage": "review", "begun": True}})
+    elif note["stage"] == "verify" and not note.get("tip"):
         _save_started(root, {**notes, num: {"stage": "verify", "tip": _tip(root, name)}})
 
 
@@ -182,3 +199,44 @@ def label(root: str, branch_name: str | None = None) -> str:
     if now in DUE_NEXT and _is_due(root, started(root).get(num), now, name):
         now = DUE_NEXT[now]
     return f"[{now}] #{num} {slug}"
+
+
+def _session_file(session_id: str) -> str:
+    return os.path.join(state_dir(), "title-" + re.sub(r"[^\w.-]", "_", session_id) + ".json")
+
+
+def load_session(session_id: str) -> dict:
+    """What the session showed last: "label", the "branch" of its item, "over" (see advance()), "told" (the title)."""
+    try:
+        data = json.loads(_read(_session_file(session_id)) or "{}") if session_id else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_session(session_id: str, state: dict) -> None:
+    path = _session_file(session_id)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(state, f)
+
+
+def advance(root: str, state: dict, intent: str = "") -> dict:
+    """The session's state now, given its last one; intent = the issue number when the intent skill starts just now.
+
+    - An intent for an issue without a folder shows as "[intent] #<n>". On another item's branch, whose label it
+      replaces ("over"), it stays until that label changes or the branch does.
+    - Nothing to show here, e.g. back on the default branch: the last label stays; the last item is looked at once
+      more, so a team item gets its "[done]" when the merge is pulled.
+    """
+    name = branch(root)
+    own = label(root, name)
+    if intent and not work_items(root, f"{intent}-"):
+        return {**state, "label": f"[intent] #{intent}", "branch": "", "over": own}
+    if state.get("over") and state["over"] == own:
+        return state
+    if own:
+        return {**state, "label": own, "branch": name, "over": ""}
+    last = state.get("branch")
+    after = label(root, last) if last else ""
+    return {**state, "label": after} if after.startswith("[done]") else state
