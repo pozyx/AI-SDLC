@@ -1129,3 +1129,7 @@ and so has the switch into team mode and back.
 - A check that depends on the current branch goes blind at the step that leaves the branch, here the merge.
 - "It asks only what it can't find out" makes a tool quiet on a re-run, and hides how to change what it found.
 - A review request scripted beforehand can be overtaken by the work. Check it against the PR before asking for it.
+
+PR #52 (these notes, three process-log lines, the plan's "Done" note): `sdlc:code-reviewer` on 9174e25, one correction
+and wording, all applied; checks green on 3b750a9.
+Approved for merge by Martin on 2026-12-22 (in chat)
