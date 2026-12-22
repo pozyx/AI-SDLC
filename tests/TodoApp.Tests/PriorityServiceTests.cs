@@ -11,7 +11,7 @@ public sealed class PriorityServiceTests : IDisposable
 
     public PriorityServiceTests()
     {
-        service = new TodoService(db, TimeProvider.System);
+        service = new TodoService(db, TimeProvider.System, new TodoChanges());
     }
 
     public void Dispose() => db.Dispose();

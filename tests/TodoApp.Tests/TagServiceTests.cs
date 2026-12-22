@@ -11,7 +11,7 @@ public sealed class TagServiceTests : IDisposable
 
     public TagServiceTests()
     {
-        service = new TodoService(db, TimeProvider.System);
+        service = new TodoService(db, TimeProvider.System, new TodoChanges());
     }
 
     public void Dispose() => db.Dispose();
@@ -180,7 +180,7 @@ public sealed class TagServiceTests : IDisposable
     {
         var interceptor = new RivalInsertInterceptor();
         using var racyDb = new TestDb(interceptor);
-        var racyService = new TodoService(racyDb, TimeProvider.System);
+        var racyService = new TodoService(racyDb, TimeProvider.System, new TodoChanges());
         var added = await racyService.AddAsync("Task");
         interceptor.TodoItemId = added.Id;
         interceptor.Armed = true;

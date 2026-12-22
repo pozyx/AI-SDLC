@@ -16,7 +16,7 @@ public sealed class TagPageTests : IDisposable
     public TagPageTests()
     {
         var clock = new FixedClock(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
-        service = new TodoService(db, clock);
+        service = new TodoService(db, clock, new TodoChanges());
         ctx.Services.AddSingleton<ITodoService>(service);
         ctx.Services.AddSingleton<TimeProvider>(clock);
     }

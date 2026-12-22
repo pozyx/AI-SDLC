@@ -13,7 +13,7 @@ public sealed class ExportServiceTests : IDisposable
     private readonly FixedClock clock = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
     private readonly TodoService service;
 
-    public ExportServiceTests() => service = new TodoService(db, clock);
+    public ExportServiceTests() => service = new TodoService(db, clock, new TodoChanges());
 
     public void Dispose() => db.Dispose();
 
@@ -177,7 +177,7 @@ public sealed class ExportServiceTests : IDisposable
     public async Task Export_AfterChangesInAnotherTab_ReflectsDatabaseNow()
     {
         var tabA = service;
-        var tabB = new TodoService(db, clock);
+        var tabB = new TodoService(db, clock, new TodoChanges());
         var old = await tabB.AddAsync("Old task");
         await tabA.GetAllAsync(); // tab A has loaded its list and shows "Old task"
 
@@ -230,7 +230,7 @@ public sealed class ExportServiceTests : IDisposable
     public async Task Export_JustAfterLocalMidnight_FileNameUsesLocalDate()
     {
         var local = new TodoService(db, new LocalOffsetClock(
-            new DateTimeOffset(2026, 12, 20, 23, 30, 0, TimeSpan.Zero), TimeSpan.FromHours(2)));
+            new DateTimeOffset(2026, 12, 20, 23, 30, 0, TimeSpan.Zero), TimeSpan.FromHours(2)), new TodoChanges());
 
         var export = await local.ExportCsvAsync();
 

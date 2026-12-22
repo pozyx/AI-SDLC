@@ -34,6 +34,9 @@ public interface ITodoService
 
     Task DeleteAsync(int id);
 
+    /// <summary>Calls <paramref name="handler"/> after a change saved by another instance, until disposed (#37).</summary>
+    IDisposable OnChangedElsewhere(Action handler);
+
     Task<int> CountRemainingAsync();
 
     /// <summary>Every saved task as a CSV file, in the default order (#6).</summary>

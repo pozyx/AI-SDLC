@@ -6,7 +6,7 @@ using TodoApp.Models;
 
 namespace TodoApp.Services;
 
-public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvider clock) : ITodoService
+public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvider clock, TodoChanges changes) : ITodoService
 {
     public const int MaxTitleLength = 200;
     public const int MaxTagLength = 30;
@@ -59,7 +59,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
 
             try
             {
-                await db.SaveChangesAsync();
+                AnnounceIfSaved(await db.SaveChangesAsync());
                 return;
             }
             catch (DbUpdateException) when (attempt == 1)
@@ -71,7 +71,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
     public async Task RemoveTagAsync(int id, string tag)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        await db.Set<TodoTag>().Where(g => g.TodoItemId == id && g.Name == tag).ExecuteDeleteAsync();
+        AnnounceIfSaved(await db.Set<TodoTag>().Where(g => g.TodoItemId == id && g.Name == tag).ExecuteDeleteAsync());
     }
 
     public async Task<IReadOnlyList<TodoItem>> GetAllAsync()
@@ -112,7 +112,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
 
         await using var db = await dbFactory.CreateDbContextAsync();
         db.Todos.Add(item);
-        await db.SaveChangesAsync();
+        AnnounceIfSaved(await db.SaveChangesAsync());
         return item;
     }
 
@@ -122,7 +122,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         var item = await db.Todos.FindAsync(id)
             ?? throw new KeyNotFoundException($"Todo {id} not found.");
         item.IsCompleted = isCompleted;
-        await db.SaveChangesAsync();
+        AnnounceIfSaved(await db.SaveChangesAsync());
     }
 
     public async Task SetDueDateAsync(int id, DateTime? dueDate)
@@ -131,7 +131,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         var item = await db.Todos.FindAsync(id)
             ?? throw new KeyNotFoundException($"Todo {id} not found.");
         item.DueDate = dueDate?.Date;
-        await db.SaveChangesAsync();
+        AnnounceIfSaved(await db.SaveChangesAsync());
     }
 
     public async Task SetPriorityAsync(int id, TodoPriority priority)
@@ -140,7 +140,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         var item = await db.Todos.FindAsync(id)
             ?? throw new KeyNotFoundException($"Todo {id} not found.");
         item.Priority = priority;
-        await db.SaveChangesAsync();
+        AnnounceIfSaved(await db.SaveChangesAsync());
     }
 
     // OrderBy is stable, so tasks that tie keep the order they came in.
@@ -162,7 +162,24 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
     public async Task DeleteAsync(int id)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        await db.Todos.Where(t => t.Id == id).ExecuteDeleteAsync();
+        AnnounceIfSaved(await db.Todos.Where(t => t.Id == id).ExecuteDeleteAsync());
+    }
+
+    // Each tab has its own service instance (scoped), so "not this instance" means "another tab" (#37).
+    public IDisposable OnChangedElsewhere(Action handler) => changes.Subscribe(source =>
+    {
+        if (source != this)
+        {
+            handler();
+        }
+    });
+
+    private void AnnounceIfSaved(int changedRows)
+    {
+        if (changedRows > 0)
+        {
+            changes.Publish(this);
+        }
     }
 
     public async Task<int> CountRemainingAsync()
