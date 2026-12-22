@@ -7,7 +7,7 @@ Reviewed: `d2b68ff`
 
 | # | Source | Finding | Decision | Why / commit |
 |---|---|---|---|---|
-| 1 | `sdlc:code-reviewer` agent | Docs: `docs/features.md` ("Several tabs", exceptions) says **Delete** on a task already deleted elsewhere does "no re-read". It now re-reads the list, so other changes appear too, and the message can show for another deleted task that had typed text | Open | |
+| 1 | `sdlc:code-reviewer` agent | Docs: `docs/features.md` ("Several tabs", exceptions) says **Delete** on a task already deleted elsewhere does "no re-read". It now re-reads the list, so other changes appear too, and the message can show for another deleted task that had typed text | To fix | Agreed by Martin on 2026-12-23 (in chat) |
 | 2 | `sdlc:code-reviewer` agent | Test gap: no test fails if `Home.razor` stops unsubscribing when a tab closes. Closed tabs would then stay in memory and be called on every change; the `disposed` check hides it from `OtherTabClosed_ChangesKeepWorking`. `plan.md` (Risks) says this is covered | Open | |
 | 3 | `sdlc:code-reviewer` agent | Suggestion: no page test fails if a keystroke in the "+ tag" box is rendered back (lost letters, #4); `RowTagInputsTests` covers it only below the page. The page's semaphore and the failed-refresh catch have no test either | Open | |
 | 4 | `sdlc:code-reviewer` agent | Suggestion: `docs/features.md` ("Tags") says the filter clears "when a new task is added without that tag"; that's now true only for a task added in this tab | Open | |
