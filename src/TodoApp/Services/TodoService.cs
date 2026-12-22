@@ -6,7 +6,7 @@ using TodoApp.Models;
 
 namespace TodoApp.Services;
 
-public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvider clock) : ITodoService
+public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvider clock, TodoChanges changes) : ITodoService
 {
     public const int MaxTitleLength = 200;
     public const int MaxTagLength = 30;
@@ -164,6 +164,8 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         await using var db = await dbFactory.CreateDbContextAsync();
         await db.Todos.Where(t => t.Id == id).ExecuteDeleteAsync();
     }
+
+    public IDisposable OnChangedElsewhere(Action handler) => throw new NotImplementedException();
 
     public async Task<int> CountRemainingAsync()
     {

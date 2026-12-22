@@ -9,7 +9,7 @@ public sealed class TodoServiceTests : IDisposable
 
     public TodoServiceTests()
     {
-        service = new TodoService(db, TimeProvider.System);
+        service = new TodoService(db, TimeProvider.System, new TodoChanges());
     }
 
     public void Dispose() => db.Dispose();
@@ -128,7 +128,7 @@ public sealed class TodoServiceTests : IDisposable
     private static readonly DateTime Today = new(2026, 6, 15);
 
     private TodoService ServiceAt(DateTime now) =>
-        new(db, new FixedClock(new DateTimeOffset(now, TimeSpan.Zero)));
+        new(db, new FixedClock(new DateTimeOffset(now, TimeSpan.Zero)), new TodoChanges());
 
     [Fact]
     public async Task Add_WithoutDueDate_StoresNoDueDateAndIsNotOverdue()
@@ -242,7 +242,7 @@ public sealed class TodoServiceTests : IDisposable
     }
 
     private static bool Matches(string title, string? search) =>
-        new TodoService(null!, TimeProvider.System).MatchesSearch(new Models.TodoItem { Title = title }, search);
+        new TodoService(null!, TimeProvider.System, new TodoChanges()).MatchesSearch(new Models.TodoItem { Title = title }, search);
 
     // AC1: substring at start, middle, end
     [Theory]

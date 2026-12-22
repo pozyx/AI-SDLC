@@ -20,7 +20,7 @@ public sealed class ExportPageTests : IDisposable
     public ExportPageTests()
     {
         var clock = new FixedClock(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        service = new TodoService(db, clock);
+        service = new TodoService(db, clock, new TodoChanges());
         ctx.Services.AddSingleton<ITodoService>(service);
         ctx.Services.AddSingleton<TimeProvider>(clock);
     }
