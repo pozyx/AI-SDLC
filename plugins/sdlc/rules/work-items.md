@@ -74,7 +74,8 @@ taken, ask.
   directives, doc comments that generate output, text shown in the app. In doubt, the full path applies.
 - Review gate: `gh pr create` is denied by a hook (`review_gate.py`) until a `sdlc:code-reviewer` review, recorded when
   the agent finishes (`review_record.py`, from the `Reviewed commit:` line of its report), covers the branch's own
-  changes outside the review-free paths (a branch that only changes those needs none). `/sdlc:review-work` runs the whole stage, PR and merge included. The gate is a
+  changes outside the review-free paths (a branch that only changes those needs none). `/sdlc:review-work`
+  runs the whole stage, PR and merge included. The gate is a
   guardrail, not a sandbox: `gh api`, `eval`, scripts and an MCP tool can get past it; never use them to.
 - Plan gate: plan mode writes its draft wherever `plansDirectory` points (`/sdlc:setup` sets `docs/work/.plans/`,
   git-ignored). The plan-mode button only means "leave plan mode": Claude saves `docs/work/<issue#>-<slug>/plan.md` as

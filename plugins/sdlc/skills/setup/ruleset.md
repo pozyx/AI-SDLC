@@ -1,7 +1,7 @@
 # The ruleset for the default branch
 
-Read by `/sdlc:setup` only when a ruleset is created, changed or compared. `<file>` is `.github/rulesets/<default>.json`,
-the committed copy; `<id>` is the profile's `github.rulesetId`. GitHub doesn't sync the two.
+Read by `/sdlc:setup` only when a ruleset is created, changed or compared. The file is
+`.github/rulesets/<default>.json`, the committed copy; `<id>` is the profile's `github.rulesetId`. GitHub doesn't sync the two.
 
 It protects `<default>`: no deletion or force push, changes only through PRs with review threads resolved, the CI and
 review checks required, and in team mode the profile's number of approvals, the last push approved by someone else. It
@@ -9,7 +9,7 @@ needs admin rights (`viewerPermission`). GitHub's free plan has no rulesets for 
 
 ## Fill the file
 
-From `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json`: `{{ciCheck}}` and `{{reviewCheck}}` (leave out a check that
+From the plugin's `templates/github/ruleset.json` (full path in step 9.4): `{{ciCheck}}` and `{{reviewCheck}}` (leave out a check that
 doesn't run), `{{requiredApprovals}}` (the profile's, 0 when missing), `{{lastPushApproval}}` (`true` with 1 or more
 approvals, else `false`).
 
