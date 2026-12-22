@@ -22,3 +22,9 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-21: The ruleset template and setup 9.4 don't know `require_extra_approval_for_unattributed_changes` (GitHub's
   Copilot setting, on by default). This repo's file now sets it, but a fill from the template would drop it.
   (sdlc-setup)
+- 2026-12-21: `/sdlc:verify`'s "not built yet" check only looks for commits under `paths.code`, so a work item whose fix
+  is only in `tests/` (a package reference in the test project) reads as not built. It could look at `paths.tests` too.
+  (#44 verify)
+- 2026-12-22: A change to one XML comment, asked for by the human reviewer, went through the full loop twice: all verify
+  rows, a new approval of `verify.md` and a fresh `sdlc:code-reviewer` each time, because the second review suggested more
+  wording. A lighter path for changes that can't affect behaviour might be enough. (#44 review, PR #50)
