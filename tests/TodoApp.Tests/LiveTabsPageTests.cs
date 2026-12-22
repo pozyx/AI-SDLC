@@ -272,6 +272,8 @@ public sealed class LiveTabsPageTests : IDisposable
 
         tab2.WaitForAssertion(() => Assert.Equal(["Call mum"], Titles(tab2)));
         Assert.Null(Error(tab2));
+        // Never rendered back while typing: that would overwrite letters typed in the meantime (#4).
+        Assert.Equal(string.Empty, TagBox(tab2, "Call mum").GetAttribute("value") ?? string.Empty);
 
         // Type "k" and press Enter: the browser sends input, then change, then submit.
         await TagBox(tab2, "Call mum").InputAsync("work");
@@ -459,6 +461,46 @@ public sealed class LiveTabsPageTests : IDisposable
         Assert.Null(Error(page1));
         await Row(page1, "Call mum").QuerySelector("input[type=checkbox]")!.ChangeAsync(true);
         Assert.Equal("2 remaining", Counter(page1));
+    }
+
+    // AC20: a closed tab isn't kept in memory and called on every later change
+    [Fact]
+    public async Task ClosedTab_EndsItsSubscription()
+    {
+        var service = new SubscriptionCountingService(db, clock, changes);
+        var ctx = new BunitContext();
+        tabs.Add(ctx);
+        ctx.Services.AddSingleton<ITodoService>(service);
+        ctx.Services.AddSingleton<TimeProvider>(clock);
+        ctx.Render<Home>();
+        Assert.Equal(1, service.Open);
+
+        await ctx.DisposeComponentsAsync();
+
+        Assert.Equal(0, service.Open);
+    }
+
+    /// <summary>The real service, counting the subscriptions that haven't been disposed.</summary>
+    private sealed class SubscriptionCountingService(TestDb db, FixedClock clock, TodoChanges changes)
+        : TodoService(db, clock, changes), ITodoService
+    {
+        public int Open { get; private set; }
+
+        IDisposable ITodoService.OnChangedElsewhere(Action handler)
+        {
+            var inner = OnChangedElsewhere(handler);
+            Open++;
+            return new Counted(() =>
+            {
+                inner.Dispose();
+                Open--;
+            });
+        }
+
+        private sealed class Counted(Action onDispose) : IDisposable
+        {
+            public void Dispose() => onDispose();
+        }
     }
 
     // AC21: ticking a task deleted elsewhere before this tab heard of it behaves as before

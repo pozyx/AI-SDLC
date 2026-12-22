@@ -62,7 +62,7 @@ Shaped by: [#3 due dates](work/3-due-dates/spec.md).
 - **Filter bar** above the list: one button per tag used by at least one task, alphabetical, plus **Show all**.
   Clicking a tag shows only the tasks that have it, done or not; its button is marked active. No tags in use: no bar.
 - **The filter clears by itself** when no task has its tag any more (removed from the last task, or the last such
-  task deleted), and when a new task is added without that tag, so the new task is visible.
+  task deleted), and when a new task is added in this tab without that tag, so the new task is visible.
 - The filter isn't remembered: a reload shows all tasks.
 
 Shaped by: [#4 tags](work/4-tags/spec.md).
@@ -146,9 +146,9 @@ Shaped by: [#6 CSV export](work/6-csv-export/spec.md).
   The list is re-read as it is saved now, counter and filter bar included. Search, sort order and text half-typed in
   other rows' "+ tag" boxes stay; the tag filter stays unless no task has its tag any more. The message is cleared like
   the others (next **Add** or Enter in a "+ tag" box); a second such event replaces it.
-- Exceptions on such a task, with no message and no re-read: **Delete** removes the row; removing a tag (✕) removes
-  only that chip, and the row stays until the next re-read or reload. A too-long tag
-  shows the tag message, because the tag is checked first.
+- Exceptions on such a task: **Delete** removes the row with no message about it, and re-reads the list like any delete.
+  Removing a tag (✕) removes only that chip, with no message and no re-read; the row stays until the next re-read or
+  reload. A too-long tag shows the tag message, because the tag is checked first.
 
 Shaped by: [#31 deleted in another tab](work/31-stale-task/spec.md),
 [#37 live updates between tabs](work/37-live-tabs/spec.md).
