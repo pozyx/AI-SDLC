@@ -1096,12 +1096,13 @@ and so has the switch into team mode and back.
   title changes. Everything was still local, so it cost nothing: the plan draft was committed, the branch renamed to
   `trial2-first-attempt` (the plugin searches for `44-*`), and a new session started from `/sdlc:intent 44`. At
   Martin's request the tutoring session did this, the one exception to its read-only rule.
-- **Review round, on purpose.** The request planned beforehand (a comment on why the package reference is there
-  and when it can go) no longer fitted, because the build had already written one. `sais15` asked instead for the full advisory link and a way
-  to check bUnit's version, as an inline comment with **Request changes**. On "continue" the trial session found the
-  inline comment, tried the obvious command and found that it misleads, and proposed a wording that works.
-- **Its cost.** That one XML comment took two rounds of verify, approval and fresh review, since the review of
-  the first fix suggested more wording; the last review's only suggestion was waived (process log).
+- **Review round, on purpose.** The request planned beforehand (a comment on why the package reference is there and
+  when it can go) no longer fitted, because the build had already written one. `sais15` asked instead for the full
+  advisory link and a way to check bUnit's version, as an inline comment with **Request changes**. On "continue" the
+  trial session found the inline comment, tried the obvious command and found that it misleads, and proposed a wording
+  that works.
+- **Its cost.** That one XML comment took two rounds of verify, approval and fresh review, since the review of the
+  first fix suggested more wording; the last review's only suggestion was waived (process log).
 - **Approval.** The first request went out on 2026-12-21 at 18:11, changes were requested on 2026-12-22 at 14:08, the
   review was requested again at 14:20 and approved at 14:34, on the last commit. Nothing was pushed after the approval,
   and the merge was pinned to that commit. Counting from the raw `reviews` worked with both states.
