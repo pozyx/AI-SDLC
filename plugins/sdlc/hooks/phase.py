@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Where a work item stands, worked out from its files only: the phase indicator's single source of truth.
+"""Where a work item stands, worked out from its files: the phase indicator's single source of truth.
 
 The work item is the folder docs/work/<issue#>-<slug>/ named by an issue number in the branch (4-tags, feat/4-tags).
 Its phase is the first stage not done yet, or the last one done while the next stage's file doesn't exist yet:
@@ -19,6 +19,12 @@ Its phase is the first stage not done yet, or the last one done while the next s
 "Approved" is a Status line starting with "approved" or "re-approved" (the rule writes "approved" for both; the
 second is the likely slip, retro 2026-12-20).
 
+A stage that has started but has no file yet: phase_title.py notes when a stage's skill starts (mark_started()), and
+label() then shows that stage instead of "intent ✓", "spec ✓", "build" or "verify ✓". Only the stage due next counts;
+once its file exists, or the files say anything else, the files win. A started verify also ends with the branch's next
+commit: it may have stopped early ("not built yet", red tests), and the build has no file to say it goes on. The notes are in sdlc-started.json in the repo's
+git folder, shared by its worktrees and sessions, so the status line sees them too.
+
 A squash merge done by hand leaves a team item at "approval": its commits aren't in origin/<default>.
 
 No gh call and no network, so the status line can run it after every message. Used by session_context.py (the
@@ -27,6 +33,7 @@ session title) and bin/sdlc-statusline.
 from __future__ import annotations
 
 import glob
+import json
 import os
 import re
 import subprocess
@@ -34,6 +41,8 @@ import subprocess
 import sdlc_config
 
 STAGES = ("intent", "spec", "plan")
+DUE_NEXT = {"intent ✓": "spec", "spec ✓": "plan", "build": "verify", "verify ✓": "review"}
+STARTED_FILE = "sdlc-started.json"
 APPROVED = re.compile(r"^Status:[ \t]*(re-)?approved\b", re.IGNORECASE | re.MULTILINE)
 MERGE_OK = re.compile(r"^Approved for merge\b", re.IGNORECASE | re.MULTILINE)
 ON_GITHUB = re.compile(r"^Merge approval:[ \t]*on GitHub\b", re.IGNORECASE | re.MULTILINE)
@@ -98,6 +107,69 @@ def phase_of(folder: str, root: str | None = None, branch_name: str = "") -> str
     return "done" if root and merged(root, branch_name) else "approval"
 
 
+def _started_path(root: str) -> str | None:
+    try:
+        r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root,
+                           capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return os.path.join(r.stdout.strip(), STARTED_FILE) if r.returncode == 0 else None
+
+
+def _tip(root: str, branch_name: str) -> str:
+    try:
+        r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"refs/heads/{branch_name}"], cwd=root,
+                           capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def started(root: str) -> dict:
+    """{issue number: {"stage": the stage whose skill started, "tip": the branch's commit then (verify only)}}."""
+    path = _started_path(root)
+    try:
+        data = json.loads(_read(path) or "{}") if path else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_started(root: str, notes: dict) -> None:
+    path = _started_path(root)
+    if path:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(notes, f)
+
+
+def mark_started(root: str, num: str, stage: str) -> None:
+    _save_started(root, {**started(root), num: {"stage": stage}})
+
+
+def _is_due(root: str, note: object, now: str, branch_name: str) -> bool:
+    """Whether the noted stage is the one due next after phase `now` (and, for verify, no commit came since)."""
+    if not isinstance(note, dict) or note.get("stage") != DUE_NEXT.get(now, ""):
+        return False
+    return not note.get("tip") or note["tip"] == _tip(root, branch_name)
+
+
+def drop_stale(root: str) -> None:
+    """Forget the note of the current branch's item when that stage isn't the one due next: its file exists by now,
+    or its skill was started at the wrong time. Otherwise it would show up later, when the stage does come due.
+    A verify that is due gets the branch's commit here, since the skill may have been typed on another branch."""
+    name = branch(root)
+    items = work_items(root, name)
+    if not items:
+        return
+    num, notes = os.path.basename(items[0]).partition("-")[0], started(root)
+    if num not in notes:
+        return
+    if not _is_due(root, notes[num], phase_of(items[0], root, name), name):
+        _save_started(root, {k: v for k, v in notes.items() if k != num})
+    elif notes[num]["stage"] == "verify" and not notes[num].get("tip"):
+        _save_started(root, {**notes, num: {"stage": "verify", "tip": _tip(root, name)}})
+
+
 def label(root: str, branch_name: str | None = None) -> str:
     """'[build] #37 due-date-filter' for the branch's work item, or '' when the branch has none."""
     name = branch(root) if branch_name is None else branch_name
@@ -106,4 +178,7 @@ def label(root: str, branch_name: str | None = None) -> str:
         return ""
     folder = items[0]
     num, _, slug = os.path.basename(folder).partition("-")
-    return f"[{phase_of(folder, root, name)}] #{num} {slug}"
+    now = phase_of(folder, root, name)
+    if now in DUE_NEXT and _is_due(root, started(root).get(num), now, name):
+        now = DUE_NEXT[now]
+    return f"[{now}] #{num} {slug}"

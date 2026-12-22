@@ -5,7 +5,8 @@ review_record.py (SubagentStop on <plugin>:code-reviewer) stores the commit each
 denies `gh pr create` when the PR's branch has no recorded review, when the reviewed commit is no longer in the branch's
 history (rebase, amend), or when the branch's own commits since then change anything outside the review-free paths
 (profile `paths.reviewFree`, default docs/). Changes there (verify.md, review.md, notes) don't need a new review: a
-change only reopens the later gates that made claims about what changed. Commits that came in by merging the default
+change only reopens the later gates that made claims about what changed. A branch whose whole difference from the default
+branch is in those paths needs no review at all (docs_only()). Commits that came in by merging the default
 branch aren't the branch's own work and don't count either.
 
 Finding it: guard_bash.py's splitter sees `gh pr create` anywhere in the line (`a && gh pr create`, `then gh pr create`,
@@ -20,7 +21,8 @@ PR's branch is the one checked out in that folder, or `--head`/`-H`; `--repo`/`-
 A guardrail against forgetting the review, not a sandbox. Known holes: `gh api` POST to /pulls, `eval` and scripts, a
 GitHub MCP tool, editing the record by hand; merges that resolve conflicts by hand or bring in a branch other than the
 default one aren't counted as the branch's own changes, while a fast-forward of the default branch into the branch is
-(a safe false alarm). Fails closed: if git can't answer within the time limit, or the profile can't be read, it denies.
+(a safe false alarm). It reads the local branch, so commits that are only on GitHub (a stale local branch named with
+`--head`) aren't seen. Fails closed: if git can't answer within the time limit, or the profile can't be read, it denies.
 """
 from __future__ import annotations
 
@@ -51,7 +53,8 @@ def git(root: str, *args: str) -> str | None:
     if left <= 0:
         return None
     try:
-        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=min(4, left))
+        # quotePath off: otherwise git quotes a name like docs/poznámky.md, and it matches no path.
+        r = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=root, capture_output=True, text=True, timeout=min(4, left))
     except (OSError, subprocess.TimeoutExpired):
         return None
     return r.stdout.strip() if r.returncode == 0 else None
@@ -136,6 +139,23 @@ def option(args: list[str], long: str, short: str) -> str | None:
     return None
 
 
+def docs_only(root: str, args: list[str], head: str, free: list[str]) -> bool:
+    """Whether everything the PR would contain is in the review-free paths, so no review is needed.
+
+    Compares files from the merge base, not the branch's own commits as check() does: a merged-in feature branch must
+    show its code too. Only for a PR against the default branch. Any doubt (git fails, no difference) is a no.
+    """
+    default = cfg.default_branch(root)
+    if (option(args, "--base", "-B") or default) != default:
+        return False
+    for ref in (f"refs/remotes/origin/{default}", f"refs/heads/{default}"):
+        if git(root, "rev-parse", "--verify", "--quiet", ref):
+            # No rename detection: a file moved from src/ into docs/ must show its src/ side too.
+            changed = git(root, "diff", "--no-renames", "--name-only", f"{ref}...{head}")
+            return bool(changed) and all(cfg.matches(p, free) for p in changed.splitlines())
+    return False
+
+
 def check(root: str, args: list[str] | None = None) -> str | None:
     """Return a reason to deny, or None to allow."""
     args = args or []
@@ -154,6 +174,8 @@ def check(root: str, args: list[str] | None = None) -> str | None:
         free = cfg.review_free(cfg.load(root))
     except cfg.ProfileError as exc:
         return f"{exc}, so the review gate can't tell which changes need a review"
+    if docs_only(root, args, head, free):
+        return None
     reviewer = cfg.agent("code-reviewer")
     reviewed = load(path).get(branch)
     if not reviewed:

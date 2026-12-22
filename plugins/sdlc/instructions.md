@@ -38,7 +38,9 @@ in the project profile `.claude/sdlc.json`.
 - A lookup in one or two known files is done directly. Delegate without being asked when the step matches:
   - `sdlc:test-writer`: tests from `spec.md` once a work item's plan is approved, before the production code.
   - `sdlc:code-reviewer`: before opening a PR (a hook holds `gh pr create` until a review covers everything outside
-    the review-free paths, default `docs/`), or when asked to review; a fresh instance each time.
+    the review-free paths, default `docs/`), or when asked to review; a fresh instance each time. When it finds only
+    suggestions, the user picks which to fix, in **one batch**; the review of that batch is asked for real problems
+    only, and any new suggestions are listed and waived unless the user picks one.
   - `sdlc:codebase-explorer`: "where is / which files / how does it flow" questions that span several files.
 - Other subagents only when their output would be big and not needed word for word later (docs lookups); say why.
   The user can override this per session.
@@ -49,6 +51,11 @@ Everywhere (skills, gates, findings, retros, conversation): **one question per m
 before the next, so each can be discussed on its own. When several are coming, say how many and in what order (most
 important first, no cap): "1 of 5". Offer buttons when the answer has clear options, plain text when it's open. Once
 the rest are minor, offer "accept the rest as proposed".
+
+## Naming files
+
+Whenever you mention a file, give its path from the repo root, not just "the skill" or "that file". For a move, give
+both: from `<path>` → to `<path>`.
 
 ## PRs
 

@@ -469,6 +469,30 @@ def review_gate_cases():
     yield gate("gh pr create --head 33-never-reviewed") == "deny", "deny  Gate  --head names an unreviewed branch"
     yield gate("gh pr create -H33-never-reviewed") == "deny", "deny  Gate  -H attached to the value"
     yield gate("gh pr create --head=me:31-x") is None, "None  Gate  --head owner:branch, reviewed"
+    # A branch that only changes the review-free paths needs no review (retro 2026-12-22).
+    git(repo, "switch", "-q", "-c", "notes", "main")
+    yield gate(pr) == "deny", "deny  Gate  no difference from the default branch: no review-free pass"
+    commit(repo, "docs/journal/n.md")
+    yield gate(pr) is None, "None  Gate  docs-only branch, never reviewed"
+    yield gate(f"{pr} --base main") is None, "None  Gate  docs-only branch, --base names the default branch"
+    yield gate(f"{pr} --base 31-x") == "deny", "deny  Gate  docs-only branch against another base"
+    commit(repo, "docs/poznámky.md")
+    yield gate(pr) is None, "None  Gate  docs-only branch, a file name with accents"
+    git(repo, "switch", "-q", "-c", "notes-code")
+    commit(repo, "src/e.cs")
+    yield gate(pr) == "deny", "deny  Gate  docs and code, never reviewed"
+    git(repo, "switch", "-q", "-c", "notes-move", "notes")
+    git(repo, "mv", "src/main-only.cs", "docs/main-only.cs")
+    git(repo, "commit", "-q", "-m", "move")
+    yield gate(pr) == "deny", "deny  Gate  never reviewed, file moved from src/ into docs/"
+    git(repo, "switch", "-q", "-c", "notes-merge2", "notes")
+    commit(repo, "docs/journal/m.md")
+    git(repo, "merge", "-q", "--no-edit", "notes-code")
+    yield gate(pr) == "deny", "deny  Gate  docs-only commits, but a branch with code merged in"
+    git(repo, "switch", "-q", "--orphan", "notes-orphan")
+    commit(repo, "docs/o.md")
+    yield gate(pr) == "deny", "deny  Gate  docs-only, but git can't compare it (no common history)"
+    git(repo, "switch", "-q", "31-x")
     # The review-free paths come from the profile.
     write(repo, ".claude/sdlc.json", json.dumps({"paths": {"reviewFree": ["docs/", "notes/"]}}))
     commit(repo, "notes/n.md")
@@ -710,6 +734,77 @@ def phase_cases():
     yield line(gone, root) == (0, ""), "      Stub  plugin gone, no --then: nothing"
 
 
+def started_phase_cases():
+    """A stage shows as soon as its skill starts, and a merged item gets its [done] on the default branch."""
+    root = make_repo("phase-start", {}, branch="44-pkg")
+    item = os.path.join(root, "docs", "work", "44-pkg")
+    ok, draft = "# X\n\nStatus: approved by A on 2026-12-22 (in chat)\n", "# X\n\nStatus: draft\n"
+    desk = {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}
+    sl = os.path.join(BIN, "sdlc-statusline")
+
+    def hook(sid, env=desk, **event):
+        out = run("phase_title.py", {"cwd": root, "session_id": sid, **event}, root, env).stdout
+        got = re.search(r'"(\[.*?)"', context(out))
+        return got.group(1) if got else ""
+
+    def skill(name, args="44", sid="s1", **extra):
+        return hook(sid, hook_event_name="PreToolUse", tool_name="Skill", tool_input={"skill": name, "args": args}, **extra)
+
+    def typed(text, sid="s1", **extra):
+        return hook(sid, hook_event_name="UserPromptSubmit", prompt=text, **extra)
+
+    def bash(sid="s1"):
+        return hook(sid, hook_event_name="PostToolUse", tool_name="Bash", tool_input={"command": "git status"})
+
+    def line():
+        r = subprocess.run([sl], input=json.dumps({"cwd": root}), capture_output=True, text=True, timeout=30, env=ENV)
+        return r.stdout
+
+    write(item, "intent.md", ok)
+    write(item, "spec.md", ok)
+    yield typed("hi") == "[spec ✓] #44 pkg", "      Begin nothing started: from the files"
+    yield skill("sdlc:verify") == "", "      Begin a skill that isn't due: nothing"
+    yield skill("other:plan-work") == "" and typed("/plan-work 44") == "", "      Begin another plugin's or an unprefixed skill: nothing"
+    yield skill("sdlc:plan-work", agent_id="a1") == "" and bash() == "", "      Begin inside a subagent: nothing"
+    yield skill("sdlc:plan-work") == "[plan] #44 pkg", "      Begin skill called by Claude: its stage at once"
+    yield bash() == "" and "[plan] #44" in line(), "      Begin it stays, and the status line shows it"
+    write(item, "plan.md", draft)
+    yield bash() == "", "      Begin its file exists: the same stage, from the file"
+    write(item, "plan.md", ok)
+    yield bash() == "[build] #44 pkg", "      Begin approved: build (a skill out of turn, verify, wasn't kept)"
+    yield typed("/sdlc:verify") == "[verify] #44 pkg", "      Begin typed, no number: the branch's item"
+    yield bash() == "", "      Begin verify stays while there's no new commit"
+    git(root, "commit", "-q", "--allow-empty", "-m", "build goes on")
+    yield bash() == "[build] #44 pkg", "      Begin a commit after a verify that stopped early: build again"
+    yield bash() == "" and "[build] #44" in line(), "      Begin ...and it stays, in the status line too"
+    typed("/sdlc:verify")
+    git(root, "switch", "-q", "-c", "elsewhere")
+    typed("/sdlc:verify 44")
+    git(root, "switch", "-q", "44-pkg")
+    yield bash() == "" and "[verify] #44" in line(), "      Begin typed with the number on another branch: shown on the item's"
+    write(item, "spec.md", draft)
+    yield bash() == "[spec] #44 pkg", "      Begin an earlier stage reopened: the files win"
+    write(item, "spec.md", ok)
+    yield bash() == "[build] #44 pkg", "      Begin ...and the old start isn't kept for later"
+    yield typed("/sdlc:verify #44 please", env={"CLAUDE_CODE_ENTRYPOINT": "cli"}) == "" and "[verify] #44" in line(), \
+        "      Begin typed in a terminal: no title note, but the status line shows it"
+    write(item, "verify.md", ok)
+    write(item, "review.md", "# R\n\nMerge approval: on GitHub, 1 required, requested from @b on 2026-12-22\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "item")
+    git(root, "branch", "main", "HEAD~1")
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+    yield bash() == "[approval] #44 pkg", "      Merge waiting for GitHub"
+    git(root, "switch", "-q", "main")
+    yield bash() == "", "      Merge on main, not merged: the title stays"
+    git(root, "merge", "-q", "--no-ff", "--no-edit", "44-pkg")
+    yield bash() == "", "      Merge merged here only, not in origin/main: the title stays"
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+    yield bash("s2") == "", "      Merge a session that had no item: nothing"
+    yield bash() == "[done] #44 pkg", "      Merge merged and pulled: done"
+    yield bash() == "", "      Merge ...told once"
+
+
 def team_phase_cases():
     """phase.py, team mode: the merge approval is on GitHub, so done is the branch merged, from local refs only."""
     import phase
@@ -840,10 +935,14 @@ def package_cases():
             for h in group["hooks"]:
                 script = re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/(\S+?)\"?(?:\s|$)", h["command"]).group(1)
                 yield os.path.isfile(os.path.join(PLUGIN, script)), f"      Pkg   {event}: {script} exists"
+    titled = {(e, g.get("matcher", "")) for e, gs in hooks.items() for g in gs for h in g["hooks"]
+              if "phase_title.py" in h["command"]}
+    yield titled == {("UserPromptSubmit", ""), ("PreToolUse", "Skill"), ("PostToolUse", "Edit|Write|MultiEdit|Bash")}, \
+        "      Pkg   phase_title runs on prompts, skills, edits and shell commands"
     yield hooks["SubagentStop"][0]["matcher"] == f"^{REVIEWER}$", "      Pkg   review_record matches the plugin's reviewer"
     for folder in ("skills", "agents"):
         for path in sorted(os.popen(f"find {os.path.join(PLUGIN, folder)} -name '*.md'").read().split()):
-            if os.path.basename(path) in ("CLAUDE.md", "template.md", "checklist.md"):
+            if os.path.basename(path) in ("CLAUDE.md", "template.md", "checklist.md", "ruleset.md"):
                 continue
             text = open(path).read()
             front = re.match(r"---\n(.*?)\n---\n", text, re.S)
@@ -872,8 +971,8 @@ def package_cases():
 
 failures = 0
 for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
-                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *team_phase_cases(), *gap_cases(),
-                  *package_cases()]:
+                  *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *started_phase_cases(),
+                  *team_phase_cases(), *gap_cases(), *package_cases()]:
     failures += not ok
     print("ok  " if ok else "FAIL", label.replace("\n", "\\n"))
 print(f"{failures} failure(s)")

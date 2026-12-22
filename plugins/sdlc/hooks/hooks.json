@@ -36,6 +36,12 @@
           {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/reviewer_git_only.py\"", "timeout": 10},
           {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/review_gate.py\"", "timeout": 30}
         ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/phase_title.py\"", "timeout": 10}
+        ]
       }
     ],
     "PostToolUse": [

@@ -25,7 +25,8 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
    ("Branch" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then look for `docs/work/<n>-*/`. Review never creates a branch.
    - No `verify.md`, or one that isn't approved: say so and stop. Verify comes first.
    - `verify.md` approved for an older commit: compare (`git diff --stat <sha> HEAD -- <code and test paths>`). Code or
-     tests changed since: say which rows that touches and stop; `/sdlc:verify <n>` redoes them first.
+     tests changed since: say which rows that touches and stop; `/sdlc:verify <n>` redoes them first. Only comments
+     changed: the short path ("Comments only" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then go on.
    - Uncommitted changes in the item's files or code: ask whether to commit them first. A review covers commits.
    - PR already open: go on from step 5, or in team mode from step 8 once `review.md` has its `Merge approval: on
      GitHub` line. Merged: say so and stop.
@@ -37,10 +38,15 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
    instructions); don't fix anything first.
    - A fix is build-stage work: a test first if one could catch it, then the code, committed. It changes what was verified and
      reviewed, so the work goes back:
-     - code or tests changed: redo the `verify.md` rows it touches and get them approved again;
+     - code or tests changed: redo the `verify.md` rows it touches and get them approved again (only comments changed:
+       the short path, no new approval);
      - anything outside the review-free paths changed: run a fresh `sdlc:code-reviewer` on the new changes (the hook
        holds the PR until then);
      - only the review-free paths changed: nothing to redo.
+   - **Only suggestions left** (no bug, spec, rule, test or docs finding): the user picks which to fix, and they're fixed
+     in one batch. Tell the fresh reviewer of that batch what changed and to report real problems only. List any new
+     suggestions it still makes as waived; the user can pick one after all. A real problem is fixed and reviewed again
+     as usual. Without this the rounds don't end: a fresh reviewer nearly always finds one more thing to suggest.
    - A new issue for something out of scope: draft it and create it (`gh issue create`, a fitting label), then link it.
 4. **Open the PR** when the triage is done. Push the branch, then `gh pr create` against `<default>` with "Closes #<n>"
    and a body like earlier work-item PRs (`gh pr view <recent n>`): what changes, how it was checked (link `verify.md` on

@@ -19,7 +19,7 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | `/sdlc:verify <n>` | Runs the build and tests, maps every AC to its tests, smoke-tests the running app on throwaway data, writes `verify.md` |
 | `/sdlc:review-work <n>` | Runs `sdlc:code-reviewer`, triages its findings with you, opens the PR, waits for the checks, writes `review.md`, merges on your approval (team mode: after a teammate's approval on GitHub and your go-ahead) |
 | `/sdlc:retro` | Reads the process log, reviews, recent work and auto memory; suggests what to change, add or remove; applies what you accept |
-| `/sdlc:setup` | Sets a project up for the process; `/sdlc:setup check` reports what is missing or has drifted |
+| `/sdlc:setup` | Sets a project up for the process; `/sdlc:setup check` reports what is missing or has drifted, `/sdlc:setup <what to change>` changes a setting (e.g. `back to solo`) |
 | agents | `sdlc:code-reviewer` (read-only, git only), `sdlc:test-writer` (tests from ACs, red first), `sdlc:codebase-explorer` (cheap "where is" lookups) |
 | hooks | See [Hooks](#hooks) |
 | `bin/` | `sdlc-pr-status <pr>` (waits for a PR's checks, then shows results, failed logs and comments), `sdlc-retro-gather [date]` (the facts a retro starts from), `sdlc-statusline [--then '<cmd>']` (the work item's phase for the status line, on a line above the user's own; settings point at the stub `${CLAUDE_PLUGIN_DATA}/sdlc-statusline` that the SessionStart hook keeps up to date, because a status line doesn't get `bin/` on its PATH) |
@@ -38,13 +38,20 @@ terminal, the status line can show the same (`/sdlc:setup` offers it).
 
 - **When it appears:** once the work item has its branch and folder, i.e. when `intent.md` is first written. Before
   that, and on a branch without a work item, the title is left alone.
-- **What it says:** worked out from the work-item files' `Status` lines only. `[intent]`, `[spec]`, `[plan]`,
+- **What it says:** worked out from the work-item files' `Status` lines. `[intent]`, `[spec]`, `[plan]`,
   `[verify]`, `[review]`: that stage is in progress. `[intent ✓]`, `[spec ✓]`, `[verify ✓]`: that stage is approved and
-  the next one hasn't started (its file doesn't exist yet). `[build]`: the plan is approved and there's no
+  the next one hasn't started. `[build]`: the plan is approved and there's no
   `verify.md` yet. `[approval]` (team mode): the PR waits for a teammate's approval on GitHub. `[done]`: approved for
   merge (solo), or merged into the default branch as the last fetch saw it (team; `/sdlc:review-work` merges with
   `--merge`, while a squash or rebase merge done by hand on GitHub leaves the item at `[approval]`).
-- **When it changes:** at your next message, or right after Claude edits a work-item file or runs a shell command
+- **A started stage shows at once:** when the skill of the stage due next starts, typed by you or by Claude, the title
+  moves to it (e.g. `[plan]` during plan mode) before its file exists. A skill started out of turn changes nothing, and
+  once the files say something else, the files win. A started `[verify]` also ends with the next commit, because the
+  verify may have stopped early; so if verify first commits leftover changes, the title says `[build]` until
+  `verify.md` is saved.
+- **After the merge:** back on the default branch the title stays, and a team item gets its `[done]` once the merge has
+  been pulled.
+- **When it changes:** at your next message, when a stage's skill starts, or right after Claude edits a work-item file or runs a shell command
   (`phase_title.py`). So it can trail the work by a step.
 
 ## Requirements
@@ -134,11 +141,11 @@ commands.
 | `protect_paths.py` | PreToolUse on the file tools | Denies sealed paths (reading too) and edits of installed plugin copies; asks before edits of workflows, the profile, `bin/` scripts, protected paths. Fails closed |
 | `guard_bash.py` | PreToolUse on Bash | Denies `rm -rf`, force push, `reset --hard` in any spelling or chain, and shell access to sealed paths; asks before shell writes to protected paths |
 | `reviewer_git_only.py` | PreToolUse on Bash | For `sdlc:code-reviewer` only: one read-only git command at a time |
-| `review_gate.py` | PreToolUse on Bash | Denies `gh pr create` until a `sdlc:code-reviewer` review covers the branch's changes outside the review-free paths |
+| `review_gate.py` | PreToolUse on Bash | Denies `gh pr create` until a `sdlc:code-reviewer` review covers the branch's changes outside the review-free paths; a branch that only changes those needs none |
 | `review_record.py` | SubagentStop on `sdlc:code-reviewer` | Records the commit the review saw (`Reviewed commit:` line), for the gate |
 | `format_on_edit.py` | PostToolUse on edits | Runs the profile's formatter; tells Claude to re-read a file it changed |
 | `plugin_rules.py` | PostToolUse on file tools | Adds a rule from `rules/` the first time a conversation touches a matching file |
-| `phase_title.py` | UserPromptSubmit; PostToolUse on work-item edits and every Bash command | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
+| `phase_title.py` | UserPromptSubmit; PreToolUse on Skill; PostToolUse on work-item edits and every Bash command | In the desktop app, asks Claude to set the session title to the work item's phase (`[build] #37 due-date-filter`) when it changes |
 | `stop_tests.py` | Stop | Runs the tests when code changed since the last green run; a red run blocks the end of the turn |
 
 The guards catch forgetting, not malice: a determined command (variables, `eval`, `gh api`) gets past them. Each hook's

@@ -308,10 +308,12 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   on a PR; Auto-fix (switched on by Martin; Claude can't from a WSL session) wakes the session, which answers and
   adds the `review.md` row.
 - **`claude-review` on later commits** (retro 2026-12-11, `docs/process-log.md`): it doesn't review commits pushed
-  after its first review on a PR. Find out why (the plugin's skip rule?) and fix it in the workflow.
+  after its first review on a PR. Find out why (the plugin's skip rule?) and fix it in the workflow. Seen again on
+  PR #50: the later passes were green without a review. **Pass 5 isn't done until this is fixed, or Martin decides to
+  drop it** (retro 2026-12-22).
 - **Nightly maintenance workflow** (Actions cron + Claude in headless mode, `claude -p`): report
   outdated packages, TODOs and test gaps as an issue. This is a cheap stand-in for scheduled agents.
-- **Retro:** a big `/retro` over everything so far: the journal entries, the review comments and the
+- **Retro:** a big `/sdlc:retro` over everything so far: the journal entries, the review comments and the
   retro records. Update CLAUDE.md, the skills and the hooks with what was learned.
 - **Evals (light touch):** a small eval of *your own agent config*. Take 3–4 diffs with known
   problems (re-plant a bug on a throwaway branch; B4 is one of them, planted secretly) and check whether `code-reviewer` / the review
