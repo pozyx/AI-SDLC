@@ -9,6 +9,9 @@ paths:
   `github.reviewCheck`, default `claude-review`) **skips itself and reports success** when a PR changes a workflow file:
   the action only runs workflows identical to the default branch. On such PRs a green check is not a review: say so in
   `review.md`.
+- In a workflow, an `ask` or `deny` rule in the project's `.claude/settings.json` wins over `--allowedTools`, and an
+  `ask` nobody can answer is a denial. If Claude needs such a command's output, have an earlier step write it to a
+  file, and tell Claude to read that file.
 - `.github/rulesets/*.json` is a copy of the live ruleset (its id is the profile's `github.rulesetId`). GitHub doesn't
   sync it: change the live ruleset with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <file>` (owner and
   repo from `gh repo view --json nameWithOwner`), and commit the copy in the same PR; the order is in `/sdlc:setup`,
