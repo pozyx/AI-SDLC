@@ -53,8 +53,10 @@ jobs:
           plugins: 'code-review@claude-code-plugins'
           # The plugin skips a PR it finds trivial, or one Claude has already commented on. Here every push needs a
           # review, or the next step fails.
-          prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }} (Every PR in this repository needs a code review, including small and documentation-only ones. Review it again after every push: an earlier comment or review by Claude is not a reason to stop. Review the whole PR as it is now, and do not post a finding again that Claude has already posted on this PR. If that leaves no new finding to post, post the summary comment under the heading "## Code review", saying that there are no new issues.)'
-          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
+          prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }} (Every PR in this repository needs a code review, including small and documentation-only ones. Review it again after every push: an earlier comment or review by Claude is not a reason to stop. Review the whole PR as it is now, and do not post a finding again that Claude has already posted on this PR: list its earlier inline comments first, with exactly this command: gh api --paginate repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments (gh pr view does not show them). If that leaves no new finding to post, post the summary comment under the heading "## Code review", saying that there are no new issues.)'
+          # The second tool is one exact, read-only command: the plugin's own tools can't list inline comments, so without
+          # it the same finding could be posted, as a new open thread, on every push.
+          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh api --paginate repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments)"'
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 
