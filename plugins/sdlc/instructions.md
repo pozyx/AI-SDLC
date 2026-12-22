@@ -52,6 +52,11 @@ before the next, so each can be discussed on its own. When several are coming, s
 important first, no cap): "1 of 5". Offer buttons when the answer has clear options, plain text when it's open. Once
 the rest are minor, offer "accept the rest as proposed".
 
+## Naming files
+
+Whenever you mention a file, give its path from the repo root, not just "the skill" or "that file". For a move, give
+both: from `<path>` → to `<path>`.
+
 ## PRs
 
 After opening a PR or pushing to it, wait for its checks with **one** background command, `sdlc-pr-status <n>` (no
