@@ -66,6 +66,6 @@ whether it's done, its due date, its tags and its priority. Open it in a spreads
 ## Good to know
 
 - Your tasks are saved on this computer and are still there when you come back.
-- **Several tabs:** if you have the list open in more than one tab or window, a change made in one doesn't show up in
-  the others until you reload them. If you change a task in one tab that was already deleted in another, you'll see a
-  message saying so, and the list is brought up to date.
+- **Several tabs:** if you have the list open in more than one tab or window, a change made in one shows up in the
+  others by itself, within about a second. What you're typing, searching or filtering there stays. If you were typing a
+  tag for a task that gets deleted in another tab, you'll see a message saying that the task no longer exists.

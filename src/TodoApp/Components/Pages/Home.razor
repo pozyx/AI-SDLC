@@ -4,6 +4,7 @@
 @using TodoApp.Services
 @inject ITodoService Todos
 @inject TimeProvider Clock
+@inject ILogger<Home> Logger
 @implements IDisposable
 
 <PageTitle>To-do</PageTitle>
@@ -35,7 +36,7 @@
         // Filter once per render; a copy, so deleting a row while the loop runs is safe.
         // Tag filter and search both apply: a row shows only if it has the chosen tag AND matches the search.
         // Sorting only orders those rows; items itself always stays in the order the tasks were added.
-        var matching = items is null ? null : filter.Apply(items).Where(i => Todos.MatchesSearch(i, search));
+        var matching = items is null ? null : Matching(items);
         var visible = (matching is not null && sortByPriority ? Todos.SortByPriority(matching) : matching)?.ToList();
         IReadOnlyList<string> tagsInUse = items is null ? [] : filter.TagsInUse(items);
     }
@@ -89,10 +90,11 @@
                                     aria-label="Remove tag @tag.Name from @item.Title">✕</button></span>
                         }
                         @* Own form, so Enter submits it after the browser's change event has sent the full text.
-                           Sending every keystroke instead loses letters over the Blazor Server round trip. *@
+                           Every keystroke is only recorded (#37), never rendered back: that loses letters over the
+                           Blazor Server round trip (#4). *@
                         <form class="todo-tag-form" @onsubmit="() => AddTagsAsync(item)">
                             <input class="todo-tag-add" placeholder="+ tag" aria-label="Add tag to @item.Title"
-                                   @bind="rowTagInputs[item.Id]" />
+                                   @bind="rowTagInputs[item.Id]" @oninput="e => rowTagInputs.Typed(item.Id, e.Value as string)" />
                         </form>
                     </span>
                     <span class="todo-meta">
@@ -131,30 +133,84 @@
     private TodoPriority newPriority = TodoPriority.Normal;
     private bool sortByPriority;
     private readonly TagFilter filter = new();
-    // Text typed in each row's "add tag" box, by task id, until Enter is pressed.
     private readonly RowTagInputs rowTagInputs = new();
-
-    private sealed class RowTagInputs
-    {
-        private readonly Dictionary<int, string> texts = [];
-
-        public string this[int id]
-        {
-            get => texts.GetValueOrDefault(id) ?? string.Empty;
-            set => texts[id] = value;
-        }
-
-        public void Clear(int id) => texts.Remove(id);
-    }
     private string? error;
     private string search = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
-        items = [.. await Todos.GetAllAsync()];
-        await RefreshRemainingAsync();
+        // Before the first read, so no change falls in between.
+        changesElsewhere = Todos.OnChangedElsewhere(() => _ = InvokeAsync(RefreshAsync));
+        await OneAtATimeAsync(ReloadAsync);
         ScheduleMidnightRefresh();
     }
+
+    private IDisposable? changesElsewhere;
+
+    // Loading, this tab's own actions and refreshes take turns (#37). Otherwise a refresh that read the list before
+    // an own save could finish after it and show the old state.
+    private readonly SemaphoreSlim turn = new(1, 1);
+
+    private async Task OneAtATimeAsync(Func<Task> action)
+    {
+        await turn.WaitAsync();
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    // Another tab saved a change (#37). Nobody awaits this, so a failure is logged; the next change tries again.
+    private Task RefreshAsync() => OneAtATimeAsync(async () =>
+    {
+        if (disposed) return;
+        try
+        {
+            await ReloadAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The list could not be refreshed after a change in another tab.");
+        }
+    });
+
+    // Shows the list as it is saved now. What the user is in the middle of stays: the add form, search, sorting, the
+    // message, and the tag filter while a task has its tag. Call it inside OneAtATimeAsync.
+    private async Task ReloadAsync()
+    {
+        List<TodoItem> current = [.. await Todos.GetAllAsync()];
+        // Ask the service instead of keeping a tally here (#1): the page then shows what a reload shows.
+        var currentRemaining = await Todos.CountRemainingAsync();
+
+        var previous = items ?? [];
+        if (rowTagInputs.FirstLost(previous, current) is { } lost)
+        {
+            error = TodoService.NoLongerExistsMessage(lost.Title);
+        }
+
+        foreach (var gone in previous.ExceptBy(current.Select(i => i.Id), i => i.Id))
+        {
+            rowTagInputs.Clear(gone.Id);
+        }
+
+        items = current;
+        remaining = currentRemaining;
+        filter.Reconcile(items);
+
+        // A row that is hidden now gets a new box when it shows again; that one has to start with the typed text.
+        foreach (var hidden in items.ExceptBy(Matching(items).Select(i => i.Id), i => i.Id))
+        {
+            rowTagInputs.ShowTyped(hidden.Id);
+        }
+    }
+
+    private IEnumerable<TodoItem> Matching(IEnumerable<TodoItem> tasks) =>
+        filter.Apply(tasks).Where(i => Todos.MatchesSearch(i, search));
 
     private ITimer? midnightTimer;
 
@@ -175,18 +231,18 @@
     public void Dispose()
     {
         disposed = true;
+        changesElsewhere?.Dispose();
         midnightTimer?.Dispose();
     }
 
-    private async Task AddAsync()
+    private Task AddAsync() => OneAtATimeAsync(async () =>
     {
         error = null;
         try
         {
             var item = await Todos.AddAsync(newTitle, newDueDate, newTags, newPriority);
-            items!.Add(item);
+            await ReloadAsync();
             filter.OnAdded(item);
-            await RefreshRemainingAsync();
             newTitle = string.Empty;
             newDueDate = null;
             newTags = string.Empty;
@@ -196,47 +252,39 @@
         {
             error = ex.Message.Split(" (Parameter")[0];
         }
-    }
+    });
 
-    // Runs a row action. If the task was deleted elsewhere (another tab), the service throws KeyNotFoundException;
-    // left unhandled it would end the page's circuit (#31). Instead: say so, and re-read the list as it is now.
-    private async Task RunOnTaskAsync(TodoItem item, Func<Task> action)
+    // Runs a row action, then re-reads the list: a refresh may have replaced the row object the action came from (#37).
+    // If the task was deleted elsewhere (another tab), the service throws KeyNotFoundException; left unhandled it
+    // would end the page's circuit (#31). Instead: say so, and show the list as it is now.
+    private Task RunOnTaskAsync(TodoItem item, Func<Task> action) => OneAtATimeAsync(async () =>
     {
         try
         {
             await action();
+            await ReloadAsync();
         }
         catch (KeyNotFoundException)
         {
-            error = TodoService.NoLongerExistsMessage(item.Title);
             rowTagInputs.Clear(item.Id);
-            items = [.. await Todos.GetAllAsync()];
-            filter.Reconcile(items);
-            await RefreshRemainingAsync();
+            await ReloadAsync();
+            error = TodoService.NoLongerExistsMessage(item.Title);
         }
-    }
-
-    private Task ToggleAsync(TodoItem item, bool isCompleted) => RunOnTaskAsync(item, async () =>
-    {
-        await Todos.SetCompletedAsync(item.Id, isCompleted);
-        item.IsCompleted = isCompleted;
-        await RefreshRemainingAsync();
     });
 
-    private Task SetDueDateAsync(TodoItem item, string? value) => RunOnTaskAsync(item, async () =>
+    private Task ToggleAsync(TodoItem item, bool isCompleted) =>
+        RunOnTaskAsync(item, () => Todos.SetCompletedAsync(item.Id, isCompleted));
+
+    private Task SetDueDateAsync(TodoItem item, string? value)
     {
         // The browser sends "yyyy-MM-dd", or "" when the date is cleared.
         DateTime? dueDate = DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsed) ? parsed : null;
-        await Todos.SetDueDateAsync(item.Id, dueDate);
-        item.DueDate = dueDate;
-    });
+        return RunOnTaskAsync(item, () => Todos.SetDueDateAsync(item.Id, dueDate));
+    }
 
-    private Task SetPriorityAsync(TodoItem item, TodoPriority priority) => RunOnTaskAsync(item, async () =>
-    {
-        await Todos.SetPriorityAsync(item.Id, priority);
-        item.Priority = priority;
-    });
+    private Task SetPriorityAsync(TodoItem item, TodoPriority priority) =>
+        RunOnTaskAsync(item, () => Todos.SetPriorityAsync(item.Id, priority));
 
     private static string? RowClass(TodoItem item, bool overdue) =>
         (item.IsCompleted, overdue) switch
@@ -246,25 +294,32 @@
             _ => null,
         };
 
-    private async Task DeleteAsync(TodoItem item)
+    private Task DeleteAsync(TodoItem item) => OneAtATimeAsync(async () =>
     {
         await Todos.DeleteAsync(item.Id);
-        items!.Remove(item);
-        filter.Reconcile(items);
-        await RefreshRemainingAsync();
-    }
+        // Deleted here, so its typed text isn't lost by surprise: no message.
+        rowTagInputs.Clear(item.Id);
+        await ReloadAsync();
+    });
 
     private async Task AddTagsAsync(TodoItem item)
     {
         error = null;
+        var text = rowTagInputs.Text(item.Id);
+        if (rowTagInputs[item.Id] != text)
+        {
+            // Enter without a change event, e.g. after the row moved (#37). Render the text once, so that clearing it
+            // after the save is a change the browser is told about; otherwise the box would keep it.
+            rowTagInputs.ShowTyped(item.Id);
+            await Task.Yield();
+        }
+
         try
         {
             await RunOnTaskAsync(item, async () =>
             {
-                await Todos.AddTagsAsync(item.Id, rowTagInputs[item.Id]);
+                await Todos.AddTagsAsync(item.Id, text);
                 rowTagInputs.Clear(item.Id);
-                // Reload so the row shows the tags exactly as saved (normalised, sorted, no duplicates).
-                items = [.. await Todos.GetAllAsync()];
             });
         }
         catch (ArgumentException ex)
@@ -273,13 +328,11 @@
         }
     }
 
-    private async Task RemoveTagAsync(TodoItem item, TodoTag tag)
+    // No re-read here: the row of a task that was deleted elsewhere stays, only the tag goes (#31).
+    private Task RemoveTagAsync(TodoItem item, TodoTag tag) => OneAtATimeAsync(async () =>
     {
         await Todos.RemoveTagAsync(item.Id, tag.Name);
-        item.Tags.Remove(tag);
-        filter.Reconcile(items!);
-    }
-
-    // Ask the service instead of keeping a tally here (#1): the page then shows what a reload shows.
-    private async Task RefreshRemainingAsync() => remaining = await Todos.CountRemainingAsync();
+        items!.Find(i => i.Id == item.Id)?.Tags.RemoveAll(t => t.Name == tag.Name);
+        filter.Reconcile(items);
+    });
 }

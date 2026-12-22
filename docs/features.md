@@ -10,7 +10,7 @@ Kept by the chain (`docs/SDLC-PRACTICE-PLAN.md`, Pass 4a): a work item that chan
 own branch, and the review checks it. When this file and the code disagree, that's a bug in one of them.
 
 The app is one page for one person: no accounts, no sharing. Tasks are stored in a local database and survive a
-restart. Several tabs or windows can be open at once, but see [Several tabs](#several-tabs).
+restart. Several tabs or windows can be open at once and follow each other's changes: see [Several tabs](#several-tabs).
 
 ## Tasks
 
@@ -126,13 +126,23 @@ Shaped by: [#6 CSV export](work/6-csv-export/spec.md).
 
 ## Several tabs
 
-- Each tab shows the list as it was when it loaded or last re-read it; changes made in another tab don't appear on
-  their own. A reload shows them. Live updates: [#37](https://github.com/pozyx/AI-SDLC/issues/37) (open).
-- **Export** reads the saved tasks at the click, so the file includes tasks added and leaves out tasks deleted in
-  another tab, even when this tab doesn't show that yet.
-- **Acting on a task deleted in another tab** (tick or untick, due date, priority, adding a tag): nothing is saved,
-  the page keeps working, and the message line says
+- **Live updates:** a change saved in one tab or window shows in every other open one within about a second, without a
+  reload or a click there, also in the background. It covers every change: adding, deleting, ticking, due date, priority
+  and tags. The counter, overdue marking, filter bar and sort order follow. Nothing points out what changed.
+- **What stays in the updated tab:** everything in the add form, text typed in "+ tag" boxes (the cursor too), the search,
+  "Sort by priority", a message being shown, and the tag filter as long as a task has its tag. A task added elsewhere
+  without that tag doesn't clear the filter; it just doesn't show.
+- **Deleted elsewhere while you were typing a tag for it:** the row and the text go, and the message line says
   `“<title>” no longer exists (it was deleted in another tab or window). The list has been updated.`
+  Only spaces don't count as text. Several such tasks: the message names one. Any other task deleted elsewhere just
+  disappears, with no message.
+- **Connection lost** (e.g. the laptop slept): on rejoining, the tab shows the current list and keeps what stays above.
+  Away too long to rejoin, it starts afresh, like a reload.
+- The same task changed in two tabs at once: the last change wins, with no message.
+- **Export** reads the saved tasks at the click, so the file is up to date even at a moment when this tab
+  doesn't show another tab's change yet.
+- **Acting on a task just deleted in another tab**, before this tab has updated (tick or untick, due date, priority,
+  adding a tag): nothing is saved, the page keeps working, and the message line shows the same message.
   The list is re-read as it is saved now, counter and filter bar included. Search, sort order and text half-typed in
   other rows' "+ tag" boxes stay; the tag filter stays unless no task has its tag any more. The message is cleared like
   the others (next **Add** or Enter in a "+ tag" box); a second such event replaces it.
@@ -140,7 +150,8 @@ Shaped by: [#6 CSV export](work/6-csv-export/spec.md).
   only that chip, and the row stays until the next re-read or reload. A too-long tag
   shows the tag message, because the tag is checked first.
 
-Shaped by: [#31 deleted in another tab](work/31-stale-task/spec.md).
+Shaped by: [#31 deleted in another tab](work/31-stale-task/spec.md),
+[#37 live updates between tabs](work/37-live-tabs/spec.md).
 
 ## Not in the app (yet)
 
