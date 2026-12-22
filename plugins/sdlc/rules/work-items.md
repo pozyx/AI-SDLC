@@ -60,7 +60,8 @@ taken, ask.
 
   Who clicks merge is separate.
 - Verify gate: an approved `verify.md` means "checked, the PR can be opened". If the code changes after it, e.g. after
-  `sdlc:code-reviewer` findings, the rows the change touches are redone and approved again before the PR.
+  `sdlc:code-reviewer` findings, the rows the change touches are redone and approved again before the PR, once, when
+  no review finding is left to fix.
 - A late change reopens the **later** gates that made claims about what changed, never the earlier ones: intent →
   everything after it; spec → the plan, tests and code for the changed ACs, their verify rows, the product docs they
   touch, the review; plan → the tests and code of the changed steps, their verify rows, the review; code or tests → the

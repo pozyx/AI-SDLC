@@ -26,23 +26,34 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
    - No `verify.md`, or one that isn't approved: say so and stop. Verify comes first.
    - `verify.md` approved for an older commit: compare (`git diff --stat <sha> HEAD -- <code and test paths>`). Code or
      tests changed since: say which rows that touches and stop; `/sdlc:verify <n>` redoes them first. Only comments
-     changed: the short path ("Comments only" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then go on.
+     changed: the short path ("Comments only" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then go on. A review
+     under way (below) is the exception: its fixes are reviewed first and verified at the end (step 3).
    - Uncommitted changes in the item's files or code: ask whether to commit them first. A review covers commits.
    - PR already open: go on from step 5, or in team mode from step 8 once `review.md` has its `Merge approval: on
      GitHub` line. Merged: say so and stop.
+   - `review.md` exists but there's no PR yet: this review is under way, and its table has the findings and decisions so
+     far. Finish what is still to decide or fix (step 3). When nothing is, and nothing outside the review-free paths
+     changed since the last commit reviewed (the table names it), go on from step 4 without another review.
 2. **Run a fresh `sdlc:code-reviewer`** on the branch: issue number, folder, what the change is for. Fresh each time,
    never resumed. When it reports, check every finding against the code yourself and read what it says it did *not*
    check. If it skipped changed files (other than generated ones and images), send it back to finish before going on.
 3. **Triage with the user.** Show the findings in a table: what, a concrete failure, your suggestion (fix, waive with a reason,
    reject as wrong, or a new issue). Then ask for the decisions one finding at a time ("Questions" in the sdlc
    instructions); don't fix anything first.
-   - A fix is build-stage work: a test first if one could catch it, then the code, committed. It changes what was verified and
-     reviewed, so the work goes back:
-     - code or tests changed: redo the `verify.md` rows it touches and get them approved again (only comments changed:
-       the short path, no new approval);
-     - anything outside the review-free paths changed: run a fresh `sdlc:code-reviewer` on the new changes (the hook
-       holds the PR until then);
-     - only the review-free paths changed: nothing to redo.
+   - **Write it down as you go:** after each review, save its findings in `review.md` next to `verify.md`, from
+     [template.md](template.md), with the commit reviewed and "PR: not opened yet"; add the decisions when they're made,
+     and commit it before the next step. The conversation may be cleared at the verify gate below; the file isn't.
+   - A fix is build-stage work: a test first if one could catch it, then the code, build and tests green, committed. It
+     changes what was reviewed and verified, so both are redone, **the review first and verify once at the end**, so
+     that the user approves `verify.md` once and not after every round:
+     1. Anything outside the review-free paths changed: run a fresh `sdlc:code-reviewer` on the new changes (the hook
+        holds the PR until then) and triage its findings the same way, until nothing is left to fix.
+     2. Then, if code or tests changed since the commit `verify.md` names: `/sdlc:verify <n>` redoes the rows all the
+        fixes touch and asks for the approval again (only comments changed: the short path, no new approval). A bug
+        it finds is fixed and goes back to 1.
+     3. Only then go on: open the PR, or push to it if it's already open.
+
+     Only the review-free paths changed: nothing to redo.
    - **Only suggestions left** (no bug, spec, rule, test or docs finding): the user picks which to fix, and they're fixed
      in one batch. Tell the fresh reviewer of that batch what changed and to report real problems only. List any new
      suggestions it still makes as waived; the user can pick one after all. A real problem is fixed and reviewed again
@@ -57,8 +68,8 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
    Auto-fix is on). Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments
    and reviews it shows. A review check that skipped itself because the PR changes a workflow file is not a review
    (the action only runs workflows identical to the default branch's): say so in `review.md`.
-6. **Write `review.md`** next to `verify.md`, from [template.md](template.md): every finding from step 2, the PR's reviews and
-   comments, the checks with their commit and time, and notes (lessons from this item; a process idea also gets a line in
+6. **Finish `review.md`** (step 3 started it; without findings, write it now): the PR's link, every finding from
+   step 2, the PR's reviews and comments, the checks with their commit and time, and notes (lessons from this item; a process idea also gets a line in
    `docs/process-log.md`). Team mode: it also gets the line `Merge approval: on GitHub, <n> required, requested from
    <reviewers> on <date>` under the PR line now, because nothing can be pushed after the approval. The reviewers are the
    profile's `github.reviewers` without the PR's author, or the ones the user named for this PR; if that leaves nobody,
