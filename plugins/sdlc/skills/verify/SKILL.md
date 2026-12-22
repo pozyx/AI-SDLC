@@ -23,9 +23,10 @@ The project's commands, folders and how to start the app come from its profile `
      since the plan's approval (`git log --oneline <sha>..HEAD -- <code and test paths>`, where `<sha>` is the last commit of `plan.md`:
      `git log -1 --format=%h -- <folder>/plan.md`). Say so and stop.
    - Uncommitted changes in the item's files or code: ask whether to commit them first. Verify checks a commit, not a working tree.
-   - `verify.md` already approved: compare with the commit it names (`git diff --stat <sha> HEAD -- <code and test
-     paths>`). No change: say so and stop, unless the user asked to redo it. Changed: say which rows the change touches;
-     redo those, set `Status: draft`, and ask for a new approval. Only comments changed: the short path ("Comments
+   - `verify.md` already approved: compare with the last commit verified, `<sha>`: the last row of its "Re-verification"
+     section, or without one the commit in its header (`git diff --stat <sha> HEAD -- <code and test paths>`). No
+     change: say so and stop, unless the user asked to redo it. Changed: say which rows the change touches; redo those,
+     add a row to "Re-verification", set `Status: draft`, and ask for a new approval. Only comments changed: the short path ("Comments
      only" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`).
    - `verify.md` is still a draft: continue from it, keep the rows that still hold for the current commit.
    - If the item's PR is already open, the new `verify.md` is committed and pushed to its branch, like any other change.

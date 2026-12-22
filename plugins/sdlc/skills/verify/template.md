@@ -13,6 +13,13 @@ check it, and/or the browser step numbers below. An AC with neither is a finding
 |---|---|---|
 | AC1 | `<TestClass.Method>`, step 1 | Pass / Fail / Not covered |
 
+## Re-verification
+<Only when something changed after the first verification; otherwise remove this section. A row for each time, newest last.
+The last row's commit is the one this file now stands for.>
+| Commit | Date | What changed since the row before | Redone | Result |
+|---|---|---|---|---|
+| `<sha>` | <date> | <e.g. review finding 2, fixed / only comments> | <build and tests, plus the AC rows and steps redone / build and tests only> | Pass / Fail |
+
 ## Browser smoke test
 Driven by Claude in a real browser (<browser tool>). App: commit `<sha>`, started from the profile's `app` settings on
 port <port>, with throwaway data (never the user's own). Setup: <what was in the data at the start, if anything>.

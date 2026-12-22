@@ -24,7 +24,7 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
 1. **Find the work item.** If no issue number is given above or in the conversation, ask for it. Find the item's branch
    ("Branch" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then look for `docs/work/<n>-*/`. Review never creates a branch.
    - No `verify.md`, or one that isn't approved: say so and stop. Verify comes first.
-   - `verify.md` approved for an older commit: compare (`git diff --stat <sha> HEAD -- <code and test paths>`). Code or
+   - `verify.md` approved for an older commit (the last row of its "Re-verification" section, else its header): compare (`git diff --stat <sha> HEAD -- <code and test paths>`). Code or
      tests changed since: say which rows that touches and stop; `/sdlc:verify <n>` redoes them first. Only comments
      changed: the short path ("Comments only" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then go on. A review
      under way (below) is the exception: its fixes are reviewed first and verified at the end (step 3).
@@ -48,7 +48,7 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
      that the user approves `verify.md` once and not after every round:
      1. Anything outside the review-free paths changed: run a fresh `sdlc:code-reviewer` on the new changes (the hook
         holds the PR until then) and triage its findings the same way, until nothing is left to fix.
-     2. Then, if code or tests changed since the commit `verify.md` names: `/sdlc:verify <n>` redoes the rows all the
+     2. Then, if code or tests changed since the last commit verified: `/sdlc:verify <n>` redoes the rows all the
         fixes touch and asks for the approval again (only comments changed: the short path, no new approval). A bug
         it finds is fixed and goes back to 1.
      3. Only then go on: open the PR, or push to it if it's already open.

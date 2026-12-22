@@ -45,7 +45,7 @@ taken, ask.
   file, and goes on to the next stage only on "Approve and start …". `<approver>` is the first name of the person who approved (in a local session from
   `git config user.name`), never a bot's name. The approver's responsibility for having read it is the same as with a
   file edit. A re-approval writes the same line with the new date, never "re-approved" (the phase indicator reads it);
-  what was re-checked, and for which commit, goes in the file's body (in `verify.md`, its re-verification section).
+  what was re-checked, and for which commit, goes in the file's body (in `verify.md`, a row in its "Re-verification" section).
 - Where the gate is recorded: **where GitHub can record and enforce a gate, GitHub is the record; where it can't, an
   explicit line in the file.** Intent, spec, plan and verify come before any PR, so they are lines in the file. The
   merge gate depends on the profile's `github.requiredApprovals`:
@@ -69,8 +69,8 @@ taken, ask.
   changed file goes back to `Status: draft` and is approved again, except the product docs, which are reviewed with
   the PR.
 - **Comments only:** when a change outside the review-free paths touches nothing but comments, `verify.md` stays
-  approved. Run the build and tests once and add a line to its re-verification section, naming the new commit and that
-  only comments changed; no rows are redone and no new approval is asked. A fresh `sdlc:code-reviewer` still runs and is
+  approved. Run the build and tests once and add a row to its "Re-verification" section, with the new commit and "only
+  comments"; no AC rows are redone and no new approval is asked. A fresh `sdlc:code-reviewer` still runs and is
   asked to confirm that it's only comments. Anything a tool or a user reads is not a comment: `#pragma`, lint
   directives, doc comments that generate output, text shown in the app. In doubt, the full path applies.
 - Review gate: `gh pr create` is denied by a hook (`review_gate.py`) until a `sdlc:code-reviewer` review, recorded when
