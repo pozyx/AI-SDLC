@@ -237,7 +237,7 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
 4. **Ruleset**, once the CI and review checks have run on `<default>`: in a new project after the setup PR is merged, on
    a re-run at once. If they haven't run yet, say so and stop: running `/sdlc:setup` again picks it up. Follow
    [ruleset.md](ruleset.md): how to fill the file from `${CLAUDE_PLUGIN_ROOT}/templates/github/ruleset.json`, what to show before each write, and the order of the live change and
-   the PR. Read it only when there is a ruleset to create or change.
+   the PR. Read it only when there is a ruleset to create, change or compare.
 
 Finish with a short list: what was written, what was skipped and why, and what the user still has to do (the secret,
 `/install-github-app`, adding a local marketplace on each machine, the status line in a new session, the merge).

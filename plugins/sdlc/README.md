@@ -46,7 +46,9 @@ terminal, the status line can show the same (`/sdlc:setup` offers it).
   `--merge`, while a squash or rebase merge done by hand on GitHub leaves the item at `[approval]`).
 - **A started stage shows at once:** when the skill of the stage due next starts, typed by you or by Claude, the title
   moves to it (e.g. `[plan]` during plan mode) before its file exists. A skill started out of turn changes nothing, and
-  once the files say something else, the files win.
+  once the files say something else, the files win. A started `[verify]` also ends with the next commit, because the
+  verify may have stopped early; so if verify first commits leftover changes, the title says `[build]` until
+  `verify.md` is saved.
 - **After the merge:** back on the default branch the title stays, and a team item gets its `[done]` once the merge has
   been pulled.
 - **When it changes:** at your next message, when a stage's skill starts, or right after Claude edits a work-item file or runs a shell command
