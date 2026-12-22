@@ -19,8 +19,8 @@ The project's commands, folders and how to start the app come from its profile `
    item's branch ("Branch" in `${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`), then look for `docs/work/<n>-*/`. Verify
    never creates a branch: if there's none, nothing has been built.
    - No `plan.md`, or one that isn't approved: say so and stop.
-   - Not built yet: no commit under the code paths (`paths.code`) since the plan's approval
-     (`git log --oneline <sha>..HEAD -- <code paths>`, where `<sha>` is the last commit of `plan.md`:
+   - Not built yet: no commit under the code or test paths (`paths.code`, `paths.tests`; a fix can be in the tests alone)
+     since the plan's approval (`git log --oneline <sha>..HEAD -- <code and test paths>`, where `<sha>` is the last commit of `plan.md`:
      `git log -1 --format=%h -- <folder>/plan.md`). Say so and stop.
    - Uncommitted changes in the item's files or code: ask whether to commit them first. Verify checks a commit, not a working tree.
    - `verify.md` already approved: compare with the commit it names (`git diff --stat <sha> HEAD -- <code and test
