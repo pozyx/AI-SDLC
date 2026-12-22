@@ -12,8 +12,9 @@
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <!-- Not used directly: lifts the version bunit brings in (10.0.13) above a known vulnerability (#44),
          https://github.com/advisories/GHSA-rqwp-67g9-2w53, fixed in 10.0.16.
-         After updating bunit, check if this line can go: remove it and run "dotnet restore". No NU1903 warning
-         for this package: leave the line out. While it's here, the tools show its version, not bunit's. -->
+         After updating bunit, check if this line can go: remove it, run "dotnet restore", then
+         "dotnet nuget why tests/TodoApp.Tests Microsoft.Extensions.Validation" to see bunit's version.
+         If it's 10.0.16 or later, with no NU190x warning for this package, leave the line out. -->
     <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
