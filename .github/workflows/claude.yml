@@ -71,6 +71,8 @@ jobs:
           # No `prompt:` here: with one, the action no longer answers the comment that mentions @claude.
           # The allow rules in .claude/settings.json don't count in a folder that nobody has marked as trusted, so the
           # commands every run needs are here. Not available: what needs someone in the chat, and merging or approving a PR.
+          # Opus: the main model does most of the work, and nobody corrects it halfway. The plugin's agents name their own.
           claude_args: >-
+            --model opus
             --allowedTools "Skill(sdlc:intent),Skill(sdlc:spec),Skill(sdlc:plan-work),Skill(sdlc:verify),Skill(sdlc:review-work),Bash(dotnet build *),Bash(dotnet test *),Bash(dotnet format *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git fetch origin *),Bash(git merge --no-edit *),Bash(git branch *),Bash(git rev-parse *),Bash(git show *),Bash(git merge-base *),Bash(git ls-files *),Bash(gh issue view *),Bash(gh pr view *),Bash(gh pr list *),Bash(gh pr checks *),Bash(gh pr create *),Bash(gh issue comment *)"
             --disallowedTools "EnterPlanMode,AskUserQuestion,Bash(gh pr merge *),Bash(gh pr review *)"

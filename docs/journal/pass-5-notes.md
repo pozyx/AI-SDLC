@@ -44,3 +44,15 @@
 - Rejected: "the action makes the full clone shallow again" (its source keeps a full history).
 - Accepted and written down: the run's token could merge without an approval, because the ruleset requires none (solo:
   Martin couldn't approve his own PRs otherwise). The run is told not to, and `gh pr merge` is off.
+
+## The first run: #57 → PR #62 (2026-12-23)
+
+- PR #61 (unattended mode) merged; issue #57 got a "Decided" section first (whose midnight, a midnight that doesn't exist,
+  what the tests must show), because nobody can ask halfway.
+- Martin's comment "@claude please take this issue through the whole process and open a PR" was enough. Run
+  51355964283: 6 min, $0.62 at API prices, Sonnet with a little Haiku. Stage files, tests, fix, PR with his review requested.
+- Checks ran without "Approve and run". `claude-review`: no issues; 65 s, $0.57, its Opus agents ran.
+- The new tests on the old code, in a throwaway copy: 4 of 11 fail.
+- Martin asked how he'd know that a run is stuck: the comment says finished or error, but not "stuck"; the Actions page does.
+- **Decision (Martin):** the main model of `@claude` runs is Opus, like the local sessions. It was Sonnet only because the
+  workflow named none. The plugin's agents keep their models (Sonnet, Haiku), as they do locally.
