@@ -17,8 +17,11 @@ hour first pass, and one Havana row; Havana was replaced by Beirut afterwards, s
 | AC4 | same first theory, Beirut rows | Pass |
 | AC5 | `TimeUntilNextDay_WhereTheClocksGoBackAtMidnight` | Pass; added after the red run, so not seen red (by hand: the old code gives 30 min, the test expects 90) |
 | AC6 | existing `TimeUntilNextDay_ReturnsTimeToNextMidnight` | Pass, unchanged |
-| AC7 | `git diff main...HEAD -- src/TodoApp/Components` is empty; existing page tests | Pass |
+| AC7 | `OverdueAtMidnightPageTests.OpenPage_NewDayStartsOnTheNightTheClocksGoForward_MarksTaskOverdue` (added on review, `b92b15f`) | **Not run** (see Re-verification). Correction: this row first said existing page tests covered the refresh; none did |
+| AC8 | `NextDayDstTests.TimeUntilNextDay_MidnightHappensTwice_WaitsForTheFirst` (Azores; added on review, `b92b15f`) | **Not run** (see Re-verification). Passes on the old code too by design; it guards the first-00:00 choice |
 | Browser smoke test | none | **Not run (unattended)**: the change is only a calculation; nothing in the UI differs |
 
-Not covered by a test: a midnight that happens twice (the clock going from 01:00 back to 00:00). The code handles it
-(earliest instant); no zone with stable rules for it was found.
+## Re-verification
+| Commit | What changed | Build and tests | Result |
+|---|---|---|---|
+| `b92b15f` | PR review: spec edge cases fixed, AC7 is now a page test (with `tests/TodoApp.Tests/ManualClock.cs`), new AC8 | **Not run**: `dotnet` is not allowed in this `@claude` run, and the PR's CI run for this push is waiting for a maintainer to approve it (`action_required`) | Open until CI is green. Checked by hand only: expected values worked out from tzdata (`zdump`), and a fresh `sdlc:code-reviewer` traced compile and pass/fail by hand |
