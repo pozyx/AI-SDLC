@@ -580,13 +580,13 @@ def own_change_cases():
         run("code_changes.py", event(sid, hook_event_name="PostToolUse", tool_name=tool,
                                      tool_input={"file_path": os.path.join(repo, rel)}, **more), repo)
 
-    def shell(sid, call, change=None, after=True, **tool_input):
+    def shell(sid, call, change=None, after="PostToolUse", **tool_input):
         bash = {"tool_name": "Bash", "tool_use_id": call, "tool_input": {"command": "x", **tool_input}}
         run("code_changes.py", event(sid, hook_event_name="PreToolUse", **bash), repo)
         if change:
             write(repo, *change)
         if after:
-            run("code_changes.py", event(sid, hook_event_name="PostToolUse", **bash), repo)
+            run("code_changes.py", event(sid, hook_event_name=after, **bash), repo)
 
     yield not held("reader"), "      Own   red, but this session changed nothing: may stop"
     edit("reader", "docs/x.md")
@@ -600,12 +600,26 @@ def own_change_cases():
     yield held("tests"), "block Own   a subagent's edit counts for its session"
     shell("sheller", "s1", ("src/a.cs", "changed by a command"))
     yield held("sheller"), "block Own   changed code with a shell command"
-    shell("failed", "f1", ("src/b.cs", "b"), after=False)
+    shell("failed", "f1", ("src/b.cs", "b"), after="")
     yield held("failed"), "block Own   a command that failed after changing code (no PostToolUse)"
     shell("behind", "b1", run_in_background=True)
     write(repo, "src/c.cs", "written later, in the background")
-    yield held("behind"), "block Own   a background command that changes code later"
-    shell("parallel", "p1", after=False)
+    yield held("behind"), "block Own   a background command that changes code before the turn ends"
+    shell("bystander", "y1", after="PostToolUseFailure")
+    write(repo, "src/a.cs", "edited by another session in the same turn")
+    yield not held("bystander"), "      Own   a failed command that changed nothing, then someone else's edit"
+    shell("denied", "n1", after="")
+    shell("denied", "n2", run_in_background=True)
+    first = held("denied")
+    write(repo, "src/a.cs", "edited by another session, turns later")
+    yield not first and not held("denied"), "      Own   leftovers of a denied or background command end with the turn"
+    write(repo, "src/a.cs", "a third version")
+    run("code_changes.py", event("unsure", hook_event_name="PostToolUse", tool_name="Bash", tool_use_id="u1",
+                                 tool_input={"command": "x"}), repo)
+    yield held("unsure"), "block Own   nothing known from before the command: held, to be safe"
+    shell("accents", "c1", ("src/Úkol.cs", "x"))
+    yield held("accents"), "block Own   a file name with accents"
+    shell("parallel", "p1", after="")
     shell("parallel", "p2", ("src/d.cs", "d"))
     yield held("parallel"), "block Own   two commands at once: the one that changed code counts"
     out = run("stop_tests.py", {"cwd": repo}, repo).stdout
@@ -1181,7 +1195,8 @@ def package_cases():
         "      Pkg   phase_title runs on prompts, skills, edits and shell commands"
     noticed = {(e, g.get("matcher", "")) for e, gs in hooks.items() for g in gs for h in g["hooks"]
                if "code_changes.py" in h["command"]}
-    yield noticed == {("PreToolUse", "Bash"), ("PostToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash")}, \
+    yield noticed == {("PreToolUse", "Bash"), ("PostToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash"),
+                      ("PostToolUseFailure", "Bash")}, \
         "      Pkg   code_changes runs around shell commands and after edits"
     yield hooks["SubagentStop"][0]["matcher"] == f"^{REVIEWER}$", "      Pkg   review_record matches the plugin's reviewer"
     for folder in ("skills", "agents"):

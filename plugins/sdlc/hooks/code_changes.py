@@ -3,13 +3,15 @@
 
 - PostToolUse on the edit tools: an edited file that counts as code (the profile's `paths.code` and `paths.tests`)
   marks the session. A subagent's edits carry its session's id, so they count for the session.
-- PreToolUse and PostToolUse on Bash: the size and time of those files, before and after the command. A difference
-  marks the session. A command that fails gets no PostToolUse, and a background one can write later: their "before" is
-  kept, and compared at the end of the turn.
+- PreToolUse on Bash, and PostToolUse or, when the command fails, PostToolUseFailure: the size and time of those files,
+  before and after the command. A difference marks the session. What is left at the end of the turn (a command that was
+  denied, or still runs in the background) is compared then and dropped, so that it can't pick up someone else's later
+  changes.
 - The mark goes when the tests have passed. Without a session id, or when the state can't be read, the session counts
   as the one that changed code: a needless test run is better than a red turn that ends.
 
-Known holes: code changed through an MCP tool isn't noticed, and /clear starts a new session without the mark.
+Known holes: not noticed are code changed through an MCP tool, and code a background command writes after the turn that
+started it has ended. /clear starts a new session without the mark.
 State: small files in the plugin's data folder, one per mark or command, so that parallel hooks don't overwrite each
 other. Best effort: never blocks a tool call.
 """
@@ -38,10 +40,10 @@ def watched(profile: dict) -> tuple[list[str], bool]:
 def watched_files(root: str, patterns: list[str], include: bool) -> list[str]:
     """The files that count as code: tracked, or new and not ignored."""
     files = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=root, capture_output=True, text=True, check=True,
-    ).stdout.splitlines()
-    return sorted(f for f in files if cfg.matches(f, patterns) == include)
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],  # -z: names with accents unquoted
+        cwd=root, capture_output=True, encoding="utf-8", errors="surrogateescape", check=True,
+    ).stdout.split("\0")
+    return sorted(f for f in files if f and cfg.matches(f, patterns) == include)
 
 
 def _file(session: str, kind: str, key: str) -> str:
@@ -88,25 +90,25 @@ def fingerprint(root: str) -> str:
             stat = os.stat(os.path.join(root, rel))
         except OSError:  # deleted but still in the index
             continue
-        h.update(f"{rel}\0{stat.st_size}\0{stat.st_mtime_ns}\0".encode())
+        h.update(f"{rel}\0{stat.st_size}\0{stat.st_mtime_ns}\0".encode("utf-8", "surrogateescape"))
     return h.hexdigest()
 
 
 def changed(session: str, root: str) -> bool:
-    """Did this session change code here that hasn't passed the tests yet?"""
-    if not session or os.path.exists(_mark(session, root)):
+    """At the end of a turn: did this session change code here that hasn't passed the tests yet?"""
+    if not session:
         return True
     try:
         before = _before(session, root)
-        if not before:
-            return False
-        now = fingerprint(root)
-        if any(files != now for _, files in before):
-            _write(_mark(session, root), {"root": root})
-            return True
+        if before:
+            now = fingerprint(root)
+            if any(files != now for _, files in before):
+                _write(_mark(session, root), {"root": root})
+            for path, _ in before:
+                _remove(path)
+        return os.path.exists(_mark(session, root))
     except Exception:
         return True
-    return False
 
 
 def passed(session: str, root: str) -> None:
@@ -143,7 +145,8 @@ def notice(event: dict) -> None:
     try:
         with open(before, encoding="utf-8") as f:
             data = json.load(f)
-    except OSError:
+    except (OSError, ValueError):  # no "before", e.g. a turn ended while a subagent's command ran: can't tell
+        _write(_mark(session, root), {"root": root})
         return
     if data["files"] != fingerprint(data["root"]):
         _write(_mark(session, data["root"]), {"root": data["root"]})

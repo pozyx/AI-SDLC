@@ -39,7 +39,7 @@ def code_hash(root: str, patterns: list[str], include: bool) -> str:
     for rel in watched_files(root, patterns, include):
         path = os.path.join(root, rel)
         if os.path.isfile(path):  # deleted but still in the index
-            h.update(rel.encode() + b"\0")
+            h.update(rel.encode("utf-8", "surrogateescape") + b"\0")
             with open(path, "rb") as f:
                 h.update(f.read())
     return h.hexdigest()
