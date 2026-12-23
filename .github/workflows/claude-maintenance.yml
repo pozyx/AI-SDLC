@@ -1,0 +1,47 @@
+name: Claude Maintenance
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  # Also by hand: the Actions tab, or `gh workflow run claude-maintenance.yml`.
+  workflow_dispatch:
+
+concurrency:
+  group: claude-maintenance
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # It can write issues and nothing else, whatever Claude tries: these limit the token it gets below.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Run Claude Code
+        uses: anthropics/claude-code-action@v1
+        env:
+          # The action stops at Claude's first result, also with a helper agent still running in the background.
+          # https://github.com/anthropics/claude-code-action/issues/1852
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The job's own token, with the permissions above. Without this line it would be the Claude app's, which can write code.
+          github_token: ${{ github.token }}
+          plugin_marketplaces: 'https://github.com/pozyx/AI-SDLC.git'
+          plugins: 'sdlc@ai-sdlc'
+          prompt: '/sdlc:maintenance publish packages todos tests'
+          claude_args: >-
+            --model sonnet
+            --allowedTools "Bash(dotnet list *),Bash(git grep *),Bash(git log *),Bash(gh issue list *),Bash(gh issue view *),Bash(gh issue create *),Bash(gh issue edit *),Bash(gh issue close *),Bash(gh label list *),Bash(gh label create *)"
+            --disallowedTools "Edit,Write,NotebookEdit,AskUserQuestion,EnterPlanMode"

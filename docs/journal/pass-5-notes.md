@@ -99,3 +99,16 @@
 - PR #62: checks green after that click, Martin approved on GitHub, merged (8931fb6), #57 closed. `main`: 238 tests pass.
 - Checked before going on (Martin's request): every shortcoming so far is either fixed or a line in `docs/process-log.md`. The retro
   also gets these notes: `/sdlc:retro docs/journal/pass-5-notes.md`.
+
+## Scheduled maintenance check
+
+- Order changed (Martin): the maintenance workflow before Auto-fix, so that Auto-fix has a real PR to work on.
+- He asked for its purpose first. **Decision (Martin):** weekly instead of nightly, and configurable in the plugin's setup, along with
+  the scope. So it's a skill (`/sdlc:maintenance`), a workflow template and two setup questions, not a prompt in this repo's workflow.
+- Design: one report issue with the label `maintenance`; a ticked line is settled and never reported again; nothing new, no change.
+  The run gets the job's own token (read code, write issues), not the Claude app's, so "changes no code" is a lock, not a request.
+- GitHub: schedules run only from the default branch, in UTC, may be late or skipped on the hour, and stop after 60 days without
+  activity in a public repo. Dependabot does the packages part without AI.
+- Rehearsed locally with a stand-in for `gh` (Sonnet): 101 s, $0.55, seven findings. Two checked by breaking the code: with
+  `/export.csv` gone, or the midnight timer not set again, all 238 tests still pass. One line number was wrong (`Program.cs:264` of 52
+  lines). Second run with one line ticked: 63 s, $0.56, issue untouched, and it noticed the wrong line number itself.

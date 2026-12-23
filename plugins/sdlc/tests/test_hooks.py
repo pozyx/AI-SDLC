@@ -1171,7 +1171,7 @@ def gap_cases():
     yield "- PR #9 (open): Tags; closes #37 Tags" in out, "      Start the branch's PR named"
 
     known = {"ciCheck", "reviewCheck", "defaultBranch", "setup", "build", "test", "requiredApprovals", "lastPushApproval",
-             "commands", "marketplaceUrl", "plugin",
+             "commands", "marketplaceUrl", "plugin", "cron", "checks",
              "entityNumber", "description"}  # the last two: claude-code-action's own, in branch_name_template
     for path in sorted(glob.glob(os.path.join(PLUGIN, "templates", "**", "*"), recursive=True)):
         if not os.path.isfile(path):
@@ -1229,8 +1229,8 @@ def package_cases():
         targets += [os.path.join(PLUGIN, t) for t in re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]*[\w/])", text)]
         missing = [os.path.relpath(t, PLUGIN) for t in targets if not os.path.exists(t)]
         yield not missing, f"      Pkg   links in {os.path.relpath(path, PLUGIN)}" + (f": missing {missing}" if missing else "")
-    # Only the user starts these two: losing the flag would let Claude start them unasked, without a word.
-    for skill in ("retro", "setup"):
+    # Only the user (or a workflow) starts these: losing the flag would let Claude start them unasked, without a word.
+    for skill in ("retro", "setup", "maintenance"):
         text = open(os.path.join(PLUGIN, "skills", skill, "SKILL.md")).read()
         yield re.search(r"^disable-model-invocation:\s*true\s*$", text, re.M) is not None, \
             f"      Pkg   {skill} has disable-model-invocation"
