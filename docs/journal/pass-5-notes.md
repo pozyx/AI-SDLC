@@ -115,3 +115,13 @@
 - `sdlc:code-reviewer`: the token lock holds and strangers can't influence it, but six gaps in keeping the report (any issue with the label
   counted as the report, a tick set during a run was lost, a check that couldn't run looked clean, a report closed by hand was undefined).
   All fixed. Third rehearsal, with a closed report and an unrelated issue under the same label: right in both, 72 s, $0.57.
+
+## Auto-fix on PR #65
+
+- Docs: it reacts to failed checks, merge conflicts, and comments by **someone other than the PR's owner** who has push access or is a GitHub App.
+  So Martin can't play the commenting teammate from his own account; he played one who pushes a wrong change instead.
+- Martin asked whether it replaces our waiting script (it goes further: the whole life of the PR, not one push) and how to use it later
+  (switched on per PR; worth it when a PR stays open or others review it). Line for the retro.
+- First wake-up: `claude-review`'s "No issues found"; nothing to do.
+- Second: Martin's commit 7a89f8d ("Simplify the priority sorting", Low before High) turned `build-and-test` red. The app woke the session,
+  which found the commit, checked `docs/features.md` for the right order, restored it, ran all 238 tests and pushed, with no question asked.
