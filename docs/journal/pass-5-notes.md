@@ -78,3 +78,13 @@
   be allowed too. Then a typed task was added, and example.com stayed blocked.
 - `sdlc:code-reviewer` doubted that the run may start and stop the app and make the control copy. Rehearsed headless in auto mode with the
   workflow's own arguments: app and control started, both driven in the browser, stopped and removed, no call denied.
+
+## Changes asked on PR #62: the second run
+
+- Martin's comment with three points → run 51379835307 on Opus: 8.5 min, $1.41 (first run on Sonnet: 6 min, $0.62, a whole item).
+  All three fixed on the same branch, no second PR, a fresh `sdlc:code-reviewer` without a hook asking for it, `review.md` updated.
+- It couldn't build or test, and said so first thing: AC7 and AC8 are "Not run" in `verify.md`. Cause: the action blocks commands that
+  run code on PRs whose author has no write access, and it counts bots as such. Now off for PRs by `claude[bot]` only (PR #64).
+- The PR's checks wait for "Approve and run" (`action_required`) on the pushes to an open PR, not when Claude opened it.
+- Checked here: 238 tests pass. The new page test fails with the old code and with a 7-day wait; the Azores test fails when the
+  second midnight is picked.

@@ -69,6 +69,10 @@ jobs:
           plugin_marketplaces: 'https://github.com/pozyx/AI-SDLC.git'
           plugins: 'sdlc@ai-sdlc'
 
+          # On a PR by someone without write access, the action blocks every command that runs its code, dotnet included.
+          # It counts bots as such, so a run on a PR that @claude opened couldn't build or test. Off for those PRs only.
+          restrict_untrusted_prs: ${{ (github.event.issue.user.login || github.event.pull_request.user.login) != 'claude[bot]' }}
+
           # Like the plugin's work-item branches, e.g. 57-overdue-tasks-are-marked-an
           branch_name_template: '{{entityNumber}}-{{description}}'
 
