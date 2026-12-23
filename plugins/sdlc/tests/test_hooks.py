@@ -25,7 +25,8 @@ TMP = tempfile.TemporaryDirectory()
 BASE = os.path.realpath(TMP.name)
 CONFIG = os.path.join(BASE, "claude-config")
 os.makedirs(CONFIG)
-ENV = {**os.environ, "CLAUDE_CONFIG_DIR": CONFIG, "CLAUDE_PLUGIN_DATA": os.path.join(BASE, "plugin-data")}
+ENV = {**{k: v for k, v in os.environ.items() if k != "SDLC_UNATTENDED"}, "CLAUDE_CONFIG_DIR": CONFIG,
+       "CLAUDE_PLUGIN_DATA": os.path.join(BASE, "plugin-data")}
 sys.path.insert(0, HOOKS)
 
 

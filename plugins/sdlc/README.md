@@ -44,8 +44,10 @@ In a `claude-code-action` workflow it needs: the plugin (`plugin_marketplaces`, 
 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'` in the step's `env`, the full history (`fetch-depth: 0`), the project's build
 tools, and in `--allowedTools` the stage skills (`Skill(sdlc:intent)`, ...), the build and test commands and
 `gh pr create`, because the allow rules in `.claude/settings.json` don't count in a folder nobody has marked as trusted. AI-SDLC's
-[claude.yml](https://github.com/pozyx/AI-SDLC/blob/main/.github/workflows/claude.yml) is an example. Never set the
-variable on a developer's machine: it switches off the approvals in chat.
+[claude.yml](https://github.com/pozyx/AI-SDLC/blob/main/.github/workflows/claude.yml) is an example. It runs with a token that can write to the
+repo, and issue text can carry instructions from strangers: only people with write access should be able to start it, on
+issues they have read. That it doesn't merge is a rule for Claude, not a lock; for a lock, have the ruleset require an
+approval. Never set the variable on a developer's machine: it switches off the approvals in chat.
 
 ## Phase in the title
 

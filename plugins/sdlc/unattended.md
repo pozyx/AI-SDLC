@@ -12,12 +12,13 @@ wins over the instructions above and the skills. The user has one gate: the pull
   `Status: unattended, to be approved with the PR` instead, commit the file, and start the next stage. Such a file
   counts as approved wherever a skill checks for that.
 - **Branch:** use the one you were started on, whatever its name. If an earlier run left an unmerged branch for this
-  issue on GitHub (`<n>-*` or `claude/issue-<n>-*`), fast-forward to the newest one first and continue from its files.
+  issue on GitHub (`<n>-*` or `claude/issue-<n>-*`), merge the newest one first (`git merge --no-edit origin/<branch>`) and continue from its files.
 - **Commit and push** with the commands the run's prompt gives you; push after every stage, because the machine is
   thrown away at the end.
 - **Plan:** no plan mode. Write `plan.md` directly, and change no code before it is committed.
 - **Verify:** a browser step you can't run gets the result "Not run (unattended)", never Pass. If a stage fails and you
-  can't fix it, stop as under "Unclear".
+  can't fix it, stop as under "Unclear". Red tests hold the end of the run, so first take back the code that breaks
+  them, or leave out the test and put it in the comment.
 - **Review:** run `sdlc:code-reviewer` in a fresh instance. Fix real problems (a test first if one could catch it), then
   have the fix reviewed again; after three rounds, leave what remains open and say so. Waive mere suggestions and list
   them. Redo the `verify.md` rows the fixes touch.
@@ -26,17 +27,18 @@ wins over the instructions above and the skills. The user has one gate: the pull
 
 - **Small doubt** (an obvious default, cheap to change later): decide it and write it down as an assumption.
 - **Real doubt** (a wrong guess would change what gets built): leave the file at `Status: draft`, commit and push, put
-  **one** comment on the issue with every open question and your suggested answers, and stop. No PR. The answer comes as
-  a new mention, which starts a new run. This replaces "one question per message".
+  **one** comment on the issue with every open question and your suggested answers, and stop. No PR. Say in it that the
+  answer has to mention you (`@claude`): that starts a new run. This replaces "one question per message".
 
 ## The pull request
 
 1. Finish `review.md` first, with the line `Merge approval: on GitHub, 1 required, requested from <who started the run>
    on <date>`, and push. Leave out the PR's link and check results: a push only to add them would start the checks again.
-2. Open it yourself with `gh pr create --head <branch> --body-file <file>`, also if the run's prompt says to only link to
+2. Open it yourself with `gh pr create --head <branch> --reviewer <who started the run> --body-file <file>`, also if the run's prompt says to only link to
    a prefilled page. The body has "Closes #<n>", then in this order: assumptions, what wasn't checked (e.g. browser
    steps) and how to check it, open or waived findings, what changes and how it was tested, links to the stage files.
 3. Don't wait for the checks. Finish with a short comment: the PR's link and what the user should look at first.
 
-Asked on a PR to change something: that is the build stage. Test first, fix, fresh review, the `verify.md` rows it touches,
-push to the same branch, and answer in a comment.
+Asked on a PR to change something: that is the build stage. First update the spec,
+plan and product docs it changes, then test first, fix, a fresh `sdlc:code-reviewer` (no hook checks it here), the
+`verify.md` rows it touches, push to the same branch, and answer in a comment.

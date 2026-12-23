@@ -23,7 +23,7 @@
 - By default `@claude` pushes a branch and links to a prefilled PR page; the docs name no switch for opening the PR.
 - A `prompt:` input turns off the answer to a mention (agent mode), so the instructions come through the plugin's hook.
 - Every new mention on an issue starts a **new branch** from `main`, and the run can push only to that one. An unattended
-  run therefore first fast-forwards to the branch an earlier run left.
+  run therefore first merges the branch an earlier run left.
 - `plugin_marketplaces` also takes a local path, but on a PR that would run the PR's version of our hooks with the secrets
   there. We use the repo's Git URL, i.e. `main`.
 - `claude-review` refuses PRs opened by a bot unless it's in `allowed_bots`: added `claude[bot]`.
@@ -34,3 +34,13 @@
 - With an issue it couldn't read, it left a draft, wrote its questions and stopped, without guessing.
 - Two things a runner would have hit: `permissions.allow` in `.claude/settings.json` is ignored in a folder that isn't trusted,
   and the `sdlc` skills need an allow rule. Both are now in `claude.yml`.
+- The first two stages on #58 ran in a row, with the right status line, clear ACs and its assumptions listed.
+
+## Review of the branch (`sdlc:code-reviewer`)
+
+- Fixed: a second run could only fast-forward to the first one's branch, which fails once `main` has moved (now a merge);
+  the PR didn't request its reviewer; a later session would have counted 0 needed approvals; a change asked on the PR
+  skipped the spec and docs; strangers' comments could start the steps before the action's own check.
+- Rejected: "the action makes the full clone shallow again" (its source keeps a full history).
+- Accepted and written down: the run's token could merge without an approval, because the ruleset requires none (solo:
+  Martin couldn't approve his own PRs otherwise). The run is told not to, and `gh pr merge` is off.
