@@ -24,12 +24,28 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | hooks | See [Hooks](#hooks) |
 | `bin/` | `sdlc-pr-status <pr>` (waits for a PR's checks, then shows results, failed logs and comments), `sdlc-retro-gather [date]` (the facts a retro starts from), `sdlc-statusline [--then '<cmd>']` (the work item's phase for the status line, on a line above the user's own; settings point at the stub `${CLAUDE_PLUGIN_DATA}/sdlc-statusline` that the SessionStart hook keeps up to date, because a status line doesn't get `bin/` on its PATH) |
 | `instructions.md` | Always on, through the SessionStart hook: the chain, what counts as approval, the build, subagent routing, one question per message, process ideas |
+| `unattended.md` | Added after `instructions.md` in an [unattended run](#unattended-runs): what replaces the approvals in chat |
 | `rules/` | Path-scoped rules, added the first time a conversation touches a matching file: `work-items.md` (branches, gates, what a late change reopens), `github.md` |
 | `templates/` | For `/sdlc:setup`: the Claude review workflow, a ruleset, a CI workflow, and skeletons of the process docs |
 
 Gates are approved in chat: only a clear "approve" in your own message counts, and Claude writes
 `Status: approved by <you> on <date> (in chat)` into the file. Each gate offers **Approve and start <next stage>** and
 **Approve**; with plain "Approve", "continue" starts the next stage later. Questions come one per message.
+
+## Unattended runs
+
+With `SDLC_UNATTENDED=1` in the environment, the same process runs without anyone in the chat, e.g. for `@claude` on an
+issue. The stages run in one go, their files say `Status: unattended, to be approved with the PR`, and the pull request
+is the only gate. Small doubts become assumptions listed in the PR; with a real one, Claude asks on the issue and stops.
+The hooks (review gate, tests before a turn ends, guards) stay on. Use it for small, clear items: a wrong spec shows
+only at the end.
+
+In a `claude-code-action` workflow it needs: the plugin (`plugin_marketplaces`, `plugins`), `SDLC_UNATTENDED: '1'` and
+`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'` in the step's `env`, the full history (`fetch-depth: 0`), the project's build
+tools, and in `--allowedTools` the stage skills (`Skill(sdlc:intent)`, ...), the build and test commands and
+`gh pr create`, because the allow rules in `.claude/settings.json` don't count in a folder nobody has marked as trusted. AI-SDLC's
+[claude.yml](https://github.com/pozyx/AI-SDLC/blob/main/.github/workflows/claude.yml) is an example. Never set the
+variable on a developer's machine: it switches off the approvals in chat.
 
 ## Phase in the title
 
