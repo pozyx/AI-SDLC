@@ -65,3 +65,6 @@
 - Both automated reviews had passed it. Lesson: check what a PR claims about itself, don't only read it.
 - Four process findings are in `docs/process-log.md` for the retro.
 - PR #63 (Opus) merged first, so that the fixes on PR #62 show Opus's time and cost.
+- **Planned (Martin):** after the retro, one more unattended run to confirm its fixes, on #58 (the last open bug; the cursor on
+  Add). It passes if: a commit per stage, red tests on their own (or it says why no test can show it), a spec about what the
+  user sees, and no claim in `verify.md` that isn't true. One run; what is still wrong then is fixed or dropped, no series of trials.
