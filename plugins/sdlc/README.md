@@ -38,7 +38,8 @@ With `SDLC_UNATTENDED=1` in the environment, the same process runs without anyon
 issue. The stages run in one go, their files say `Status: unattended, to be approved with the PR`, and the pull request
 is the only gate. Small doubts become assumptions listed in the PR; with a real one, Claude asks on the issue and stops.
 The hooks (review gate, tests before a turn ends, guards) stay on. Use it for small, clear items: a wrong spec shows
-only at the end.
+only at the end. With a browser tool in the workflow (an MCP server in `--mcp-config`, limited to `localhost`), the smoke
+test runs too; without one, the PR lists its steps as not run.
 
 In a `claude-code-action` workflow it needs: the plugin (`plugin_marketplaces`, `plugins`), `SDLC_UNATTENDED: '1'` and
 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'` in the step's `env`, the full history (`fetch-depth: 0`), the project's build

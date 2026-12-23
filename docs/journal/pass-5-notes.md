@@ -68,3 +68,11 @@
 - **Planned (Martin):** after the retro, one more unattended run to confirm its fixes, on #58 (the last open bug; the cursor on
   Add). It passes if: a commit per stage, red tests on their own (or it says why no test can show it), a spec about what the
   user sees, and no claim in `verify.md` that isn't true. One run; what is still wrong then is fixed or dropped, no series of trials.
+
+## A browser for the GitHub run
+
+- Martin asked whether unattended mode could also run locally, mainly for the browser check. It could (noted in the process
+  log), but the browser is easier to add on GitHub, and #58 (a cursor) can't be proved without one.
+- Tried on a runner first, without Claude (throwaway branch): Chrome is preinstalled, `chrome-devtools-mcp` works headless. Limited to
+  `http://localhost`, it also blocked Blazor's WebSocket, so the page showed but wouldn't have reacted; `ws://localhost` had to
+  be allowed too. Then a typed task was added, and example.com stayed blocked.

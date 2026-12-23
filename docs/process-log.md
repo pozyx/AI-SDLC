@@ -17,3 +17,5 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   no test covers the open page (#57, PR #62)
 - 2026-12-23: `sdlc:code-reviewer` found nothing in PR #62, but the spec contradicted its own ACs, and `verify.md` named page
   tests that don't exist. Should it check the claims in the stage files too? (#57, PR #62)
+- 2026-12-23: idea (Martin): unattended mode in a local session, e.g. for work that needs something only this machine has. It would
+  need its own worktree, a push without a question, and the merge approval in chat, because the PR would be the user's own (Pass 5)
