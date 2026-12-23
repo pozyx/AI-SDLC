@@ -44,7 +44,7 @@ Shaped by: [#1 remaining counter](work/1-remaining-counter/spec.md).
   yours when the app runs on your computer). Due today is not overdue; it becomes overdue at 00:00 the next day. An overdue row shows its date in red and an "Overdue" label, so it doesn't
   rely on colour alone.
 - Ticking an overdue task done removes the highlight; unticking brings it back. Clearing the date removes it too.
-- A page left open over midnight updates the highlight by itself at 00:00, without a reload or a click.
+- A page left open over midnight updates the highlight by itself at 00:00, without a reload or a click, also on the nights the clocks change (in the server's time zone).
 - Due dates don't change the order of the list.
 
 Shaped by: [#3 due dates](work/3-due-dates/spec.md).
