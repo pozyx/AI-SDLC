@@ -51,7 +51,7 @@ itself opened, and only those; otherwise it couldn't build or test when asked fo
 a stranger's issue asked for, so read it before starting another run on it. Setup asks about this setting on its own.
 
 After Claude pushes to an open PR, GitHub may hold its checks until someone with write access starts them on the PR's page
-("Approve and run"). That runs the PR's code too, so read the change first. It isn't the review approval.
+("Approve workflows to run"). That runs the PR's code too, so read the change first. It isn't the review approval.
 
 It runs with a token that can write to the
 repo, and issue text can carry instructions from strangers: only people with write access should be able to start it, on

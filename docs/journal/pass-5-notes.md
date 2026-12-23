@@ -90,3 +90,8 @@
   second midnight is picked.
 - Martin: whoever installs the plugin needs this security choice too, not only this repo. So `/sdlc:setup` now offers the `@claude`
   workflow (template) and asks about the loosened setting on its own; the README explains it.
+- PR #64 merged (80bab2f): browser, tests on Claude's own PRs, `@claude` in `/sdlc:setup`. Martin first asked who can start `@claude`
+  (only people with write access, but Claude reads what strangers wrote on the issue), then kept the exception.
+- "Approve and run" was hard to find: GitHub calls it **Approve workflows to run**, under "Awaiting approval" in the PR's upper right
+  corner. It starts the checks; the review form's **Approve** is the verdict.
+- PR #62: checks green after that click, Martin approved on GitHub, merged (8931fb6), #57 closed. `main`: 238 tests pass.

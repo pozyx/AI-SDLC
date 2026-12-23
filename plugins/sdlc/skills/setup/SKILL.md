@@ -248,7 +248,7 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    turns that off for Claude's own PRs only (proposed). The risk that remains: such a PR may carry code that a stranger's
    issue asked for, so someone reads it before starting another run on it. If they don't want that, remove the line
    and its comment: Claude then says that it couldn't test, and only the PR's CI does. Either way, after a push by Claude to an
-   open PR, GitHub may hold the checks until someone with write access starts them on the PR's page ("Approve and run").
+   open PR, GitHub may hold the checks until someone with write access starts them on the PR's page ("Approve workflows to run").
    That runs the PR's code too, so they read the change first. It works once the file is on `<default>`.
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
