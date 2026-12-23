@@ -298,6 +298,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
     solo.
   - **Done** (2026-12-22, PR #50; setup PRs #49 and #51). The review request was reworded: the build had already added
     the comment planned here. Next: the retro, its changes, then another trial, solo, to check them (Martin).
+- **Trial pass 3, solo** (#37, PR #55): **done** 2026-12-23. The changes work live; what it found went into one closing PR.
+  No further plugin trial: Pass 5 is next, then the plugin becomes 1.0 (Martin). Notes: `docs/journal/pass-4-notes.md`.
 
 ### Pass 5: closing the loop (maintenance and automation), with B4
 - **Issue → PR by an agent:** use a real bug or a spare item (B4 is no longer in a Pass 4 PR). Mention `@claude` on that issue and let it open the PR. Martin
@@ -307,10 +309,9 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 - **Multi-user events with Auto-fix** (from Pass 3): Martin, as another team member, leaves a late inline comment
   on a PR; Auto-fix (switched on by Martin; Claude can't from a WSL session) wakes the session, which answers and
   adds the `review.md` row.
-- **`claude-review` on later commits** (retro 2026-12-11, `docs/process-log.md`): it doesn't review commits pushed
-  after its first review on a PR. Seen again on PR #50: the later passes were green without a review. Fix brought
-  forward to before trial pass 3 (Martin, 2026-12-22); the trial's PR shows whether it works. **Pass 5 isn't done until
-  it does, or Martin decides to drop it** (retro 2026-12-22).
+- **`claude-review` on later commits:** done before Pass 5. It reviews every push (PR #54, #56; seen on PR #55) and has to
+  start the plugin's review agents (closing PR, 2026-12-23). The first PR after that one shows it on GitHub: look at the
+  models in the run's log.
 - **Nightly maintenance workflow** (Actions cron + Claude in headless mode, `claude -p`): report
   outdated packages, TODOs and test gaps as an issue. This is a cheap stand-in for scheduled agents.
 - **Retro:** a big `/sdlc:retro` over everything so far: the journal entries, the review comments and the

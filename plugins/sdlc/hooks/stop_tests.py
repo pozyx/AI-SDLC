@@ -9,6 +9,8 @@ Claude can't stop and gets the failures as its next instruction. No test command
   `paths.tests` (tracked, or new and not ignored; without those keys, every file outside the review-free paths), so
   chat-only turns cost nothing. Committed changes still count: it's a content hash. The stamp lives in the checkout's
   own git folder (one per worktree, never committed).
+- Skip when this session changed no code itself since then (code_changes.py keeps track): another session in the same
+  folder may be in the middle of its build, and its red tests are not this one's to fix.
 - `stopTests.failureLines` (a regex) picks the lines that say what broke; without it, the end of the output.
 - Loop guard (deliberate): keep blocking even when stop_hook_active is true. Claude Code's own cap ends it after
   8 blocks in a row (CLAUDE_CODE_STOP_HOOK_BLOCK_CAP). A profile it can't read blocks once, to say so.
@@ -23,29 +25,21 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import code_changes  # noqa: E402
 import sdlc_config as cfg  # noqa: E402
+from code_changes import watched, watched_files  # noqa: E402
 from worktree import work_root  # noqa: E402
 
 STAMP = "sdlc-last-green"
 MAX_REASON = 4000
 
 
-def watched(profile: dict) -> tuple[list[str], bool]:
-    """(patterns, True if they are the files to watch / False if they are the ones to leave out)."""
-    paths = cfg.repo_paths(profile, "paths", "code") + cfg.repo_paths(profile, "paths", "tests")
-    return (paths, True) if paths else (cfg.review_free(profile), False)
-
-
 def code_hash(root: str, patterns: list[str], include: bool) -> str:
-    files = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=root, capture_output=True, text=True, check=True,
-    ).stdout.splitlines()
     h = hashlib.sha256()
-    for rel in sorted(f for f in files if cfg.matches(f, patterns) == include):
+    for rel in watched_files(root, patterns, include):
         path = os.path.join(root, rel)
         if os.path.isfile(path):  # deleted but still in the index
-            h.update(rel.encode() + b"\0")
+            h.update(rel.encode("utf-8", "surrogateescape") + b"\0")
             with open(path, "rb") as f:
                 h.update(f.read())
     return h.hexdigest()
@@ -86,16 +80,21 @@ def main() -> int:
     git_dir = cfg.git(root, "rev-parse", "--absolute-git-dir")
     stamp = os.path.join(git_dir, STAMP) if git_dir else None
     current = code_hash(root, patterns, include)
+    session = event.get("session_id") or ""
     if stamp and os.path.exists(stamp):
         with open(stamp, encoding="utf-8") as f:
             if f.read().strip() == current:
+                code_changes.passed(session, root)
                 return 0  # nothing changed since the last green run
+    if not code_changes.changed(session, root):
+        return 0
 
     result = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True)
     if result.returncode == 0:
         if stamp:
             with open(stamp, "w", encoding="utf-8") as f:
                 f.write(current)
+        code_changes.passed(session, root)
         return 0
 
     again = " (still failing after a previous block)" if event.get("stop_hook_active") else ""

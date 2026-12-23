@@ -562,6 +562,76 @@ def stop_cases():
     yield stop(active=True, root=BROKEN) is None, "      Stop  ...and lets the turn end after that"
 
 
+def own_change_cases():
+    """stop_tests.py holds only a session that changed code itself (code_changes.py), not one beside it in the folder."""
+    code = os.path.join(BASE, "own-exit")
+    repo = make_repo("own", {"commands": {"test": f"exit $(cat {code})"}, "paths": {"code": ["src/"], "tests": ["tests/"]}})
+    write(repo, "src/a.cs", "a")
+    write(BASE, "own-exit", "1")
+
+    def event(sid, **more):
+        return {"cwd": repo, "session_id": sid, **more}
+
+    def held(sid):
+        out = run("stop_tests.py", event(sid), repo).stdout
+        return bool(out.strip()) and json.loads(out)["decision"] == "block"
+
+    def edit(sid, rel, tool="Edit", **more):
+        run("code_changes.py", event(sid, hook_event_name="PostToolUse", tool_name=tool,
+                                     tool_input={"file_path": os.path.join(repo, rel)}, **more), repo)
+
+    def shell(sid, call, change=None, after="PostToolUse", **tool_input):
+        bash = {"tool_name": "Bash", "tool_use_id": call, "tool_input": {"command": "x", **tool_input}}
+        run("code_changes.py", event(sid, hook_event_name="PreToolUse", **bash), repo)
+        if change:
+            write(repo, *change)
+        if after:
+            run("code_changes.py", event(sid, hook_event_name=after, **bash), repo)
+
+    yield not held("reader"), "      Own   red, but this session changed nothing: may stop"
+    edit("reader", "docs/x.md")
+    shell("reader", "r1")
+    shell("reader", "r2", ("docs/y.md", "y"))
+    yield not held("reader"), "      Own   ...nor after a docs edit and commands that change no code"
+    edit("editor", "src/a.cs")
+    yield held("editor") and held("editor"), "block Own   edited code: held, also at the next stop"
+    yield not held("reader"), "      Own   ...the session beside it still isn't"
+    edit("tests", "tests/new.cs", tool="Write", agent_id="a1", agent_type="sdlc:test-writer")
+    yield held("tests"), "block Own   a subagent's edit counts for its session"
+    shell("sheller", "s1", ("src/a.cs", "changed by a command"))
+    yield held("sheller"), "block Own   changed code with a shell command"
+    shell("failed", "f1", ("src/b.cs", "b"), after="")
+    yield held("failed"), "block Own   a command that failed after changing code (no PostToolUse)"
+    shell("behind", "b1", run_in_background=True)
+    write(repo, "src/c.cs", "written later, in the background")
+    yield held("behind"), "block Own   a background command that changes code before the turn ends"
+    shell("bystander", "y1", after="PostToolUseFailure")
+    write(repo, "src/a.cs", "edited by another session in the same turn")
+    yield not held("bystander"), "      Own   a failed command that changed nothing, then someone else's edit"
+    shell("denied", "n1", after="")
+    shell("denied", "n2", run_in_background=True)
+    first = held("denied")
+    write(repo, "src/a.cs", "edited by another session, turns later")
+    yield not first and not held("denied"), "      Own   leftovers of a denied or background command end with the turn"
+    write(repo, "src/a.cs", "a third version")
+    run("code_changes.py", event("unsure", hook_event_name="PostToolUse", tool_name="Bash", tool_use_id="u1",
+                                 tool_input={"command": "x"}), repo)
+    yield held("unsure"), "block Own   nothing known from before the command: held, to be safe"
+    shell("accents", "c1", ("src/Úkol.cs", "x"))
+    yield held("accents"), "block Own   a file name with accents"
+    shell("parallel", "p1", after="")
+    shell("parallel", "p2", ("src/d.cs", "d"))
+    yield held("parallel"), "block Own   two commands at once: the one that changed code counts"
+    out = run("stop_tests.py", {"cwd": repo}, repo).stdout
+    yield "block" in out, "block Own   no session id: held, to be safe"
+    write(BASE, "own-exit", "0")
+    yield not held("editor"), "      Own   fixed: may stop"
+    write(BASE, "own-exit", "1")
+    write(repo, "src/a.cs", "changed by someone else")
+    yield not held("editor"), "      Own   its changes passed, then another session's turn red: not held"
+    yield held("sheller"), "block Own   changes that haven't passed yet still hold their session"
+
+
 def format_cases():
     """format_on_edit.py runs the profile's formatter for matching files and says when it changed one."""
     fmt = write(BASE, "fmt.py", "import sys\np = sys.argv[1]\ns = open(p).read()\nopen(p, 'w').write(s.upper())\n")
@@ -1123,6 +1193,11 @@ def package_cases():
               if "phase_title.py" in h["command"]}
     yield titled == {("UserPromptSubmit", ""), ("PreToolUse", "Skill"), ("PostToolUse", "Edit|Write|MultiEdit|Bash")}, \
         "      Pkg   phase_title runs on prompts, skills, edits and shell commands"
+    noticed = {(e, g.get("matcher", "")) for e, gs in hooks.items() for g in gs for h in g["hooks"]
+               if "code_changes.py" in h["command"]}
+    yield noticed == {("PreToolUse", "Bash"), ("PostToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash"),
+                      ("PostToolUseFailure", "Bash")}, \
+        "      Pkg   code_changes runs around shell commands and after edits"
     yield hooks["SubagentStop"][0]["matcher"] == f"^{REVIEWER}$", "      Pkg   review_record matches the plugin's reviewer"
     for folder in ("skills", "agents"):
         for path in sorted(os.popen(f"find {os.path.join(PLUGIN, folder)} -name '*.md'").read().split()):
@@ -1154,7 +1229,7 @@ def package_cases():
 
 
 failures = 0
-for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(),
+for ok, label in [*guard_cases(), *worktree_cases(), *script_cases(), *review_gate_cases(), *stop_cases(), *own_change_cases(),
                   *format_cases(), *rules_cases(), *context_cases(), *phase_cases(), *started_phase_cases(),
                   *reopened_verify_cases(), *intent_start_cases(), *same_label_cases(),
                   *team_phase_cases(), *gap_cases(), *package_cases()]:
