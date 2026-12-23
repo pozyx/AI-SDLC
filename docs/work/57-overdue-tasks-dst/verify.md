@@ -5,8 +5,8 @@ Spec: [spec.md](spec.md), plan: [plan.md](plan.md). Verified on commit `7e3c5ff`
 
 ## Build and tests
 `dotnet build`: 0 warnings, 0 errors. `dotnet test`: 235 passed, 0 failed, 0 skipped (225 before, plus 10 new).
-Before the fix, the red tests (commit `3621850`): 4 of the 10 new tests failed (Prague 03-29 00:30, Prague 10-25 00:30,
-Prague repeated hour first pass, Beirut 10-24 23:30 first pass was not in that run; see note below).
+Before the fix, the red tests (commit `3621850`): 4 failed (Prague 03-29 00:30, Prague 10-25 00:30, Prague repeated
+hour first pass, and one Havana row; Havana was replaced by Beirut afterwards, see the plan).
 
 ## Acceptance criteria
 | AC | Covered by | Result |
