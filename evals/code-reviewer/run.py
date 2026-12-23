@@ -10,6 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ME = ("-c", "user.name=Dev", "-c", "user.email=dev@example.com")
 PLUGIN = os.path.join(ROOT, "plugins", "sdlc")
+VERSION = json.load(open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")))["version"]
+SEALED = json.load(open(os.path.join(ROOT, ".claude", "sdlc.json"))).get("sealedPaths", [])
 
 TASK = """Start the agent sdlc:code-reviewer once, with exactly the text between the lines as its prompt, and wait for it. Add nothing
 to the prompt and do no review yourself. Then answer with the single word "done".
@@ -22,35 +24,39 @@ def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
-def review(case, n, out):
+def review(case, n, out, plugin):
     repo = tempfile.mkdtemp(prefix="todo-app-")  # the reviewer sees this path: never the case's name
     try:
-        git(repo, "init", "-q", "-b", "main")
-        for sha in (case["base"], case.get("head", case["base"])):
-            git(repo, "fetch", "-q", ROOT, git(ROOT, "rev-parse", sha).strip())
-        git(repo, "reset", "-q", "--hard", git(ROOT, "rev-parse", case["base"]).strip())
-        git(repo, "switch", "-q", "-c", case["branch"], git(ROOT, "rev-parse", case.get("head", case["base"])).strip())
-        if "hide" in case:  # files that give the answer away: gone from both sides, so the diff doesn't show them either
-            tips = []
-            for ref in ("main", case["branch"]):
-                git(repo, "read-tree", ref)
-                git(repo, "rm", "-q", "--cached", "--ignore-unmatch", "--", *case["hide"])
-                parents = ["-p", tips[0]] if tips else []
-                message = git(repo, "log", "-1", "--format=%B", ref)
-                tips.append(git(repo, *ME, "commit-tree", git(repo, "write-tree").strip(), *parents, "-m", message).strip())
-            git(repo, "branch", "-f", "main", tips[0])
-            git(repo, "reset", "-q", "--hard", tips[1])
-            git(repo, "clean", "-fdq", "--", *case["hide"])
-        if "patch" in case:
-            git(repo, "apply", "--index", os.path.join(HERE, "patches", case["patch"] + ".patch"))
-            git(repo, *ME, "commit", "-q", "-m", case["message"])
+        git(repo, "init", "-q")
+        base, head = (git(ROOT, "rev-parse", sha).strip() for sha in (case["base"], case.get("head", case["base"])))
+        for sha in (base, head):
+            git(repo, "fetch", "-q", ROOT, sha)
+        # Two new commits, base and change, without the files that give the answer away and without the sealed ones.
+        gone = case.get("hide", []) + SEALED
+        tips = []
+        for sha in (base, head):
+            git(repo, "read-tree", sha)
+            if gone:
+                git(repo, "rm", "-rq", "--cached", "--ignore-unmatch", "--", *gone)
+            if "patch" in case and tips:
+                git(repo, "apply", "--cached", os.path.join(HERE, "patches", case["patch"] + ".patch"))
+            message = (tips and case.get("message")) or git(repo, "log", "-1", "--format=%s", sha)
+            parent = ["-p", tips[0]] if tips else []
+            tips.append(git(repo, *ME, "commit-tree", git(repo, "write-tree").strip(), *parent, "-m", message).strip())
+        git(repo, "read-tree", "--empty")
+        git(repo, "branch", "main", tips[0])
+        git(repo, "switch", "-q", "-c", case["branch"], tips[1])
+        # Nothing may lead back to this checkout or to the original commits.
+        os.remove(os.path.join(repo, ".git", "FETCH_HEAD"))
+        git(repo, "reflog", "expire", "--expire=now", "--all")
+        git(repo, "gc", "-q", "--prune=now")
         env = {**os.environ, "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}
         start = time.time()
         r = subprocess.run(
-            ["claude", "-p", TASK.format(about=case["about"]), "--model", "haiku", "--plugin-dir", PLUGIN, "--strict-mcp-config",
+            ["claude", "-p", TASK.format(about=case["about"]), "--model", "haiku", "--plugin-dir", plugin, "--strict-mcp-config",
              "--output-format", "stream-json", "--verbose", "--allowedTools", "Agent,Read,Grep,Glob,Bash(git *)"],
             cwd=repo, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
-        report, cost, prompt = "", 0, ""
+        report, cost, prompt, models = "", 0, "", []
         agents = set()
         for line in r.stdout.splitlines():
             try:
@@ -59,6 +65,7 @@ def review(case, n, out):
                 continue
             if e.get("type") == "result":
                 cost = e.get("total_cost_usd", 0)
+                models = sorted(e.get("modelUsage", {}))
             content = (e.get("message") or {}).get("content")
             for c in content if isinstance(content, list) else []:
                 if c.get("type") == "tool_use" and c.get("name") in ("Agent", "Task"):
@@ -67,7 +74,7 @@ def review(case, n, out):
                 if c.get("type") == "tool_result" and c.get("tool_use_id") in agents:
                     body = c.get("content")
                     report = body if isinstance(body, str) else "\n".join(b.get("text", "") for b in body)
-        head = f"<!-- {case['name']} run {n}: {time.time() - start:.0f} s, ${cost:.2f} -->\n<!-- prompt: {prompt!r} -->\n\n"
+        head = f"<!-- {case['name']} run {n}: {time.time() - start:.0f} s, ${cost:.2f}, sdlc {VERSION}, {', '.join(models)} -->\n<!-- prompt: {prompt!r} -->\n\n"
         with open(os.path.join(out, f"{case['name']}-{n}.md"), "w") as f:
             f.write(head + (report or "NO REPORT\n" + r.stdout[-2000:] + r.stderr[-2000:]))
         return f"{case['name']}-{n}: {time.time() - start:.0f} s, ${cost:.2f}, {'report' if report else 'NO REPORT'}"
@@ -90,9 +97,14 @@ def main():
         sys.exit(f"unknown case: {', '.join(sorted(unknown))}")
     os.makedirs(a.out, exist_ok=True)
     todo = [(c, n) for n in range(1, a.runs + 1) for c in cases if not a.cases or c["name"] in a.cases]
-    with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        for line in pool.map(lambda t: review(*t, a.out), todo):
+    missing = 0
+    with tempfile.TemporaryDirectory(prefix="plugin-") as tmp, concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
+        plugin = os.path.join(tmp, "sdlc")  # a copy: its path must not lead a reviewer to the cases
+        shutil.copytree(PLUGIN, plugin, ignore=shutil.ignore_patterns("evals", "tests", "__pycache__"))
+        for line in pool.map(lambda t: review(*t, a.out, plugin), todo):
             print(line, flush=True)
+            missing += not line.endswith(", report")
+    sys.exit(f"{missing} run(s) without a report" if missing else 0)
 
 
 main()
