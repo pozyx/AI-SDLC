@@ -12,6 +12,9 @@ Spec: [spec.md](spec.md). Written without plan mode (unattended run).
 - **Midnight that happens twice** (`IsAmbiguousTime`): use the larger offset, which gives the earlier instant, the first
   00:00.
 - **No change to `ITodoService`, `Home.razor` or the overdue rule.** Only the calculation was wrong.
+- **Page test with a clock that moves** (`tests/TodoApp.Tests/ManualClock.cs`, added on review): `FixedClock` can't move,
+  so the page's timer could never fire in a test. `ManualClock` has a real zone and fires its one-shot timers as a test
+  advances it. No package for it (`FakeTimeProvider`), to keep the test project's dependencies as they are.
 - Turned down: reading the zone from `TimeZoneInfo.Local` (the clock already owns its zone, and tests need to inject it).
 
 ## Steps
@@ -23,6 +26,7 @@ Spec: [spec.md](spec.md). Written without plan mode (unattended run).
 
 ## Files touched
 - `src/TodoApp/Services/TodoService.cs`; `tests/TodoApp.Tests/NextDayDstTests.cs` (and a small test clock);
+  `tests/TodoApp.Tests/OverdueAtMidnightPageTests.cs` and `tests/TodoApp.Tests/ManualClock.cs` (added on review);
   `docs/features.md`; `docs/work/57-overdue-tasks-dst/`. `docs/user-guide.md`: no change (nothing the user does differs).
 
 ## Test plan
@@ -30,7 +34,8 @@ Spec: [spec.md](spec.md). Written without plan mode (unattended run).
 |---|---|
 | AC1–AC5 | `NextDayDstTests`, one theory row per case, with `Europe/Prague` and `Asia/Beirut` (clocks change at midnight; Cuba's rules were too unstable) |
 | AC6 | The existing `TimeUntilNextDay_ReturnsTimeToNextMidnight` |
-| AC7 | Existing page tests; `git diff` shows no change in `Home.razor` |
+| AC7 | `OverdueAtMidnightPageTests` (added on review: no existing page test covered the refresh) |
+| AC8 | `NextDayDstTests.TimeUntilNextDay_MidnightHappensTwice_WaitsForTheFirst`, `Atlantic/Azores` (added on review) |
 
 ## Risks
 - Time zone data missing on a machine (`TimeZoneNotFoundException`): the tests would fail loudly; CI's Ubuntu has tzdata.

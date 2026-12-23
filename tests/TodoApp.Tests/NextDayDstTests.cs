@@ -54,6 +54,18 @@ public class NextDayDstTests
         Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), delay);
     }
 
+    // AC8: in the Azores the clocks go back at 01:00 → 00:00 (2026-10-25), so 00:00 happens twice. The new day starts at
+    // the first one; the second would be an hour late.
+    [Theory]
+    [InlineData("2026-10-24 12:00", 12 * 60)]
+    [InlineData("2026-10-24 23:30", 30)]
+    public void TimeUntilNextDay_MidnightHappensTwice_WaitsForTheFirst(string local, int expectedMinutes)
+    {
+        var delay = WaitAt(TimeZoneInfo.FindSystemTimeZoneById("Atlantic/Azores"), local);
+
+        Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), delay);
+    }
+
     // AC3: 02:30 happens twice on the night the clocks go back.
     [Theory]
     [InlineData(false, 22 * 60 + 30)]
