@@ -47,5 +47,5 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-24: the reviewer found nothing in the real run of #57 and something in 3 of 3 eval runs on the same commit. Should the
   prompt it gets be fixed (one neutral sentence), instead of whatever Claude writes?
 - 2026-12-24: nothing reminds the maintainer to rerun an eval. Decided by Martin: when a retro changes something that has an eval (now
-  `sdlc:code-reviewer`), `/sdlc:retro` suggests running it, also when its model
+  `sdlc:code-reviewer`), `/sdlc:retro` should suggest running it, also when its model
   changes. It asks, because a full run takes minutes and costs about $3
