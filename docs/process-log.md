@@ -31,13 +31,12 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   looks busy until the 90-minute limit; only the Actions page shows it (#57)
 - 2026-12-23: `/sdlc:setup` offers the `@claude` workflow since 0.5.1, but nobody has run setup with it yet; only the filled-in
   template was checked (PR #64)
-- 2026-12-23: (Martin) when should Auto-fix be on, and must he switch it on for every PR? The app has no default for it, and the plugin only
-  says what to do when it's on. His worry: "I learn about the feature, but then I stop using it because I forget about it." His options:
-  (a) on automatically after a PR is raised, by a hook or so; (b) always ask; (c) only when it makes sense. Known so far: a hook can't
-  flip the app's switch, only remind Claude, which can do it when the user has asked for it; so (a) could be a profile setting that
-  counts as asking, and (b) a question in `/sdlc:review-work` right after opening the PR. The same worry holds for other
-  features: the process should offer them at the right moment, not rely on memory (PR #65)
+- 2026-12-23: (Martin) "I learn about the feature, but then I stop using it because I forget about it." For Auto-fix it's solved (the plugin
+  now always asks after opening a PR, his choice). Which other features should the process offer at the right moment, instead of relying
+  on memory? (PR #65)
 - 2026-12-23: Auto-fix also wakes the session for "No issues found" from `claude-review`, i.e. after every push. Harmless, but it costs a
   turn each time (PR #65)
 - 2026-12-23: `plugins/sdlc/rules/github.md` says `claude-review` skips itself on a PR that changes a workflow file. It ran in full on
   PR #64 and #65, which changed other workflows; probably only a change to its own file counts. Check and correct
+- 2026-12-23: the instructions an unattended session gets are close to the 10,000-character limit of a hook's output (about 9,700). The next
+  addition needs something removed, or the unattended part moved elsewhere (PR #65)
