@@ -131,3 +131,13 @@
 - **Decision (Martin):** after opening a PR the plugin always asks whether to switch Auto-fix on. The other options were always on, and only when it
   makes sense. Built at once (0.6.0), with a gap found on the way: Auto-fix never reports green checks, so the waiting
   script now runs with Auto-fix on too (before, the plugin skipped it, and nothing would have led to the merge question).
+- PR #65 merged (a8bc8ee), Auto-fix on until then.
+
+## The first maintenance run on GitHub
+
+- Run 51458713025, by hand right after the merge: 76 s, $0.21, Sonnet, nothing denied, one issue (#66, by `github-actions`). The limited token was enough.
+- Checked against the code. Right: EF Core 11 belongs with .NET 11, no vulnerable package, no TODOs. New and real: the CSV export doesn't
+  protect a title that starts with a tab, and titles aren't trimmed ("live formula" isn't proved, and the line number is one off).
+- Weaker than the rehearsals: three test gaps found there are missing (two of them proved by breaking the code: `/export.csv`, second
+  midnight), so are the small updates to 10.0.16 and the legacy `xunit`; and major updates stand under "Small updates". It took 8 turns, the
+  rehearsals 13 to 16. A report shows some of what is there, never all of it.

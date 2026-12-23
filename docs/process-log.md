@@ -40,3 +40,5 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   PR #64 and #65, which changed other workflows; probably only a change to its own file counts. Check and correct
 - 2026-12-23: the instructions an unattended session gets are close to the 10,000-character limit of a hook's output (about 9,700). The next
   addition needs something removed, or the unattended part moved elsewhere (PR #65)
+- 2026-12-24: the same maintenance check gives very different depth: 8 turns on GitHub against 13 to 16 in rehearsals, with three known
+  test gaps missed and major updates listed as "small". Say in the report how deep it looked, ask for more, or use Opus? (issue #66)
