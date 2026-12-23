@@ -129,5 +129,5 @@
   a suggested fix. The app passed it on; the fix was already pushed, so the answer was a reply in the thread, which is now resolved. So
   one mistake was caught twice, by the tests and by the review.
 - **Decision (Martin):** after opening a PR the plugin always asks whether to switch Auto-fix on. The other options were always on, and only when it
-  makes sense. Built at once (0.6.0), with a gap found on the way: Auto-fix never reports green checks, so before the merge question they
-  are read once with `sdlc-pr-status <n> --now`.
+  makes sense. Built at once (0.6.0), with a gap found on the way: Auto-fix never reports green checks, so the waiting
+  script now runs with Auto-fix on too (before, the plugin skipped it, and nothing would have led to the merge question).

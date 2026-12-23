@@ -82,8 +82,8 @@ approval, also in a solo project. A hook enforces part of it: `gh pr create` is 
    the branch), what the reviewer should know (evidence only the browser has, waived findings). If the hook denies it,
    do what its reason says; never work around it. Then, if the app offers it, bind the PR to the session (`get_status`,
    `bind_pr`) and ask the Auto-fix question ("PRs" in the sdlc instructions).
-5. **Wait for the checks** with one background `sdlc-pr-status <n>` ("PRs" in the sdlc instructions; with
-   Auto-fix on, once with `--now` instead: when it wakes you, or when the user says "continue"). Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments
+5. **Wait for the checks** with one background `sdlc-pr-status <n>` ("PRs" in the sdlc instructions), also with
+   Auto-fix on. Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments
    and reviews it shows. A review check that skipped itself because the PR changes a workflow file is not a review
    (the action only runs workflows identical to the default branch's): say so in `review.md`.
 6. **Finish `review.md`** (already finished and pushed: only the wait below): the PR's link, every finding so far, the

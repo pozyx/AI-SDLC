@@ -65,8 +65,8 @@ app's tool, or say where: the PR's **⋯** menu in the Changes card.
 
 After opening a PR or pushing to it, wait for its checks with **one** background command, `sdlc-pr-status <n>` (no
 scheduled wake-ups). It waits up to 15 minutes, then shows the checks, the logs of failed jobs and the PR's comments
-and reviews; `--now` skips the wait. It only reads, so it runs without a prompt. Skip it when the app's Auto-fix is on
-for that PR (one watcher only); Auto-fix doesn't report green, so look with `--now` when it wakes you or before the merge question. Never wait for human reviewers: their comments arrive through Auto-fix or the user.
+and reviews; `--now` skips the wait. It only reads, so it runs without a prompt. Run it with Auto-fix on too,
+which never reports green; a failure both report is handled once. Never wait for human reviewers: their comments arrive through Auto-fix or the user.
 Use it instead of `gh api` calls or digging in logs. This deliberately overrides the app's "don't watch CI" default.
 
 ## Process ideas
