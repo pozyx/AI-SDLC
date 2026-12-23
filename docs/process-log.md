@@ -32,7 +32,11 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-23: `/sdlc:setup` offers the `@claude` workflow since 0.5.1, but nobody has run setup with it yet; only the filled-in
   template was checked (PR #64)
 - 2026-12-23: (Martin) when should Auto-fix be on, and must he switch it on for every PR? The app has no default for it, and the plugin only
-  says what to do when it's on. Idea: `/sdlc:review-work` asks once, right after opening the PR, when the app offers it (PR #65)
+  says what to do when it's on. His worry: "I learn about the feature, but then I stop using it because I forget about it." His options:
+  (a) on automatically after a PR is raised, by a hook or so; (b) always ask; (c) only when it makes sense. Known so far: a hook can't
+  flip the app's switch, only remind Claude, which can do it when the user has asked for it; so (a) could be a profile setting that
+  counts as asking, and (b) a question in `/sdlc:review-work` right after opening the PR. The same worry holds for other
+  features: the process should offer them at the right moment, not rely on memory (PR #65)
 - 2026-12-23: Auto-fix also wakes the session for "No issues found" from `claude-review`, i.e. after every push. Harmless, but it costs a
   turn each time (PR #65)
 - 2026-12-23: `plugins/sdlc/rules/github.md` says `claude-review` skips itself on a PR that changes a workflow file. It ran in full on
