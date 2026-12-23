@@ -56,3 +56,12 @@
 - Martin asked how he'd know that a run is stuck: the comment says finished or error, but not "stuck"; the Actions page does.
 - **Decision (Martin):** the main model of `@claude` runs is Opus, like the local sessions. It was Sonnet only because the
   workflow named none. The plugin's agents keep their models (Sonnet, Haiku), as they do locally.
+
+## Martin as gatekeeper on PR #62
+
+- Martin found nothing apparent and asked for a thorough review. Claude's: the fix is right (every hour of 2026 in 419 time
+  zones), but the stage files weren't: a spec edge case contradicts AC1 and AC2; "existing page tests cover the refresh" is false (with
+  the wait broken to 7 days no page test failed); a midnight that happens twice can be tested (Azores, 2026-10-25).
+- Both automated reviews had passed it. Lesson: check what a PR claims about itself, don't only read it.
+- Four process findings are in `docs/process-log.md` for the retro.
+- PR #63 (Opus) merged first, so that the fixes on PR #62 show Opus's time and cost.
