@@ -145,7 +145,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
 
     // OrderBy is stable, so tasks that tie keep the order they came in.
     public IEnumerable<TodoItem> SortByPriority(IEnumerable<TodoItem> items) =>
-        items.OrderBy(i => i.IsCompleted).ThenByDescending(i => i.Priority);
+        items.OrderBy(i => i.IsCompleted).ThenBy(i => i.Priority);
 
     public bool IsHighlighted(TodoItem item) => !item.IsCompleted && item.Priority == TodoPriority.High;
 
