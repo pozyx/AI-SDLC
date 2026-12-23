@@ -56,3 +56,37 @@
 - Martin asked how he'd know that a run is stuck: the comment says finished or error, but not "stuck"; the Actions page does.
 - **Decision (Martin):** the main model of `@claude` runs is Opus, like the local sessions. It was Sonnet only because the
   workflow named none. The plugin's agents keep their models (Sonnet, Haiku), as they do locally.
+
+## Martin as gatekeeper on PR #62
+
+- Martin found nothing apparent and asked for a thorough review. Claude's: the fix is right (every hour of 2026 in 419 time
+  zones), but the stage files weren't: a spec edge case contradicts AC1 and AC2; "existing page tests cover the refresh" is false (with
+  the wait broken to 7 days no page test failed); a midnight that happens twice can be tested (Azores, 2026-10-25).
+- Both automated reviews had passed it. Lesson: check what a PR claims about itself, don't only read it.
+- Four process findings are in `docs/process-log.md` for the retro.
+- PR #63 (Opus) merged first, so that the fixes on PR #62 show Opus's time and cost.
+- **Planned (Martin):** after the retro, one more unattended run to confirm its fixes, on #58 (the last open bug; the cursor on
+  Add). It passes if: a commit per stage, red tests on their own (or it says why no test can show it), a spec about what the
+  user sees, and no claim in `verify.md` that isn't true. One run; what is still wrong then is fixed or dropped, no series of trials.
+
+## A browser for the GitHub run
+
+- Martin asked whether unattended mode could also run locally, mainly for the browser check. It could (noted in the process
+  log), but the browser is easier to add on GitHub, and #58 (a cursor) can't be proved without one.
+- Tried on a runner first, without Claude (throwaway branch): Chrome is preinstalled, `chrome-devtools-mcp` works headless. Limited to
+  `http://localhost`, it also blocked Blazor's WebSocket, so the page showed but wouldn't have reacted; `ws://localhost` had to
+  be allowed too. Then a typed task was added, and example.com stayed blocked.
+- `sdlc:code-reviewer` doubted that the run may start and stop the app and make the control copy. Rehearsed headless in auto mode with the
+  workflow's own arguments: app and control started, both driven in the browser, stopped and removed, no call denied.
+
+## Changes asked on PR #62: the second run
+
+- Martin's comment with three points → run 51379835307 on Opus: 8.5 min, $1.41 (first run on Sonnet: 6 min, $0.62, a whole item).
+  All three fixed on the same branch, no second PR, a fresh `sdlc:code-reviewer` without a hook asking for it, `review.md` updated.
+- It couldn't build or test, and said so first thing: AC7 and AC8 are "Not run" in `verify.md`. Cause: the action blocks commands that
+  run code on PRs whose author has no write access, and it counts bots as such. Now off for PRs by `claude[bot]` only (PR #64).
+- The PR's checks wait for "Approve and run" (`action_required`) on the pushes to an open PR, not when Claude opened it.
+- Checked here: 238 tests pass. The new page test fails with the old code and with a 7-day wait; the Azores test fails when the
+  second midnight is picked.
+- Martin: whoever installs the plugin needs this security choice too, not only this repo. So `/sdlc:setup` now offers the `@claude`
+  workflow (template) and asks about the loosened setting on its own; the README explains it.

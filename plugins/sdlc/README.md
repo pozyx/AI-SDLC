@@ -26,7 +26,7 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | `instructions.md` | Always on, through the SessionStart hook: the chain, what counts as approval, the build, subagent routing, one question per message, process ideas |
 | `unattended.md` | Added after `instructions.md` in an [unattended run](#unattended-runs): what replaces the approvals in chat |
 | `rules/` | Path-scoped rules, added the first time a conversation touches a matching file: `work-items.md` (branches, gates, what a late change reopens), `github.md` |
-| `templates/` | For `/sdlc:setup`: the Claude review workflow, a ruleset, a CI workflow, and skeletons of the process docs |
+| `templates/` | For `/sdlc:setup`: the Claude review workflow, the `@claude` workflow, a ruleset, a CI workflow, and skeletons of the process docs |
 
 Gates are approved in chat: only a clear "approve" in your own message counts, and Claude writes
 `Status: approved by <you> on <date> (in chat)` into the file. Each gate offers **Approve and start <next stage>** and
@@ -38,13 +38,22 @@ With `SDLC_UNATTENDED=1` in the environment, the same process runs without anyon
 issue. The stages run in one go, their files say `Status: unattended, to be approved with the PR`, and the pull request
 is the only gate. Small doubts become assumptions listed in the PR; with a real one, Claude asks on the issue and stops.
 The hooks (review gate, tests before a turn ends, guards) stay on. Use it for small, clear items: a wrong spec shows
-only at the end.
+only at the end. With a browser tool in the workflow (an MCP server in `--mcp-config`, limited to `localhost`), the smoke
+test runs too; without one, the PR lists its steps as not run.
 
-In a `claude-code-action` workflow it needs: the plugin (`plugin_marketplaces`, `plugins`), `SDLC_UNATTENDED: '1'` and
-`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'` in the step's `env`, the full history (`fetch-depth: 0`), the project's build
-tools, and in `--allowedTools` the stage skills (`Skill(sdlc:intent)`, ...), the build and test commands and
-`gh pr create`, because the allow rules in `.claude/settings.json` don't count in a folder nobody has marked as trusted. AI-SDLC's
-[claude.yml](https://github.com/pozyx/AI-SDLC/blob/main/.github/workflows/claude.yml) is an example. It runs with a token that can write to the
+`/sdlc:setup` offers the workflow for it (`templates/github/claude.yml`, for `claude-code-action`): it loads the plugin, sets
+the variable, turns background tasks off, checks out the full history, installs the project's tools, and allows the
+commands a run needs, because the allow rules in `.claude/settings.json` don't count in a folder nobody has marked as trusted.
+
+**One security setting is loosened there, on purpose.** On a PR by someone without write access, the action blocks every command
+that runs its code (`restrict_untrusted_prs`), and it counts Claude as such. The template turns that off for PRs that Claude
+itself opened, and only those; otherwise it couldn't build or test when asked for a change there. Such a PR may carry code that
+a stranger's issue asked for, so read it before starting another run on it. Setup asks about this setting on its own.
+
+After Claude pushes to an open PR, GitHub may hold its checks until someone with write access starts them on the PR's page
+("Approve and run"). That runs the PR's code too, so read the change first. It isn't the review approval.
+
+It runs with a token that can write to the
 repo, and issue text can carry instructions from strangers: only people with write access should be able to start it, on
 issues they have read. That it doesn't merge is a rule for Claude, not a lock; for a lock, have the ruleset require an
 approval. Never set the variable on a developer's machine: it switches off the approvals in chat.

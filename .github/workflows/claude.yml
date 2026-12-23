@@ -45,6 +45,10 @@ jobs:
           dotnet tool restore
           dotnet restore
 
+      # For the smoke test in sdlc:verify; Chrome is on the runner already. Installed here, so that it starts at once.
+      - name: Install the browser tool
+        run: npm install -g chrome-devtools-mcp@1.17.0
+
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1
@@ -65,6 +69,10 @@ jobs:
           plugin_marketplaces: 'https://github.com/pozyx/AI-SDLC.git'
           plugins: 'sdlc@ai-sdlc'
 
+          # On a PR by someone without write access, the action blocks every command that runs its code, dotnet included.
+          # It counts bots as such, so a run on a PR that @claude opened couldn't build or test. Off for those PRs only.
+          restrict_untrusted_prs: ${{ (github.event.issue.user.login || github.event.pull_request.user.login) != 'claude[bot]' }}
+
           # Like the plugin's work-item branches, e.g. 57-overdue-tasks-are-marked-an
           branch_name_template: '{{entityNumber}}-{{description}}'
 
@@ -72,7 +80,9 @@ jobs:
           # The allow rules in .claude/settings.json don't count in a folder that nobody has marked as trusted, so the
           # commands every run needs are here. Not available: what needs someone in the chat, and merging or approving a PR.
           # Opus: the main model does most of the work, and nobody corrects it halfway. The plugin's agents name their own.
+          # The browser may open only the app on this machine (ws: is Blazor's live connection), no other site.
           claude_args: >-
             --model opus
-            --allowedTools "Skill(sdlc:intent),Skill(sdlc:spec),Skill(sdlc:plan-work),Skill(sdlc:verify),Skill(sdlc:review-work),Bash(dotnet build *),Bash(dotnet test *),Bash(dotnet format *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git fetch origin *),Bash(git merge --no-edit *),Bash(git branch *),Bash(git rev-parse *),Bash(git show *),Bash(git merge-base *),Bash(git ls-files *),Bash(gh issue view *),Bash(gh pr view *),Bash(gh pr list *),Bash(gh pr checks *),Bash(gh pr create *),Bash(gh issue comment *)"
+            --mcp-config '{"mcpServers":{"chrome-devtools":{"command":"chrome-devtools-mcp","args":["--headless","--isolated","--usageStatistics=false","--allowedUrlPattern","http://localhost:*/*","--allowedUrlPattern","ws://localhost:*/*"]}}}'
+            --allowedTools "mcp__chrome-devtools,Bash(dotnet run *),Bash(ss -ltnp *),Bash(kill *),Bash(git worktree add *),Bash(git worktree remove *),Skill(sdlc:intent),Skill(sdlc:spec),Skill(sdlc:plan-work),Skill(sdlc:verify),Skill(sdlc:review-work),Bash(dotnet build *),Bash(dotnet test *),Bash(dotnet format *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git fetch origin *),Bash(git merge --no-edit *),Bash(git branch *),Bash(git rev-parse *),Bash(git show *),Bash(git merge-base *),Bash(git ls-files *),Bash(gh issue view *),Bash(gh pr view *),Bash(gh pr list *),Bash(gh pr checks *),Bash(gh pr create *),Bash(gh issue comment *)"
             --disallowedTools "EnterPlanMode,AskUserQuestion,Bash(gh pr merge *),Bash(gh pr review *)"
