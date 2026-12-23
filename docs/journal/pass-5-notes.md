@@ -112,3 +112,6 @@
 - Rehearsed locally with a stand-in for `gh` (Sonnet): 101 s, $0.55, seven findings. Two checked by breaking the code: with
   `/export.csv` gone, or the midnight timer not set again, all 238 tests still pass. One line number was wrong (`Program.cs:264` of 52
   lines). Second run with one line ticked: 63 s, $0.56, issue untouched, and it noticed the wrong line number itself.
+- `sdlc:code-reviewer`: the token lock holds and strangers can't influence it, but six gaps in keeping the report (any issue with the label
+  counted as the report, a tick set during a run was lost, a check that couldn't run looked clean, a report closed by hand was undefined).
+  All fixed. Third rehearsal, with a closed report and an unrelated issue under the same label: right in both, 72 s, $0.57.

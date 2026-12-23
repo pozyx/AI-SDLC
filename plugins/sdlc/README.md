@@ -66,7 +66,8 @@ for: `packages`, `todos`, `tests`, and checks of your own in words. To change it
 `/sdlc:setup maintenance every night, only packages`. By hand: `/sdlc:maintenance` in a session, or the workflow from the Actions tab.
 
 There is one report issue at a time, labelled `maintenance`. Tick a line when it's done or not worth doing, and it isn't reported
-again. A run that finds nothing new leaves the issue alone, so silence is good news; that it ran shows in the Actions tab.
+again. Closing the report settles everything in it. A run changes the issue only when a finding is new, gone or wrong, or a check
+couldn't run, so silence is good news; that it ran shows in the Actions tab.
 The workflow's token can write issues but no code. GitHub turns schedules off in a public repo after 60 days without activity.
 
 ## Phase in the title

@@ -262,7 +262,9 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    `gh label create maintenance --description "Findings of the maintenance check"`. Once the file is on `<default>`, offer a first
    run by hand (`gh workflow run claude-maintenance.yml`). In a public repo GitHub turns schedules off after 60 days without
    activity; say so. Both answers live in that file only (`cron` and `prompt`), so a later change, e.g.
-   `/sdlc:setup maintenance every night, only packages`, edits those two lines, and `/sdlc:setup no maintenance` removes the file.
+   `/sdlc:setup maintenance every night, only packages`, edits those two lines (a check
+   that needs another tool also needs its setup step and allow rule), and `/sdlc:setup no maintenance` removes the file. In the
+   `prompt` line, double an apostrophe (`''`): it stands in single quotes.
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
    workflow files needs the `workflow` scope on the `gh` token. Wait for the checks with `sdlc-pr-status <n>`. The merge
