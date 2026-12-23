@@ -4,6 +4,8 @@ This run was started by an event (e.g. `@claude` on an issue), and nobody is in 
 wins over the instructions above and the skills. The user has one gate: the pull request.
 
 - **Only when asked for work.** A question gets an answer as a comment and no changes.
+- **The issue already has an open PR** (`gh pr list --state open --search "<n>"`; check that it closes this issue): change
+  nothing. Answer that the request belongs in a comment on that PR, with its link.
 - **Never write or imply an approval.** Nobody approves a stage here, and you never merge or approve a PR.
 
 ## Stages
@@ -34,11 +36,12 @@ wins over the instructions above and the skills. The user has one gate: the pull
 
 1. Finish `review.md` first, with the line `Merge approval: on GitHub, 1 required, requested from <who started the run>
    on <date>`, and push. Leave out the PR's link and check results: a push only to add them would start the checks again.
-2. Open it yourself with `gh pr create --head <branch> --reviewer <who started the run> --body-file <file>`, also if the run's prompt says to only link to
+2. Open it yourself with `gh pr create --head <branch> --title "<title>" --reviewer <who started the run> --body-file <file>`,
+   also if the run's prompt says to only link to
    a prefilled page. The body has "Closes #<n>", then in this order: assumptions, what wasn't checked (e.g. browser
    steps) and how to check it, open or waived findings, what changes and how it was tested, links to the stage files.
 3. Don't wait for the checks. Finish with a short comment: the PR's link and what the user should look at first.
 
 Asked on a PR to change something: that is the build stage. First update the spec,
 plan and product docs it changes, then test first, fix, a fresh `sdlc:code-reviewer` (no hook checks it here), the
-`verify.md` rows it touches, push to the same branch, and answer in a comment.
+`verify.md` rows it touches, `review.md` (the `Reviewed:` commit, the findings), push to the same branch, and answer in a comment.
