@@ -125,3 +125,6 @@
 - First wake-up: `claude-review`'s "No issues found"; nothing to do.
 - Second: Martin's commit 7a89f8d ("Simplify the priority sorting", Low before High) turned `build-and-test` red. The app woke the session,
   which found the commit, checked `docs/features.md` for the right order, restored it, ran all 238 tests and pushed, with no question asked.
+- Third, without planning it: `claude-review` (its own account, `claude[bot]`) left an inline comment on the same line, with the right cause and
+  a suggested fix. The app passed it on; the fix was already pushed, so the answer was a reply in the thread, which is now resolved. So
+  one mistake was caught twice, by the tests and by the review.
