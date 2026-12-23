@@ -55,6 +55,9 @@ Say it this way, in the user's terms, before asking about one:
 - **Status line:** the line under the prompt in a terminal; the plugin can add the work item's phase to it.
 - **CI, review workflow, ruleset:** GitHub builds and tests every PR, Claude reviews it, and the default branch only
   takes PRs that passed both.
+- **`@claude` on issues** (optional): someone with write access mentions `@claude` on an issue, and Claude does the whole
+  work item on GitHub's servers with nobody in the chat, then opens a PR that a person approves. For small, clear items.
+  It uses the subscription, and it runs with a token that can write to the repo: start it only on issues you have read.
 - **Required approvals** (`github.requiredApprovals`): how many people other than a PR's author must approve it on
   GitHub before it can merge. **0** (solo): you approve each merge in chat, and Claude records it in the work item's
   `review.md`. **1 or more** (team): a teammate's Approve on GitHub is the merge gate, and the ruleset also requires
@@ -235,6 +238,16 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    `CLAUDE_CODE_OAUTH_TOKEN`. If `gh secret list` doesn't show the secret, the user runs `/install-github-app` in the
    `claude` CLI (it also offers the `@claude` workflow), or `claude setup-token` and then
    `gh secret set CLAUDE_CODE_OAUTH_TOKEN` in their own terminal.
+
+   **`@claude` on issues** (optional, same app and secret): ask whether they want it. If yes, fill in
+   `${CLAUDE_PLUGIN_ROOT}/templates/github/claude.yml` → `.github/workflows/claude.yml` as its first comment says, and leave that
+   comment out; the file from `/install-github-app` has the same name, so show the diff. The plugin's address comes
+   from `claude plugin marketplace list`; a marketplace in a local folder can't work on GitHub: say so and skip this. Then ask about one security setting
+   on its own, `restrict_untrusted_prs`: on a PR by someone without write access, the action blocks every command that runs
+   its code. It counts Claude as such, so when asked for a change on a PR it opened, Claude couldn't build or test. The template
+   turns that off for Claude's own PRs only (proposed). The risk that remains: such a PR may carry code that a stranger's
+   issue asked for, so someone reads it before starting another run on it. If they don't want that, remove the line:
+   Claude then says that it couldn't test, and the PR's CI does. It works once the file is on `<default>`.
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
    workflow files needs the `workflow` scope on the `gh` token. Wait for the checks with `sdlc-pr-status <n>`. The merge
@@ -265,7 +278,9 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
 - **Files:** the `.gitignore` lines; CLAUDE.md's two sections, and lines in it that repeat the plugin's instructions;
   the process docs.
 - **GitHub:** the CI runs the profile's commands under the profile's check name; the review workflow against the
-  template (diff, leaving out the template's leading `#` comment block, which only describes the template); the secret
+  template (diff, leaving out the template's leading `#` comment block, which only describes the template); the `@claude`
+  workflow against its template the same way (not there, or without the plugin: **off**, it's optional; say whether
+  `restrict_untrusted_prs` is off for Claude's own PRs); the secret
   by name; the live ruleset against `<default>`'s file and profile ("Compare" in [ruleset.md](ruleset.md)).
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 

@@ -88,3 +88,5 @@
 - The PR's checks wait for "Approve and run" (`action_required`) on the pushes to an open PR, not when Claude opened it.
 - Checked here: 238 tests pass. The new page test fails with the old code and with a 7-day wait; the Azores test fails when the
   second midnight is picked.
+- Martin: whoever installs the plugin needs this security choice too, not only this repo. So `/sdlc:setup` now offers the `@claude`
+  workflow (template) and asks about the loosened setting on its own; the README explains it.
