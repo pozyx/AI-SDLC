@@ -6,7 +6,7 @@ namespace TodoApp.Tests;
 public class NextDayDstTests
 {
     private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
-    private static readonly TimeZoneInfo Havana = TimeZoneInfo.FindSystemTimeZoneById("America/Havana");
+    private static readonly TimeZoneInfo Beirut = TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut");
 
     private sealed class ZoneClock(DateTimeOffset now, TimeZoneInfo zone) : TimeProvider
     {
@@ -33,12 +33,23 @@ public class NextDayDstTests
     [InlineData("Europe/Prague", "2026-03-29 00:30", 22 * 60 + 30)]
     [InlineData("Europe/Prague", "2026-10-25 00:30", 24 * 60 + 30)]
     [InlineData("Europe/Prague", "2026-10-25 12:00", 12 * 60)]
-    [InlineData("America/Havana", "2026-03-07 23:30", 30)]
-    [InlineData("America/Havana", "2026-10-31 23:30", 30)]
-    [InlineData("America/Havana", "2026-11-01 00:30", 24 * 60 + 30)]
+    [InlineData("Asia/Beirut", "2026-03-28 23:30", 30)]
+    [InlineData("Asia/Beirut", "2026-03-29 12:00", 12 * 60)]
     public void TimeUntilNextDay_FollowsTheClocksChanging(string zoneId, string local, int expectedMinutes)
     {
         var delay = WaitAt(TimeZoneInfo.FindSystemTimeZoneById(zoneId), local);
+
+        Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), delay);
+    }
+
+    // AC5: Beirut's clocks go back at midnight (00:00 → 23:00), so 23:30 on Saturday happens twice, and Sunday starts
+    // after the second time.
+    [Theory]
+    [InlineData(false, 90)]
+    [InlineData(true, 30)]
+    public void TimeUntilNextDay_WhereTheClocksGoBackAtMidnight(bool secondPass, int expectedMinutes)
+    {
+        var delay = WaitAt(Beirut, "2026-10-24 23:30", secondPass);
 
         Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), delay);
     }

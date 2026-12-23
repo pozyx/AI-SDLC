@@ -28,7 +28,7 @@ Spec: [spec.md](spec.md). Written without plan mode (unattended run).
 ## Test plan
 | AC | Test |
 |---|---|
-| AC1–AC5 | `NextDayDstTests`, one theory row per case, with `Europe/Prague` and `America/Havana` |
+| AC1–AC5 | `NextDayDstTests`, one theory row per case, with `Europe/Prague` and `Asia/Beirut` (clocks change at midnight; Cuba's rules were too unstable) |
 | AC6 | The existing `TimeUntilNextDay_ReturnsTimeToNextMidnight` |
 | AC7 | Existing page tests; `git diff` shows no change in `Home.razor` |
 
