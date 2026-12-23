@@ -1,0 +1,171 @@
+diff --git a/docs/features.md b/docs/features.md
+index 9a60bd3..a043a34 100644
+--- a/docs/features.md
++++ b/docs/features.md
+@@ -44,7 +44,9 @@ Shaped by: [#1 remaining counter](work/1-remaining-counter/spec.md).
+   yours when the app runs on your computer). Due today is not overdue; it becomes overdue at 00:00 the next day. An overdue row shows its date in red and an "Overdue" label, so it doesn't
+   rely on colour alone.
+ - Ticking an overdue task done removes the highlight; unticking brings it back. Clearing the date removes it too.
+-- A page left open over midnight updates the highlight by itself at 00:00, without a reload or a click.
++- **"N overdue"** under the "remaining" counter counts every overdue task in the whole list: search and the tag filter
++  don't change it. With none overdue the line isn't shown.
++- A page left open over midnight updates the highlight and the count by itself at 00:00, without a reload or a click.
+ - Due dates don't change the order of the list.
+ 
+ Shaped by: [#3 due dates](work/3-due-dates/spec.md).
+diff --git a/docs/user-guide.md b/docs/user-guide.md
+index ee52afd..a048a5d 100644
+--- a/docs/user-guide.md
++++ b/docs/user-guide.md
+@@ -27,6 +27,7 @@ What you typed stays in the boxes, so you can fix it and click **Add** again.
+ - **Delete:** click the **✕** at the end of the row. This can't be undone.
+ 
+ A task you haven't finished by its due date is marked **Overdue** in red, from the day after the due date.
++The number of overdue tasks is shown under the "remaining" count.
+ 
+ You can't change a task's title. To fix a typo, add the task again and delete the old one.
+ 
+diff --git a/src/TodoApp/Components/Pages/Home.razor b/src/TodoApp/Components/Pages/Home.razor
+index 9e360e4..ae747dc 100644
+--- a/src/TodoApp/Components/Pages/Home.razor
++++ b/src/TodoApp/Components/Pages/Home.razor
+@@ -119,6 +119,10 @@
+     }
+ 
+     <p class="todo-remaining">@remaining remaining</p>
++    @if (items is not null && Todos.CountOverdue(items) is var late and > 0)
++    {
++        <p class="todo-late">@late overdue</p>
++    }
+ </main>
+ 
+ @code {
+diff --git a/src/TodoApp/Services/ITodoService.cs b/src/TodoApp/Services/ITodoService.cs
+index c6a991e..2779446 100644
+--- a/src/TodoApp/Services/ITodoService.cs
++++ b/src/TodoApp/Services/ITodoService.cs
+@@ -29,6 +29,9 @@ public interface ITodoService
+     /// <summary>True when the task isn't done and its due date has passed.</summary>
+     bool IsOverdue(TodoItem item);
+ 
++    /// <summary>How many of the given tasks are overdue.</summary>
++    int CountOverdue(IEnumerable<TodoItem> items);
++
+     /// <summary>Time left until the next local midnight, when overdue status can change.</summary>
+     TimeSpan TimeUntilNextDay();
+ 
+diff --git a/src/TodoApp/Services/TodoService.cs b/src/TodoApp/Services/TodoService.cs
+index 1d501db..99a7961 100644
+--- a/src/TodoApp/Services/TodoService.cs
++++ b/src/TodoApp/Services/TodoService.cs
+@@ -153,6 +153,8 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
+     public bool IsOverdue(TodoItem item) =>
+         !item.IsCompleted && item.DueDate?.Date < clock.GetLocalNow().Date;
+ 
++    public int CountOverdue(IEnumerable<TodoItem> items) => items.Count(IsOverdue);
++
+     public TimeSpan TimeUntilNextDay()
+     {
+         var now = clock.GetLocalNow();
+diff --git a/tests/TodoApp.Tests/OverdueCountPageTests.cs b/tests/TodoApp.Tests/OverdueCountPageTests.cs
+new file mode 100644
+index 0000000..f729fa2
+--- /dev/null
++++ b/tests/TodoApp.Tests/OverdueCountPageTests.cs
+@@ -0,0 +1,66 @@
++using Bunit;
++using Microsoft.Extensions.DependencyInjection;
++using TodoApp.Components.Pages;
++using TodoApp.Services;
++
++namespace TodoApp.Tests;
++
++/// <summary>Page tests for the "N overdue" line under the counter.</summary>
++public sealed class OverdueCountPageTests : IDisposable
++{
++    private static readonly DateTime Today = new(2026, 6, 15);
++
++    private readonly TestDb db = new();
++    private readonly BunitContext ctx = new();
++    private readonly TodoService service;
++
++    public OverdueCountPageTests()
++    {
++        var clock = new FixedClock(new DateTimeOffset(Today.AddHours(12), TimeSpan.Zero));
++        service = new TodoService(db, clock, new TodoChanges());
++        ctx.Services.AddSingleton<ITodoService>(service);
++        ctx.Services.AddSingleton<TimeProvider>(clock);
++    }
++
++    public void Dispose()
++    {
++        ctx.Dispose();
++        db.Dispose();
++    }
++
++    private IRenderedComponent<Home> RenderHome()
++    {
++        var page = ctx.Render<Home>();
++        page.WaitForState(() => page.FindAll(".todo-list, .todo-empty").Count > 0);
++        return page;
++    }
++
++    [Fact]
++    public async Task OverdueLine_TwoLateTasks_ShowsTwo()
++    {
++        await service.AddAsync("Pay rent", Today.AddDays(-1));
++        await service.AddAsync("Call mum", Today.AddDays(-3));
++        await service.AddAsync("Buy milk", Today);
++
++        Assert.Equal("2 overdue", RenderHome().Find(".todo-late").TextContent);
++    }
++
++    [Fact]
++    public async Task OverdueLine_NothingLate_IsHidden()
++    {
++        await service.AddAsync("Buy milk", Today);
++
++        Assert.Empty(RenderHome().FindAll(".todo-late"));
++    }
++
++    [Fact]
++    public async Task OverdueLine_LateTaskTicked_Disappears()
++    {
++        await service.AddAsync("Pay rent", Today.AddDays(-1));
++        var page = RenderHome();
++
++        await page.Find(".todo-list input[type=checkbox]").ChangeAsync(true);
++
++        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".todo-late")));
++    }
++}
+diff --git a/tests/TodoApp.Tests/TodoServiceTests.cs b/tests/TodoApp.Tests/TodoServiceTests.cs
+index 1a61a0e..c1cad3a 100644
+--- a/tests/TodoApp.Tests/TodoServiceTests.cs
++++ b/tests/TodoApp.Tests/TodoServiceTests.cs
+@@ -196,6 +196,25 @@ public sealed class TodoServiceTests : IDisposable
+         Assert.False(ServiceAt(Today.AddHours(hour).AddMinutes(minute)).IsOverdue(item));
+     }
+ 
++    [Fact]
++    public void CountOverdue_MixedTasks_CountsOnlyOpenPastDue()
++    {
++        Models.TodoItem[] items =
++        [
++            new() { Title = "Late", DueDate = Today.AddDays(-1) },
++            new() { Title = "Very late", DueDate = Today.AddDays(-30) },
++            new() { Title = "Late but done", DueDate = Today.AddDays(-1), IsCompleted = true },
++            new() { Title = "Today", DueDate = Today },
++            new() { Title = "No date" },
++        ];
++
++        Assert.Equal(2, ServiceAt(Today.AddHours(12)).CountOverdue(items));
++    }
++
++    [Fact]
++    public void CountOverdue_NoTasks_ReturnsZero() =>
++        Assert.Equal(0, ServiceAt(Today.AddHours(12)).CountOverdue([]));
++
+     // AC11: the moment the next day starts, yesterday's task is overdue.
+     [Fact]
+     public void IsOverdue_OpenTaskDueYesterday_AtMidnight_ReturnsTrue()

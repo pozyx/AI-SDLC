@@ -40,3 +40,12 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   PR #64 and #65, which changed other workflows; probably only a change to its own file counts. Check and correct
 - 2026-12-23: the instructions an unattended session gets are close to the 10,000-character limit of a hook's output (about 9,700). The next
   addition needs something removed, or the unattended part moved elsewhere (PR #65)
+- 2026-12-24: the same maintenance check gives very different depth: 8 turns on GitHub against 13 to 16 in rehearsals, with three known
+  test gaps missed and major updates listed as "small". Say in the report how deep it looked, ask for more, or use Opus? (issue #66)
+- 2026-12-24: eval of `sdlc:code-reviewer`: 15 of 15 mistakes in code found, but of the two false claims in a spec, one 1 of 3 (tests that don't exist) (`evals/code-reviewer/README.md`).
+  Fix: a check of its own that every test a stage file names exists and does what the file says. Then run the eval again
+- 2026-12-24: the reviewer found nothing in the real run of #57 and something in 3 of 3 eval runs on the same commit. Should the
+  prompt it gets be fixed (one neutral sentence), instead of whatever Claude writes?
+- 2026-12-24: nothing reminds the maintainer to rerun an eval. Decided by Martin: when a retro changes something that has an eval (now
+  `sdlc:code-reviewer`), `/sdlc:retro` should suggest running it, also when its model
+  changes. It asks, because a full run takes minutes and costs about $3

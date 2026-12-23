@@ -131,3 +131,26 @@
 - **Decision (Martin):** after opening a PR the plugin always asks whether to switch Auto-fix on. The other options were always on, and only when it
   makes sense. Built at once (0.6.0), with a gap found on the way: Auto-fix never reports green checks, so the waiting
   script now runs with Auto-fix on too (before, the plugin skipped it, and nothing would have led to the merge question).
+- PR #65 merged (a8bc8ee), Auto-fix on until then.
+
+## The first maintenance run on GitHub
+
+- Run 51458713025, by hand right after the merge: 76 s, $0.21, Sonnet, nothing denied, one issue (#66, by `github-actions`). The limited token was enough.
+- Checked against the code. Right: EF Core 11 belongs with .NET 11, no vulnerable package, no TODOs. New and real: the CSV export doesn't
+  protect a title that starts with a tab, and titles aren't trimmed ("live formula" isn't proved, and the line number is one off).
+- Weaker than the rehearsals: three test gaps found there are missing (two of them proved by breaking the code: `/export.csv`, second
+  midnight), so are the small updates to 10.0.16 and the legacy `xunit`; and major updates stand under "Small updates". It took 8 turns, the
+  rehearsals 13 to 16. A report shows some of what is there, never all of it.
+
+## Evals: does the code reviewer find known mistakes?
+
+- Eight cases, three runs each (`evals/code-reviewer/`, results in its README): five real ones from the history, three written for it; two of the eight have no mistake. Claude Code's
+  safety check first blocked writing changes with deliberate mistakes; Martin allowed that one command.
+- Two rounds of three. Mistakes in the code: 15 of 15 both times. False claims in the documents: the contradiction in the spec 2 of 3, then 3 of 3;
+  the tests that don't exist 1 of 3 both times. No invented bug.
+- Two leaks found while building it: the temporary folder had the case's name, and the old course plan described the "due today" mistake (one
+  reviewer said so itself). Both closed, the case rerun: again 3 of 3. The review of the eval
+  then found a third: the path to this checkout. No run is known to have used it; closed too, and everything run again (the second round). Lesson: an eval has to be checked for hints before its numbers count.
+- Side result: it reported #57 and #58 in the original change of #3, long before anyone noticed them.
+- Also reported in all six runs on PR #62's commit, and still in `main`: `TimeUntilNextDay` reads the clock twice; if midnight falls between
+  the two, that night's refresh is skipped. A tiny window. Claude's thorough review had missed it.
