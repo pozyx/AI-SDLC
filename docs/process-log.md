@@ -19,3 +19,6 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   tests that don't exist. Should it check the claims in the stage files too? (#57, PR #62)
 - 2026-12-23: idea (Martin): unattended mode in a local session, e.g. for work that needs something only this machine has. It would
   need its own worktree, a push without a question, and the merge approval in chat, because the PR would be the user's own (Pass 5)
+- 2026-12-23: (Martin) a file path in chat became a link that opened "Couldn't find this file": the file was only on the PR's branch,
+  which isn't checked out here. "Naming files" should say: link to GitHub, on that branch, for a file that isn't in the
+  checkout (PR #62)
