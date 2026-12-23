@@ -9,6 +9,11 @@ paths:
   `github.reviewCheck`, default `claude-review`) **skips itself and reports success** when a PR changes a workflow file:
   the action only runs workflows identical to the default branch. On such PRs a green check is not a review: say so in
   `review.md`.
+- So **run a changed review prompt locally before merging it**: `claude -p "<the prompt>"` with the workflow's
+  `--allowedTools`, `--plugin-dir <the code-review plugin>` and `--output-format stream-json --verbose`, on a PR that
+  exists, with posting blocked (`--disallowedTools "Bash(gh pr comment *)" "Bash(gh pr review *)" "Bash(gh api *)"`).
+  Check in the output that the plugin's agents start and that nothing the review needs was denied. The next PR is the
+  first real run: check its log too (`modelUsage` lists every model that ran; only one means no agents).
 - In a workflow, an `ask` or `deny` rule in the project's `.claude/settings.json` wins over `--allowedTools`, and an
   `ask` nobody can answer is a denial. If Claude needs such a command's output, have an earlier step write it to a
   file, and tell Claude to read that file.
