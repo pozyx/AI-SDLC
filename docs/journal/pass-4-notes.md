@@ -1141,3 +1141,66 @@ rejected by Martin; one memory promoted to the plugin). Plugin version 0.3.1 →
 rounds under the new stopping rule: three real problems, then two small ones, then none. Checks green on 35020e4:
 `build-and-test`, `hook-tests`, `claude-review` (no issues). Next: a solo trial, to try the changes live.
 Approved for merge by Martin on 2026-12-22 (in chat)
+
+## Before trial pass 3: fixes in one go, PR #54 (2026-12-22)
+
+Martin wanted no more circles of trial, PR and trial: every known problem fixed first, one by one, then one last trial.
+sdlc 0.4.1, merged as `be77c00`. Four known points (every push reviewed by `claude-review`; the title back to `[review]`
+after a review fix; `[intent] #n` as soon as intent starts; `/sdlc:setup` with nothing to do shows the settings first,
+because Martin overlooked them under a long table), then what a read-through of the whole plugin and four code reviews
+found, mostly in `review-work`: when to ask for the merge approval, and where to resume after `/clear`.
+- **Title and status line** had separate logic for the start of intent and for the time after the merge: they differed in
+  7 of 20 steps. Martin: it's one feature, so it must be one trigger. Now both use `advance()` in `phase.py`, and a test
+  compares them after every step.
+
+## Trial pass 3, solo: #37 (2026-12-22/23)
+
+One trial session in the app, an idle terminal beside it for the status line, and the tutoring session, which only read
+and answered. PR #55, merged as `166a098` on 2026-12-23. Times are local.
+
+**What worked**
+- **Title and status line** changed together, at once, at every stage, also in the idle terminal: before `spec.md`
+  existed, before plan mode came on, and after Approve, `/clear` and "continue" at the verify gate. After the merge: `[done]`.
+- **Review order.** Four findings (docs and test gaps, no bugs), decided one by one and fixed together; the second
+  review found nothing; `verify.md` was approved again once, at the end. The title said `[verify]` for half a minute
+  meanwhile, rightly. `review.md` existed from the first finding on.
+- **`claude-review` on every push:** two pushes to PR #55 (`29e31e3`, `da357fb`), a review of each.
+- **`/sdlc:setup`** with nothing to do: one line, the settings, a pointer to the full check. Martin: fine.
+
+**What broke: `claude-review`, by PR #54.** It let Claude run one `gh api` command, but the project's `ask` rule for
+`gh api` wins over `--allowedTools`, and nobody can answer on GitHub. The check failed twice on #55. The trial session
+found the cause by running the prompt locally, and fixed it in PR #56 (0.4.2). PR #54 had tested the command alone, not the
+prompt, and a PR that changes the workflow can't test it.
+
+**The Stop hook held the wrong session.** It stopped the tutoring session five times in a row over the trial's red tests:
+it looked at the folder, not at who changed the code.
+
+## The closing PR (2026-12-23)
+
+sdlc 0.4.3. Martin agreed to each point.
+- **Stop hook:** holds only a session that changed code itself (`code_changes.py`).
+- **`claude-review` never found anything:** "No issues found" on all 36 PRs it commented on. Martin asked whether Sonnet was
+  too weak, and then why Opus never ran although the plugin's instructions name it for bugs. The second question led to the
+  cause: Sonnet, the main model, skipped the plugin's agents and read the diff alone. It had the tool and never tried.
+  Tested locally on PR 12 as it was before the timer fix, twice per variant, with nothing posted:
+
+  | Variant | Agents started | Findings | Time | Cost at API prices |
+  |---|---|---|---|---|
+  | As it was | 0, 0 | 1, 0 | 14–23 s | $0.19–0.22 |
+  | Prompt says the agents are required | 10, 10 | 2, 3 | 108–118 s | $1.21–1.40 |
+  | Opus as the main model, old prompt | 11, 6 | 2, 1 | 110–156 s | $1.70–2.23 |
+
+  The second one is in now. The known timer race was noticed by agents in all four runs with agents and dropped each
+  time as too narrow, so it stays a second look; `sdlc:code-reviewer` is the thorough one.
+- **Two bugs from that test**, still in the app: #57 (the Add button's cursor), #58 (midnight refresh when the clocks change).
+- **Process log:** all four open lines closed. Later pushes: reviewed, see above. Workflow changes: a rule in
+  `plugins/sdlc/rules/github.md` (run the prompt locally first). Light reviews: this fix. The `sessionTitle` output:
+  dropped (Martin), because the title works as it is.
+
+**Lessons**
+- A check that never finds anything needs a look at how it works, not only at its colour. This one was green for
+  almost three weeks.
+- Instructions name the agents, but the model decides whether to start them. The log shows which models ran.
+- Test what will run, the whole prompt with the project's settings, not the one command that changed.
+- Two sessions in one folder share its files, not their tasks: a hook has to know whose change it looks at.
+- Two outputs of one feature need one piece of logic. Tests that check each alone don't show that they differ.
