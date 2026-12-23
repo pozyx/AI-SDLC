@@ -76,3 +76,5 @@
 - Tried on a runner first, without Claude (throwaway branch): Chrome is preinstalled, `chrome-devtools-mcp` works headless. Limited to
   `http://localhost`, it also blocked Blazor's WebSocket, so the page showed but wouldn't have reacted; `ws://localhost` had to
   be allowed too. Then a typed task was added, and example.com stayed blocked.
+- `sdlc:code-reviewer` doubted that the run may start and stop the app and make the control copy. Rehearsed headless in auto mode with the
+  workflow's own arguments: app and control started, both driven in the browser, stopped and removed, no call denied.
