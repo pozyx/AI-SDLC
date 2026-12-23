@@ -58,6 +58,10 @@ Say it this way, in the user's terms, before asking about one:
 - **`@claude` on issues** (optional): someone with write access mentions `@claude` on an issue, and Claude does the whole
   work item on GitHub's servers with nobody in the chat, then opens a PR that a person approves. For small, clear items.
   It uses the subscription, and it runs with a token that can write to the repo: start it only on issues you have read.
+- **Maintenance check** (optional): on a schedule, Claude looks through the project on GitHub's servers and keeps what it
+  finds in one issue, the maintenance report. It changes no code, and its token couldn't. **How often** (default weekly)
+  and **what to look for** are yours: outdated or vulnerable packages, leftover TODOs, code no test covers, and any check of your
+  own in words. Each run uses the subscription.
 - **Required approvals** (`github.requiredApprovals`): how many people other than a PR's author must approve it on
   GitHub before it can merge. **0** (solo): you approve each merge in chat, and Claude records it in the work item's
   `review.md`. **1 or more** (team): a teammate's Approve on GitHub is the merge gate, and the ruleset also requires
@@ -248,8 +252,19 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    turns that off for Claude's own PRs only (proposed). The risk that remains: such a PR may carry code that a stranger's
    issue asked for, so someone reads it before starting another run on it. If they don't want that, remove the line
    and its comment: Claude then says that it couldn't test, and only the PR's CI does. Either way, after a push by Claude to an
-   open PR, GitHub may hold the checks until someone with write access starts them on the PR's page ("Approve and run").
+   open PR, GitHub may hold the checks until someone with write access starts them on the PR's page ("Approve workflows to run").
    That runs the PR's code too, so they read the change first. It works once the file is on `<default>`.
+
+   **Maintenance check** (optional, same secret): ask whether they want it. If yes, two questions: **how often** (weekly,
+   proposed; every night, for a large or busy project; monthly) and **what to look for** (all three checks, proposed; some of
+   them; plus any of their own). Fill in `${CLAUDE_PLUGIN_ROOT}/templates/github/claude-maintenance.yml` →
+   `.github/workflows/claude-maintenance.yml` as its first comment says, and leave that comment out. Create the label:
+   `gh label create maintenance --description "Findings of the maintenance check"`. Once the file is on `<default>`, offer a first
+   run by hand (`gh workflow run claude-maintenance.yml`). In a public repo GitHub turns schedules off after 60 days without
+   activity; say so. Both answers live in that file only (`cron` and `prompt`), so a later change, e.g.
+   `/sdlc:setup maintenance every night, only packages`, edits those two lines (a check
+   that needs another tool also needs its setup step and allow rule), and `/sdlc:setup no maintenance` removes the file. In the
+   `prompt` line, double an apostrophe (`''`): it stands in single quotes.
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
    workflow files needs the `workflow` scope on the `gh` token. Wait for the checks with `sdlc-pr-status <n>`. The merge
@@ -283,7 +298,9 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   template (diff, leaving out the template's leading `#` comment block, which only describes the template); the `@claude`
   workflow against its template filled in from the profile (the browser parts or the `restrict_untrusted_prs` line left out
   is a choice, not drift, and a re-run doesn't propose them again; not there, or without the plugin: **off**, it's optional; say whether
-  `restrict_untrusted_prs` is off for Claude's own PRs); the secret
+  `restrict_untrusted_prs` is off for Claude's own PRs); the
+  maintenance workflow the same way (not there: **off**; its schedule and checks are the project's choice: report them, they
+  aren't drift), and whether its label exists; the secret
   by name; the live ruleset against `<default>`'s file and profile ("Compare" in [ruleset.md](ruleset.md)).
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.
 

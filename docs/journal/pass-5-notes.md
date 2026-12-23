@@ -68,6 +68,8 @@
 - **Planned (Martin):** after the retro, one more unattended run to confirm its fixes, on #58 (the last open bug; the cursor on
   Add). It passes if: a commit per stage, red tests on their own (or it says why no test can show it), a spec about what the
   user sees, and no claim in `verify.md` that isn't true. One run; what is still wrong then is fixed or dropped, no series of trials.
+  It also has to show two fixes that GitHub hasn't proved yet: Claude uses the browser there, and, after one change asked on its PR,
+  it builds and tests on that PR.
 
 ## A browser for the GitHub run
 
@@ -90,3 +92,42 @@
   second midnight is picked.
 - Martin: whoever installs the plugin needs this security choice too, not only this repo. So `/sdlc:setup` now offers the `@claude`
   workflow (template) and asks about the loosened setting on its own; the README explains it.
+- PR #64 merged (80bab2f): browser, tests on Claude's own PRs, `@claude` in `/sdlc:setup`. Martin first asked who can start `@claude`
+  (only people with write access, but Claude reads what strangers wrote on the issue), then kept the exception.
+- "Approve and run" was hard to find: GitHub calls it **Approve workflows to run**, under "Awaiting approval" in the PR's upper right
+  corner. It starts the checks; the review form's **Approve** is the verdict.
+- PR #62: checks green after that click, Martin approved on GitHub, merged (8931fb6), #57 closed. `main`: 238 tests pass.
+- Checked before going on (Martin's request): every shortcoming so far is either fixed or a line in `docs/process-log.md`. The retro
+  also gets these notes: `/sdlc:retro docs/journal/pass-5-notes.md`.
+
+## Scheduled maintenance check
+
+- Order changed (Martin): the maintenance workflow before Auto-fix, so that Auto-fix has a real PR to work on.
+- He asked for its purpose first. **Decision (Martin):** weekly instead of nightly, and configurable in the plugin's setup, along with
+  the scope. So it's a skill (`/sdlc:maintenance`), a workflow template and two setup questions, not a prompt in this repo's workflow.
+- Design: one report issue with the label `maintenance`; a ticked line is settled and never reported again; nothing new, no change.
+  The run gets the job's own token (read code, write issues), not the Claude app's, so "changes no code" is a lock, not a request.
+- GitHub: schedules run only from the default branch, in UTC, may be late or skipped on the hour, and stop after 60 days without
+  activity in a public repo. Dependabot does the packages part without AI.
+- Rehearsed locally with a stand-in for `gh` (Sonnet): 101 s, $0.55, seven findings. Two checked by breaking the code: with
+  `/export.csv` gone, or the midnight timer not set again, all 238 tests still pass. One line number was wrong (`Program.cs:264` of 52
+  lines). Second run with one line ticked: 63 s, $0.56, issue untouched, and it noticed the wrong line number itself.
+- `sdlc:code-reviewer`: the token lock holds and strangers can't influence it, but six gaps in keeping the report (any issue with the label
+  counted as the report, a tick set during a run was lost, a check that couldn't run looked clean, a report closed by hand was undefined).
+  All fixed. Third rehearsal, with a closed report and an unrelated issue under the same label: right in both, 72 s, $0.57.
+
+## Auto-fix on PR #65
+
+- Docs: it reacts to failed checks, merge conflicts, and comments by **someone other than the PR's owner** who has push access or is a GitHub App.
+  So Martin can't play the commenting teammate from his own account; he played one who pushes a wrong change instead.
+- Martin asked whether it replaces our waiting script (it goes further: the whole life of the PR, not one push) and how to use it later
+  (switched on per PR; worth it when a PR stays open or others review it). Line for the retro.
+- First wake-up: `claude-review`'s "No issues found"; nothing to do.
+- Second: Martin's commit 7a89f8d ("Simplify the priority sorting", Low before High) turned `build-and-test` red. The app woke the session,
+  which found the commit, checked `docs/features.md` for the right order, restored it, ran all 238 tests and pushed, with no question asked.
+- Third, without planning it: `claude-review` (its own account, `claude[bot]`) left an inline comment on the same line, with the right cause and
+  a suggested fix. The app passed it on; the fix was already pushed, so the answer was a reply in the thread, which is now resolved. So
+  one mistake was caught twice, by the tests and by the review.
+- **Decision (Martin):** after opening a PR the plugin always asks whether to switch Auto-fix on. The other options were always on, and only when it
+  makes sense. Built at once (0.6.0), with a gap found on the way: Auto-fix never reports green checks, so the waiting
+  script now runs with Auto-fix on too (before, the plugin skipped it, and nothing would have led to the merge question).

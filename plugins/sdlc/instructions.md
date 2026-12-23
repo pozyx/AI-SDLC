@@ -59,10 +59,14 @@ both: from `<path>` → to `<path>`.
 
 ## PRs
 
+After opening a PR in the desktop app, always ask once: "Turn on Auto-fix for this PR?" (it wakes you on failed checks and
+comments, and you push clear fixes unasked). Recommend yes if it stays open or others review it. On a yes, switch it on with the
+app's tool, or say where: the PR's **⋯** menu in the Changes card.
+
 After opening a PR or pushing to it, wait for its checks with **one** background command, `sdlc-pr-status <n>` (no
 scheduled wake-ups). It waits up to 15 minutes, then shows the checks, the logs of failed jobs and the PR's comments
-and reviews; `--now` skips the wait. It only reads, so it runs without a prompt. Skip it when the app's Auto-fix is on
-for that PR (one watcher only). Never wait for human reviewers: their comments arrive through Auto-fix or the user.
+and reviews; `--now` skips the wait. It only reads, so it runs without a prompt. Run it with Auto-fix on too,
+which never reports green; a failure both report is handled once. Never wait for human reviewers: their comments arrive through Auto-fix or the user.
 Use it instead of `gh api` calls or digging in logs. This deliberately overrides the app's "don't watch CI" default.
 
 ## Process ideas

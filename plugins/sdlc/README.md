@@ -19,6 +19,7 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | `/sdlc:verify <n>` | Runs the build and tests, maps every AC to its tests, smoke-tests the running app on throwaway data, writes `verify.md` |
 | `/sdlc:review-work <n>` | Runs `sdlc:code-reviewer`, triages its findings with you, opens the PR, waits for the checks, writes `review.md`, merges on your approval (team mode: after a teammate's approval on GitHub and your go-ahead) |
 | `/sdlc:retro` | Reads the process log, reviews, recent work and auto memory; suggests what to change, add or remove; applies what you accept |
+| `/sdlc:maintenance` | Looks for outdated packages, leftover TODOs and missing tests, and keeps the findings in one issue; changes no code. Usually [on a schedule](#maintenance-check) |
 | `/sdlc:setup` | Sets a project up for the process; `/sdlc:setup check` reports what is missing or has drifted, `/sdlc:setup <what to change>` changes a setting (e.g. `back to solo`) |
 | agents | `sdlc:code-reviewer` (read-only, git only), `sdlc:test-writer` (tests from ACs, red first), `sdlc:codebase-explorer` (cheap "where is" lookups) |
 | hooks | See [Hooks](#hooks) |
@@ -26,7 +27,7 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | `instructions.md` | Always on, through the SessionStart hook: the chain, what counts as approval, the build, subagent routing, one question per message, process ideas |
 | `unattended.md` | Added after `instructions.md` in an [unattended run](#unattended-runs): what replaces the approvals in chat |
 | `rules/` | Path-scoped rules, added the first time a conversation touches a matching file: `work-items.md` (branches, gates, what a late change reopens), `github.md` |
-| `templates/` | For `/sdlc:setup`: the Claude review workflow, the `@claude` workflow, a ruleset, a CI workflow, and skeletons of the process docs |
+| `templates/` | For `/sdlc:setup`: the Claude review workflow, the `@claude` workflow, the maintenance workflow, a ruleset, a CI workflow, and skeletons of the process docs |
 
 Gates are approved in chat: only a clear "approve" in your own message counts, and Claude writes
 `Status: approved by <you> on <date> (in chat)` into the file. Each gate offers **Approve and start <next stage>** and
@@ -51,12 +52,23 @@ itself opened, and only those; otherwise it couldn't build or test when asked fo
 a stranger's issue asked for, so read it before starting another run on it. Setup asks about this setting on its own.
 
 After Claude pushes to an open PR, GitHub may hold its checks until someone with write access starts them on the PR's page
-("Approve and run"). That runs the PR's code too, so read the change first. It isn't the review approval.
+("Approve workflows to run"). That runs the PR's code too, so read the change first. It isn't the review approval.
 
 It runs with a token that can write to the
 repo, and issue text can carry instructions from strangers: only people with write access should be able to start it, on
 issues they have read. That it doesn't merge is a rule for Claude, not a lock; for a lock, have the ruleset require an
 approval. Never set the variable on a developer's machine: it switches off the approvals in chat.
+
+## Maintenance check
+
+`/sdlc:setup` offers a workflow that runs `/sdlc:maintenance` on a schedule and asks how often (default weekly) and what to look
+for: `packages`, `todos`, `tests`, and checks of your own in words. To change it later:
+`/sdlc:setup maintenance every night, only packages`. By hand: `/sdlc:maintenance` in a session, or the workflow from the Actions tab.
+
+There is one report issue at a time, labelled `maintenance`. Tick a line when it's done or not worth doing, and it isn't reported
+again. Closing the report settles everything in it. A run changes the issue only when a finding is new, gone or wrong, or a check
+couldn't run, so silence is good news; that it ran shows in the Actions tab.
+The workflow's token can write issues but no code. GitHub turns schedules off in a public repo after 60 days without activity.
 
 ## Phase in the title
 
