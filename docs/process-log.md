@@ -22,3 +22,12 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-23: (Martin) a file path in chat became a link that opened "Couldn't find this file": the file was only on the PR's branch,
   which isn't checked out here. "Naming files" should say: link to GitHub, on that branch, for a file that isn't in the
   checkout (PR #62)
+- 2026-12-23: after Claude pushed to its open PR, `sdlc-pr-status` said only "no checks reported", though GitHub held them
+  (`action_required`). It should say so and give the PR's link and the button's name, "Approve workflows to run"; Martin looked for it
+  for a while and took the review form's Approve for it (PR #62)
+- 2026-12-23: `verify.md` was merged with AC7 and AC8 still "Not run, open until CI is green". CI ran them, but in an unattended item
+  nobody closes such a line afterwards (#57, PR #62)
+- 2026-12-23: (Martin) how do you see that an unattended run is stuck? Its comment shows finished or failed, but a run that hangs just
+  looks busy until the 90-minute limit; only the Actions page shows it (#57)
+- 2026-12-23: `/sdlc:setup` offers the `@claude` workflow since 0.5.1, but nobody has run setup with it yet; only the filled-in
+  template was checked (PR #64)

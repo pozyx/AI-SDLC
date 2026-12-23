@@ -68,6 +68,8 @@
 - **Planned (Martin):** after the retro, one more unattended run to confirm its fixes, on #58 (the last open bug; the cursor on
   Add). It passes if: a commit per stage, red tests on their own (or it says why no test can show it), a spec about what the
   user sees, and no claim in `verify.md` that isn't true. One run; what is still wrong then is fixed or dropped, no series of trials.
+  It also has to show two fixes that GitHub hasn't proved yet: Claude uses the browser there, and, after one change asked on its PR,
+  it builds and tests on that PR.
 
 ## A browser for the GitHub run
 
@@ -95,3 +97,5 @@
 - "Approve and run" was hard to find: GitHub calls it **Approve workflows to run**, under "Awaiting approval" in the PR's upper right
   corner. It starts the checks; the review form's **Approve** is the verdict.
 - PR #62: checks green after that click, Martin approved on GitHub, merged (8931fb6), #57 closed. `main`: 238 tests pass.
+- Checked before going on (Martin's request): every shortcoming so far is either fixed or a line in `docs/process-log.md`. The retro
+  also gets these notes: `/sdlc:retro docs/journal/pass-5-notes.md`.
