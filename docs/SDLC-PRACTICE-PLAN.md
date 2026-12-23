@@ -207,6 +207,7 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   (Auto memory is off from Pass 0 to Pass 3, so all instructions are tracked.)
   Auto memory goes on at the start of 4a, so it has time to collect. The triage is part of `/retro`, not a
   `/triage-memory` skill of its own; its main run is at the end of 4b.
+  **Decided** (Martin, 2026-12-23): it was worth it and stays on. Write-up: `docs/journal/pass-4.md`.
 - **Living product docs** (Martin, Pass 4): the specs describe *changes*, so nothing says what the app does *now*,
   and the README has already drifted. Three audiences, three documents, scaled to the project (one page each here; a
   hierarchy of pages for a complex app):
@@ -328,6 +329,8 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   links to the real PRs and commits), plus `equivalents.md` (Copilot / Codex).
 - Optional: a slide deck in Markdown (e.g. Marp) made from the guide.
 - The README becomes the entry point: what the repo is, how to reset to `v0` and run the passes again.
+- **Decide the course's shape first** (Martin, Pass 4 journal; an idea, not a decision): Pass 4 was very long, with many
+  rounds. Redesign the passes for the guide, maybe open-ended instead of a fixed number.
 
 ## 9. Repo layout (target)
 

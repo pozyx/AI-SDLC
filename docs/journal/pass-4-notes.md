@@ -1192,7 +1192,7 @@ sdlc 0.4.3. Martin agreed to each point.
 
   The second one is in now. The known timer race was noticed by agents in all four runs with agents and dropped each
   time as too narrow, so it stays a second look; `sdlc:code-reviewer` is the thorough one.
-- **Two bugs from that test**, still in the app: #57 (the Add button's cursor), #58 (midnight refresh when the clocks change).
+- **Two bugs from that test**, still in the app: #57 (midnight refresh when the clocks change), #58 (the Add button's cursor).
 - **Process log:** all four open lines closed. Later pushes: reviewed, see above. Workflow changes: a rule in
   `plugins/sdlc/rules/github.md` (run the prompt locally first). Light reviews: this fix. The `sessionTitle` output:
   dropped (Martin), because the title works as it is.
