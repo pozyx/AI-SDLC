@@ -1,0 +1,30 @@
+diff --git a/src/TodoApp/Components/Pages/Home.razor b/src/TodoApp/Components/Pages/Home.razor
+index 9e360e4..b4affec 100644
+--- a/src/TodoApp/Components/Pages/Home.razor
++++ b/src/TodoApp/Components/Pages/Home.razor
+@@ -214,18 +214,18 @@
+ 
+     private ITimer? midnightTimer;
+ 
+-    // Overdue status only changes when a new day starts, so re-render then (AC12), and re-arm for the next day.
+     private volatile bool disposed;
+ 
+-    private void ScheduleMidnightRefresh()
++    // Overdue status only changes when a new day starts, so re-render then (AC12).
++    private void ScheduleMidnightRefresh() =>
++        midnightTimer = Clock.CreateTimer(_ => OnMidnight(), null, Todos.TimeUntilNextDay(), Timeout.InfiniteTimeSpan);
++
++    private void OnMidnight()
+     {
+-        midnightTimer?.Dispose();
+-        midnightTimer = Clock.CreateTimer(_ =>
++        if (!disposed)
+         {
+-            if (disposed) return;
+             _ = InvokeAsync(StateHasChanged);
+-            ScheduleMidnightRefresh();
+-        }, null, Todos.TimeUntilNextDay(), Timeout.InfiniteTimeSpan);
++        }
+     }
+ 
+     public void Dispose()

@@ -42,3 +42,7 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   addition needs something removed, or the unattended part moved elsewhere (PR #65)
 - 2026-12-24: the same maintenance check gives very different depth: 8 turns on GitHub against 13 to 16 in rehearsals, with three known
   test gaps missed and major updates listed as "small". Say in the report how deep it looked, ask for more, or use Opus? (issue #66)
+- 2026-12-24: eval of `sdlc:code-reviewer`: 15 of 15 mistakes in code found, but claims in the stage files only 1 or 2 of 3 (`evals/code-reviewer/README.md`).
+  Fix: a check of its own that every test a stage file names exists and does what the file says. Then run the eval again
+- 2026-12-24: the reviewer found nothing in the real run of #57 and something in 3 of 3 eval runs on the same commit. Should the
+  prompt it gets be fixed (one neutral sentence), instead of whatever Claude writes?
