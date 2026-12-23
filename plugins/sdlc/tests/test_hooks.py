@@ -25,7 +25,8 @@ TMP = tempfile.TemporaryDirectory()
 BASE = os.path.realpath(TMP.name)
 CONFIG = os.path.join(BASE, "claude-config")
 os.makedirs(CONFIG)
-ENV = {**os.environ, "CLAUDE_CONFIG_DIR": CONFIG, "CLAUDE_PLUGIN_DATA": os.path.join(BASE, "plugin-data")}
+ENV = {**{k: v for k, v in os.environ.items() if k != "SDLC_UNATTENDED"}, "CLAUDE_CONFIG_DIR": CONFIG,
+       "CLAUDE_PLUGIN_DATA": os.path.join(BASE, "plugin-data")}
 sys.path.insert(0, HOOKS)
 
 
@@ -690,6 +691,12 @@ def context_cases():
     yield "${CLAUDE_PLUGIN_ROOT}" not in out and os.path.join(PLUGIN, "rules", "work-items.md") in out, \
         "      Start plugin path filled in"
     yield len(out) < 10000, f"      Start under the 10,000-character cap ({len(out)})"
+    yield "# Unattended run" not in out, "      Start with a user: nothing about unattended runs"
+    for value, want in [("1", True), ("true", True), ("0", False), ("", False)]:
+        got = run("session_context.py", {"cwd": REPO, "source": "startup"}, REPO, {"SDLC_UNATTENDED": value}).stdout
+        yield ("# Unattended run" in got) == want and "# The sdlc process" in got, \
+            f"      Start SDLC_UNATTENDED={value!r}: {'added' if want else 'left out'}"
+        yield len(got) < 10000, f"      Start SDLC_UNATTENDED={value!r} under the 10,000-character cap ({len(got)})"
     yield "No project profile" in run("session_context.py", {"cwd": BARE}, BARE).stdout, "      Start no profile: says so"
     yield "can't be used" in run("session_context.py", {"cwd": BROKEN}, BROKEN).stdout, "      Start bad profile: says so"
     repo = make_repo("sub", {"sealedPaths": [SEALED], "commands": {"build": "make", "test": "make test"},
@@ -720,6 +727,8 @@ def phase_cases():
         ({"verify": ok}, "verify ✓"), ({"review": "# R\n\nPR: #9\n"}, "review"),
         ({"review": "# R\n\nApproved for merge by A on 2026-12-15\n"}, "done"),
         ({"verify": "# X\n\nStatus: re-approved by A on 2026-12-20 (in chat)\n"}, "done"),  # the likely slip
+        ({"verify": "# X\n\nStatus: unattended, to be approved with the PR\n"}, "done"),  # a CI run did the stage
+        ({"spec": "# X\n\nStatus: unattended, to be approved with the PR\n"}, "done"),
         ({"spec": draft}, "spec"),  # a late change sends an earlier stage back to draft
         ({"spec": "# X\n\nStatus: not approved yet\n"}, "spec"),
         ({"spec": "# X\n\nStatus:\napproved by A\n"}, "spec"),  # "approved" on the next line isn't the Status line

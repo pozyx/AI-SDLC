@@ -12,12 +12,17 @@ on:
 
 jobs:
   claude:
+    # Only the repo's own people. The action checks for write access too, but the steps before it already run the code.
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+        github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association) &&
+      ((github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))))
     runs-on: ubuntu-latest
+    # A whole work item in one run takes a while; the limit stops one that hangs.
+    timeout-minutes: 90
     permissions:
       contents: write
       pull-requests: write
@@ -28,11 +33,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # the sdlc plugin compares branches: review gate, earlier runs' branches
+
+      # The Stop hook runs the tests, so every run needs the SDK.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore
 
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1
+        env:
+          # The sdlc plugin then runs the stages without approvals in chat: the PR is the gate (plugins/sdlc/unattended.md).
+          SDLC_UNATTENDED: '1'
+          # The action stops at Claude's first result, also with a helper agent still running in the background.
+          # https://github.com/anthropics/claude-code-action/issues/1852
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
@@ -40,11 +61,16 @@ jobs:
           additional_permissions: |
             actions: read
 
-          # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
-          # prompt: 'Update the pull request description to include a summary of changes.'
+          # The process plugin, from this repo's default branch. Not './': on a PR that would run the PR's own hooks here.
+          plugin_marketplaces: 'https://github.com/pozyx/AI-SDLC.git'
+          plugins: 'sdlc@ai-sdlc'
 
-          # Optional: Add claude_args to customize behavior and configuration
-          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
-          # or https://code.claude.com/docs/en/cli-reference for available options
-          # claude_args: '--allowed-tools Bash(gh pr *)'
+          # Like the plugin's work-item branches, e.g. 57-overdue-tasks-are-marked-an
+          branch_name_template: '{{entityNumber}}-{{description}}'
 
+          # No `prompt:` here: with one, the action no longer answers the comment that mentions @claude.
+          # The allow rules in .claude/settings.json don't count in a folder that nobody has marked as trusted, so the
+          # commands every run needs are here. Not available: what needs someone in the chat, and merging or approving a PR.
+          claude_args: >-
+            --allowedTools "Skill(sdlc:intent),Skill(sdlc:spec),Skill(sdlc:plan-work),Skill(sdlc:verify),Skill(sdlc:review-work),Bash(dotnet build *),Bash(dotnet test *),Bash(dotnet format *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git fetch origin *),Bash(git merge --no-edit *),Bash(git branch *),Bash(git rev-parse *),Bash(git show *),Bash(git merge-base *),Bash(git ls-files *),Bash(gh issue view *),Bash(gh pr view *),Bash(gh pr list *),Bash(gh pr checks *),Bash(gh pr create *),Bash(gh issue comment *)"
+            --disallowedTools "EnterPlanMode,AskUserQuestion,Bash(gh pr merge *),Bash(gh pr review *)"

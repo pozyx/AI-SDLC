@@ -17,7 +17,7 @@ Its phase is the first stage not done yet, or the last one done while the next s
                        origin/<default> as the last fetch saw it (review-work merges with --merge and then pulls)
 
 "Approved" is a Status line starting with "approved" or "re-approved" (the rule writes "approved" for both; the
-second is the likely slip, retro 2026-12-20).
+second is the likely slip, retro 2026-12-20), or with "unattended": a CI run did that stage, and the PR is its gate.
 
 A stage that has started but has no file yet: phase_title.py notes when a stage's skill starts (mark_started()), and
 label() then shows that stage instead of "intent ✓", "spec ✓", "build" or "verify ✓". Only the stage due next counts;
@@ -50,7 +50,7 @@ from plugin_rules import state_dir
 STAGES = ("intent", "spec", "plan")
 DUE_NEXT = {"intent ✓": "spec", "spec ✓": "plan", "build": "verify", "verify ✓": "review"}
 STARTED_FILE = "sdlc-started.json"
-APPROVED = re.compile(r"^Status:[ \t]*(re-)?approved\b", re.IGNORECASE | re.MULTILINE)
+APPROVED = re.compile(r"^Status:[ \t]*(?:(?:re-)?approved|unattended)\b", re.IGNORECASE | re.MULTILINE)
 MERGE_OK = re.compile(r"^Approved for merge\b", re.IGNORECASE | re.MULTILINE)
 ON_GITHUB = re.compile(r"^Merge approval:[ \t]*on GitHub\b", re.IGNORECASE | re.MULTILINE)
 

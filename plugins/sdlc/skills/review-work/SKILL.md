@@ -14,7 +14,8 @@ is approved. Here the reviewers are the `sdlc:code-reviewer` agent (before the P
 project has one (its check is the profile's `github.reviewCheck`, default `claude-review`). Who approves the merge
 depends on the profile's `github.requiredApprovals`: **solo** (0 or missing), the user, in chat; **team** (1 or more),
 teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
-`${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`). A hook enforces part of it: `gh pr create` is denied until a
+`${CLAUDE_PLUGIN_ROOT}/rules/work-items.md`). An item whose files say `Status: unattended` follows the team path with 1
+approval, also in a solo project. A hook enforces part of it: `gh pr create` is denied until a
 `sdlc:code-reviewer` review covers everything outside the review-free paths (profile `paths.reviewFree`, default
 `docs/`).
 
@@ -121,7 +122,7 @@ teammates with GitHub's Approve, then the user gives the go-ahead ("Gates" in
        <date>" line), in the same push, since a later push would need yet another approval. It goes through step 5
        and then needs a new approval: re-request the reviewers (`--add-reviewer` again) and stop as in step 7.
      - Count the reviewers standing at `APPROVED` with that review's `commit.oid` = `headRefOid`. A dismissed
-       approval, or one on an older commit, counts as none. Fewer than `github.requiredApprovals`: re-request those
+       approval, or one on an older commit, counts as none. Fewer than `github.requiredApprovals` (1 for an unattended item): re-request those
        still to approve who aren't in `reviewRequests` (e.g. after a fix), say who they are, and stop.
      - Enough: check that the checks on that commit passed (`sdlc-pr-status <n> --now`). Then ask "PR #<n> is
        approved by <reviewers> on <short sha>. Merge?" Offer **Merge** and **Not yet**, then stop. A clear "merge" in

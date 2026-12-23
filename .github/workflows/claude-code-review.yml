@@ -60,8 +60,9 @@ jobs:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Review commits that @claude pushes to a PR (actor github-actions[bot]). Explicit name, never '*'.
-          allowed_bots: 'github-actions[bot]'
+          # Review commits that @claude pushes to a PR (actor github-actions[bot]) and PRs it opens (claude[bot]).
+          # Explicit names, never '*'.
+          allowed_bots: 'github-actions[bot],claude[bot]'
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
           # The plugin skips a PR it finds trivial, or one Claude has already commented on. Here every push needs a

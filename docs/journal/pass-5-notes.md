@@ -1,0 +1,46 @@
+# Pass 5: raw notes (input for pass-5.md)
+
+## Start (2026-12-23)
+
+- `claude-review` with its agents works on GitHub: on PR #60 Sonnet, Haiku and Opus all ran (95 s, $0.82 at API prices).
+  Closes the open item from pass-4.md.
+- Order: issue → PR by `@claude`, late comment with Auto-fix, nightly workflow, evals, and the big retro **last**, so that it
+  covers the other steps too (the plan has it before the evals).
+
+## Issue → PR by `@claude`: design
+
+- Martin asked what it is for: is it part of normal development, or optional? Answer: an extra way in, for small and clear
+  items; new features and unclear work stay with a person driving.
+- Decision (Martin): **one gate, the PR**; `@claude` runs every stage in one go. The agent opens the PR itself, because
+  GitHub doesn't let an author approve their own PR, but Martin can approve Claude's.
+- His question "what if something is unclear?": small doubts become assumptions listed in the PR; with a real one it asks
+  on the issue and stops, and the answer (a new mention) starts a new run.
+- So the plugin gets an **unattended mode** (0.5.0): `plugins/sdlc/unattended.md`, added by the SessionStart hook only when
+  `SDLC_UNATTENDED=1`, which only the workflow sets.
+
+## Docs and the action's source (claude-code-action v1, bbf0250)
+
+- By default `@claude` pushes a branch and links to a prefilled PR page; the docs name no switch for opening the PR.
+- A `prompt:` input turns off the answer to a mention (agent mode), so the instructions come through the plugin's hook.
+- Every new mention on an issue starts a **new branch** from `main`, and the run can push only to that one. An unattended
+  run therefore first merges the branch an earlier run left.
+- `plugin_marketplaces` also takes a local path, but on a PR that would run the PR's version of our hooks with the secrets
+  there. We use the repo's Git URL, i.e. `main`.
+- `claude-review` refuses PRs opened by a bot unless it's in `allowed_bots`: added `claude[bot]`.
+
+## Tried locally before the PR (headless, throwaway clones)
+
+- The hook's text arrives and is understood: status line, no plan mode, PR as the only gate.
+- With an issue it couldn't read, it left a draft, wrote its questions and stopped, without guessing.
+- Two things a runner would have hit: `permissions.allow` in `.claude/settings.json` is ignored in a folder that isn't trusted,
+  and the `sdlc` skills need an allow rule. Both are now in `claude.yml`.
+- The first two stages on #58 ran in a row, with the right status line, clear ACs and its assumptions listed.
+
+## Review of the branch (`sdlc:code-reviewer`)
+
+- Fixed: a second run could only fast-forward to the first one's branch, which fails once `main` has moved (now a merge);
+  the PR didn't request its reviewer; a later session would have counted 0 needed approvals; a change asked on the PR
+  skipped the spec and docs; strangers' comments could start the steps before the action's own check.
+- Rejected: "the action makes the full clone shallow again" (its source keeps a full history).
+- Accepted and written down: the run's token could merge without an approval, because the ruleset requires none (solo:
+  Martin couldn't approve his own PRs otherwise). The run is told not to, and `gh pr merge` is off.
