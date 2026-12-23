@@ -85,9 +85,9 @@ jobs:
           # The allow rules in .claude/settings.json don't count in a folder that nobody has marked as trusted, so the
           # commands every run needs are here. Not available: what needs someone in the chat, and merging or approving a PR.
           # Opus: the main model does most of the work, and nobody corrects it halfway. The plugin's agents name their own.
-          # The browser may open only the app on this machine (ws: is Blazor's live connection), no other site.
+          # The browser may open only the app on this machine (ws: is for its live connections), no other site.
           claude_args: >-
             --model opus
             --mcp-config '{"mcpServers":{"chrome-devtools":{"command":"chrome-devtools-mcp","args":["--headless","--isolated","--usageStatistics=false","--allowedUrlPattern","http://localhost:*/*","--allowedUrlPattern","ws://localhost:*/*"]}}}'
-            --allowedTools "mcp__chrome-devtools,Bash(kill *),Bash(git worktree add *),Bash(git worktree remove *),Skill(sdlc:intent),Skill(sdlc:spec),Skill(sdlc:plan-work),Skill(sdlc:verify),Skill(sdlc:review-work),{{commands}},Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git fetch origin *),Bash(git merge --no-edit *),Bash(git branch *),Bash(git rev-parse *),Bash(git show *),Bash(git merge-base *),Bash(git ls-files *),Bash(gh issue view *),Bash(gh pr view *),Bash(gh pr list *),Bash(gh pr checks *),Bash(gh pr create *),Bash(gh issue comment *)"
+            --allowedTools "mcp__chrome-devtools,Bash(ss -ltnp *),Bash(kill *),Bash(git worktree add *),Bash(git worktree remove *),Skill(sdlc:intent),Skill(sdlc:spec),Skill(sdlc:plan-work),Skill(sdlc:verify),Skill(sdlc:review-work),{{commands}},Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git fetch origin *),Bash(git merge --no-edit *),Bash(git branch *),Bash(git rev-parse *),Bash(git show *),Bash(git merge-base *),Bash(git ls-files *),Bash(gh issue view *),Bash(gh pr view *),Bash(gh pr list *),Bash(gh pr checks *),Bash(gh pr create *),Bash(gh issue comment *)"
             --disallowedTools "EnterPlanMode,AskUserQuestion,Bash(gh pr merge *),Bash(gh pr review *)"

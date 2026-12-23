@@ -246,8 +246,10 @@ committed). Look for an existing `statusLine` in `~/.claude/settings.json`, `.cl
    on its own, `restrict_untrusted_prs`: on a PR by someone without write access, the action blocks every command that runs
    its code. It counts Claude as such, so when asked for a change on a PR it opened, Claude couldn't build or test. The template
    turns that off for Claude's own PRs only (proposed). The risk that remains: such a PR may carry code that a stranger's
-   issue asked for, so someone reads it before starting another run on it. If they don't want that, remove the line:
-   Claude then says that it couldn't test, and the PR's CI does. It works once the file is on `<default>`.
+   issue asked for, so someone reads it before starting another run on it. If they don't want that, remove the line
+   and its comment: Claude then says that it couldn't test, and only the PR's CI does. Either way, after a push by Claude to an
+   open PR, GitHub may hold the checks until someone with write access starts them on the PR's page ("Approve and run").
+   That runs the PR's code too, so they read the change first. It works once the file is on `<default>`.
 3. **Commit and PR.** Commit the setup's files on the branch (ask first). Offer the PR: `sdlc:code-reviewer` reviews the
    branch first (the review gate holds `gh pr create` until a review covers it), then push and `gh pr create`. Pushing
    workflow files needs the `workflow` scope on the `gh` token. Wait for the checks with `sdlc-pr-status <n>`. The merge
@@ -279,7 +281,8 @@ setup would write) or **off** (a guard that doesn't run, and why), and what to d
   the process docs.
 - **GitHub:** the CI runs the profile's commands under the profile's check name; the review workflow against the
   template (diff, leaving out the template's leading `#` comment block, which only describes the template); the `@claude`
-  workflow against its template the same way (not there, or without the plugin: **off**, it's optional; say whether
+  workflow against its template filled in from the profile (the browser parts or the `restrict_untrusted_prs` line left out
+  is a choice, not drift, and a re-run doesn't propose them again; not there, or without the plugin: **off**, it's optional; say whether
   `restrict_untrusted_prs` is off for Claude's own PRs); the secret
   by name; the live ruleset against `<default>`'s file and profile ("Compare" in [ruleset.md](ruleset.md)).
 - **The plugin:** its version (`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`) and where it loads from.

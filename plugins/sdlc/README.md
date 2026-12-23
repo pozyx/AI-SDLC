@@ -50,6 +50,9 @@ that runs its code (`restrict_untrusted_prs`), and it counts Claude as such. The
 itself opened, and only those; otherwise it couldn't build or test when asked for a change there. Such a PR may carry code that
 a stranger's issue asked for, so read it before starting another run on it. Setup asks about this setting on its own.
 
+After Claude pushes to an open PR, GitHub may hold its checks until someone with write access starts them on the PR's page
+("Approve and run"). That runs the PR's code too, so read the change first. It isn't the review approval.
+
 It runs with a token that can write to the
 repo, and issue text can carry instructions from strangers: only people with write access should be able to start it, on
 issues they have read. That it doesn't merge is a rule for Claude, not a lock; for a lock, have the ruleset require an
