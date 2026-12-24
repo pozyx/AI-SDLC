@@ -323,7 +323,7 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   the idea of "continuous evals" without building infrastructure. The full evals course comes later
   in the API track.
 - **Completeness check of the plugin** (Martin, retro 2026-12-24): is anything significant missing? Step 2 of "The road to the end" below. Scope
-  *(proposal, to be agreed before it starts)*:
+  (agreed with Martin, 2026-12-24; result: [completeness-check.md](completeness-check.md)):
   1. **Every file of the plugin, read in full:** mistakes, contradictions between files, anything personal, tied to one technology or to this course.
   2. **Every claim in the README:** what proves it (a test, an eval, a real run)? What was never tried?
   3. **Every promise we made:** this plan and all retro records. Is it there, did the fix hold, was what's missing left out on purpose?
