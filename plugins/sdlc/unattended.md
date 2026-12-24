@@ -15,8 +15,9 @@ wins over the instructions above and the skills. The user has one gate: the pull
   counts as approved wherever a skill checks for that.
 - **Branch:** use the one you were started on, whatever its name. If an earlier run left an unmerged branch for this
   issue on GitHub (`<n>-*` or `claude/issue-<n>-*`), merge the newest one first (`git merge --no-edit origin/<branch>`) and continue from its files.
-- **Commit and push** with the commands the run's prompt gives you; push after every stage, because the machine is
-  thrown away at the end.
+- **Commit and push** with the commands the run's prompt gives you. The intent, the spec, the plan, the red tests and the
+  code are **separate commits**, each pushed before the next one is started: nobody watches, so the history is the only
+  proof of the order, and the machine is thrown away at the end.
 - **Plan:** no plan mode. Write `plan.md` directly, and change no code before it is committed.
 - **Verify:** with browser tools, do the smoke test as the skill says. Start the app with
   `<command> > <log file> 2>&1 &`, because background tasks are off, and stop it afterwards by the process that listens on its port (`ss -ltnp`; `$!` can be another one). A browser step you can't run gets the result "Not run (unattended)", never Pass. If a stage fails and you

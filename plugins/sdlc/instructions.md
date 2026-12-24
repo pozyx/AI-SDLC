@@ -29,7 +29,9 @@ in the project profile `.claude/sdlc.json`.
 1. Follow the plan's steps in order. Tests first: `sdlc:test-writer` writes them from the spec's ACs; for a bug, a
    test that reproduces it, red before the fix.
 2. Commit the red tests **on their own**, before the code, so the history shows they came first. Do it in the same
-   turn as the code that makes them pass: the Stop hook won't let a turn end on red tests.
+   turn as the code that makes them pass: the Stop hook won't let a turn end on red tests. A test added or changed after
+   that commit is run once against the code without the fix too, in a scratch copy; if that can't be done, `verify.md`
+   says "not seen red" and why.
 3. Then the code, step by step. Update the product docs on the same branch when behaviour changes.
 4. Build and tests green (the profile's commands) before saying a step is done. Then `/sdlc:verify`.
 
