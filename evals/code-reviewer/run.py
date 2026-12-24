@@ -9,7 +9,10 @@ import argparse, concurrent.futures, json, os, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ME = ("-c", "user.name=Dev", "-c", "user.email=dev@example.com")
-PLUGIN = os.path.join(os.path.dirname(ROOT), "ai-sdlc-plugin", "plugins", "sdlc")  # a checkout next to this one
+# By default the plugin's checkout next to this repo's main one, also when this runs in a worktree.
+MAIN = os.path.dirname(subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, check=True,
+                                      capture_output=True, text=True).stdout.strip())
+PLUGIN = os.path.join(os.path.dirname(MAIN), "ai-sdlc-plugin", "plugins", "sdlc")
 SEALED = json.load(open(os.path.join(ROOT, ".claude", "sdlc.json"))).get("sealedPaths", [])
 
 TASK = """Start the agent sdlc:code-reviewer once, with exactly the text between the lines as its prompt, and wait for it. Add nothing

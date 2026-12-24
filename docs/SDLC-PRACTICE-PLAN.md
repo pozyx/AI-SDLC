@@ -97,8 +97,8 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 *where* a gate lives: where GitHub can record and enforce it, GitHub is the record (in a team: the reviewer's
 PR Approve); where it can't, it's an explicit line in the file. Intent, spec, plan and verify come before any PR, and
 a PR author can't approve their own PR, so here all gates are lines in the files, and the merge line must
-reach the PR branch before the merge. Details: the sdlc plugin's `rules/work-items.md` (in `plugins/sdlc/` since
-Pass 4b).
+reach the PR branch before the merge. Details: the sdlc plugin's `rules/work-items.md` (in the plugin since Pass 4b, now in
+[its own repo](https://github.com/pozyx/ai-sdlc-plugin)).
 
 Start with plain templates in `docs/templates/`. In Pass 4 they become skills. Doing it by hand first
 and automating it second is part of the lesson.
