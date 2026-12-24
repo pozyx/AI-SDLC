@@ -322,6 +322,20 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   workflow catches them. Record the hit rate and rerun it after changing the reviewer prompt. Show
   the idea of "continuous evals" without building infrastructure. The full evals course comes later
   in the API track.
+- **Completeness check of the plugin** (Martin, retro 2026-12-24): is anything significant missing? Thorough enough to release 1.0 with
+  confidence. Its scope is agreed with Martin before it starts; the proposal to start from:
+  - first write down what "good enough for 1.0" means, because there is always something to improve;
+  - against this plan: is everything there, and is what's left out left out on purpose?
+  - against the plugin's README: what proves each claim (test, eval, real run), and what was never tried?
+  - as a new user: install it in an empty throwaway repo and run `/sdlc:setup`, the `@claude` workflow included;
+  - real situations the process doesn't cover, e.g. an urgent fix, undoing a merged change, dropping an item halfway;
+  - all retro records: did the earlier fixes hold?
+  - the path after 1.0: how ideas, bugs and new versions are handled.
+
+  It gives one list; each finding is "must be in 1.0" or "not needed". The must-haves are fixed in one PR.
+- **Order to the end** (Martin, 2026-12-24; can still change): the retro → one more unattended run, on #58, to confirm its fixes → the
+  completeness check → the must-haves, then plugin **1.0** → `docs/journal/pass-5.md` → Pass 6. The learning material comes last, when
+  the plugin is final.
 
 ### Pass 6: learning material
 - Open `docs/.answers/planted-bugs.md`. Did everything get found?
