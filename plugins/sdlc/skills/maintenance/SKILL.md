@@ -58,7 +58,7 @@ Tick a line when it's done or not worth doing: it won't be reported again.
 ## <Packages | TODOs | Tests | the project's own check>
 - [ ] **<finding in a few words>** (`<file>:<line>` or package and versions): <why it matters, and what to do>
 
-Looked at: <the code files read for the tests check; whole folders by name>
+Looked at: <the code files read for the tests check; whole folders by name; leave this line out when that check didn't run>
 Not checked: <check or files, and why; leave this line out when everything ran>
 ```
 
@@ -74,4 +74,5 @@ Compare what you found with the report. A check that couldn't run is something t
 - Give the body on standard input (`<<'EOF'`), not through a file. If the label doesn't exist (`gh label list --search maintenance`),
   create it first: `gh label create maintenance --description "Findings of the maintenance check"`.
 
-End with a summary of a few lines: what was checked, what is new, what is gone, and the issue's link.
+End with a summary of a few lines: what was checked, what this run looked at (always, since the issue may show an earlier run's
+list), what is new, what is gone, and the issue's link.

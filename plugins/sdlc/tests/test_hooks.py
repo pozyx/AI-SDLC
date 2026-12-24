@@ -287,7 +287,7 @@ case "$1 $2" in
   "pr checks")
     if [[ " $* " == *" --json "* ]]; then [[ $FAKE_GH_MODE == fail ]] && echo 222; exit 0; fi
     case $FAKE_GH_MODE in
-      green) [[ " $* " == *" --watch "* ]] && exit 0; printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0 ;;
+      green|partheld) [[ " $* " == *" --watch "* ]] && exit 0; printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0 ;;
       fail) printf 'build\tfail\t1s\thttps://x/job/222\t\n'; exit 1 ;;
       pending|slow) [[ " $* " == *" --watch "* ]] && sleep 30; printf 'build\tpending\t0\thttps://x/job/333\t\n'; exit 8 ;;
       late)  # a second check registers after the first watch ended (PR #43): pending until the second watch
@@ -306,7 +306,7 @@ case "$1 $2" in
     else echo "#7  2026-12-12T10:00:00Z  A merged PR"; fi ;;
   "repo view") echo owner/repo ;;
   "run view") echo "FAILED LOG LINE" ;;
-  "api repos/owner/repo/actions/runs?"*) [[ $FAKE_GH_MODE == held ]] && echo 2 || echo 0 ;;
+  "api repos/owner/repo/actions/runs?"*) [[ $FAKE_GH_MODE == *held ]] && echo 2 || echo 0 ;;
   "api repos/owner/repo/pulls/7/comments") echo "--- claude on a.cs:3" ;;
 esac
 """
@@ -326,6 +326,7 @@ def script_cases():
         ("fail", ["7"], 1, "FAILED LOG LINE"), ("pending", ["7", "--now"], 8, "still running"),
         ("slow", ["7"], 2, "Timed out"), ("nochecks", ["7"], 2, "No checks listed"),
         ("held", ["7"], 2, "Approve workflows to run"), ("held", ["7", "--now"], 2, "https://x/pull/7"),
+        ("partheld", ["7"], 2, "Approve workflows to run"),  # one check green, the others held and not listed
         ("noauth", ["7"], 2, "gh auth login"), ("green", ["x"], 2, "usage"),
         ("late", ["7"], 0, "Review text"),  # waits again for a check that registered late (PR #43)
     ]:

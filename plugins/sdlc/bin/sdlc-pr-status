@@ -96,6 +96,9 @@ echo "== Inline review comments"
 gh api "repos/$repo/pulls/$pr/comments" --paginate \
   --jq '.[] | "--- \(.user.login) on \(.path):\(.line // .original_line) at \(.created_at)\n\(.body)\n"'
 
+# Some checks can be green while GitHub holds others, which aren't listed: that is not "all green".
+(( status == 0 || status == 8 )) && { echo; stop_if_held; }
+
 case $status in
   0) exit 0 ;;
   8) echo; echo "Checks still running."; exit 8 ;;

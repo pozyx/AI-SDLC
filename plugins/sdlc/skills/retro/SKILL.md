@@ -60,7 +60,7 @@ gives is as good an outcome as adding.
      a branch's copy, start a session with `claude --plugin-dir <plugin source>`. If the source is elsewhere, open an
      issue or PR in its repository instead and link it.
    - **Evals:** if an accepted change touches something that has an eval (look for `evals/` in the repo and in the plugin's source;
-     each one's README says what it covers), or the model it runs on, say which eval, how long it takes and what it costs, and ask
+     its README or the plugin's says what it covers), or the model it runs on, say which eval, how long it takes and what it costs, and ask
      whether to run it. Compare with the results recorded there, and record the new ones.
    - Project changes go to the project's CLAUDE.md files, `.claude/rules/` and `.claude/sdlc.json`.
    - Memory: commit each promoted rule as its own topic, then delete the memory file; delete those marked delete.
