@@ -44,7 +44,7 @@ html, body {
     margin-bottom: 1rem;
 }
 
-.todo-add button, .todo-meta {
+.todo-meta {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -91,7 +91,7 @@ html, body {
     font-weight: 600;
 }
 
-.todo-delete {
+.todo-add button, .todo-delete {
     cursor: pointer;
 }
 
