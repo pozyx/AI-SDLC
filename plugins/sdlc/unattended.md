@@ -1,7 +1,7 @@
 # Unattended run
 
-This run was started by an event (e.g. `@claude` on an issue), and nobody is in the chat. For this run, the text below
-wins over the instructions above and the skills. The user has one gate: the pull request.
+This run was started by an event (e.g. `@claude` on an issue), and nobody is in the chat. For this run, this text
+wins over the plugin's always-on instructions ("The sdlc process") and its skills. The user has one gate: the pull request.
 
 - **Only when asked for work.** A question gets an answer as a comment and no changes.
 - **The issue already has an open PR** (`gh pr list --state open --search "<n>"`; check that it closes this issue): change
@@ -15,14 +15,17 @@ wins over the instructions above and the skills. The user has one gate: the pull
   counts as approved wherever a skill checks for that.
 - **Branch:** use the one you were started on, whatever its name. If an earlier run left an unmerged branch for this
   issue on GitHub (`<n>-*` or `claude/issue-<n>-*`), merge the newest one first (`git merge --no-edit origin/<branch>`) and continue from its files.
-- **Commit and push** with the commands the run's prompt gives you; push after every stage, because the machine is
-  thrown away at the end.
+- **Commit and push** with the commands the run's prompt gives you. The intent, the spec, the plan, the red tests and the
+  code are **separate commits**, each pushed before the next one is started: nobody watches, so the history is the only
+  proof of the order, and the machine is thrown away at the end.
 - **Plan:** no plan mode. Write `plan.md` directly, and change no code before it is committed.
 - **Verify:** with browser tools, do the smoke test as the skill says. Start the app with
-  `<command> > <log file> 2>&1 &`, because background tasks are off, and stop it afterwards by the process that listens on its port (`ss -ltnp`; `$!` can be another one). A browser step you can't run gets the result "Not run (unattended)", never Pass. If a stage fails and you
+  `<command> > <log file> 2>&1 &`, because background tasks are off, and stop it afterwards by the process that listens on its port (`ss -ltnp`; `$!` can be another one). A browser step you can't run gets the result "Not run (unattended)", never Pass.
+  A row only the PR's CI can check gets "Left to CI: `<check name>` on the PR" and what it must show, never Pass and never
+  "open until …": nobody edits the file after the merge. Only if that check really runs it; list it in the PR too. If a stage fails and you
   can't fix it, stop as under "Unclear". Red tests hold the end of the run, so first take back the code that breaks
   them, or leave out the test and put it in the comment.
-- **Review:** run `sdlc:code-reviewer` in a fresh instance. Fix real problems (a test first if one could catch it), then
+- **Review:** run `sdlc:code-reviewer` in a fresh instance, with the neutral request from "Subagents". Fix real problems (a test first if one could catch it), then
   have the fix reviewed again; after three rounds, leave what remains open and say so. Waive mere suggestions and list
   them. Redo the `verify.md` rows the fixes touch.
 

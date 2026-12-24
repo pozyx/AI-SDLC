@@ -29,7 +29,9 @@ in the project profile `.claude/sdlc.json`.
 1. Follow the plan's steps in order. Tests first: `sdlc:test-writer` writes them from the spec's ACs; for a bug, a
    test that reproduces it, red before the fix.
 2. Commit the red tests **on their own**, before the code, so the history shows they came first. Do it in the same
-   turn as the code that makes them pass: the Stop hook won't let a turn end on red tests.
+   turn as the code that makes them pass: the Stop hook won't let a turn end on red tests. A test added or changed after
+   that commit is run once against the code without the fix too, in a scratch copy; if that can't be done, `verify.md`
+   says "not seen red" and why.
 3. Then the code, step by step. Update the product docs on the same branch when behaviour changes.
 4. Build and tests green (the profile's commands) before saying a step is done. Then `/sdlc:verify`.
 
@@ -38,9 +40,12 @@ in the project profile `.claude/sdlc.json`.
 - A lookup in one or two known files is done directly. Delegate without being asked when the step matches:
   - `sdlc:test-writer`: tests from `spec.md` once a work item's plan is approved, before the production code.
   - `sdlc:code-reviewer`: before opening a PR (a hook holds `gh pr create` until a review covers everything outside
-    the review-free paths, default `docs/`), or when asked to review; a fresh instance each time. When it finds only
-    suggestions, the user picks which to fix, in **one batch**; the review of that batch is asked for real problems
-    only, and any new suggestions are listed and waived unless the user picks one.
+    the review-free paths, default `docs/`), or when asked to review; a fresh instance each time. Its request is
+    neutral: the branch, the work item's number and folder, and one sentence on what the change is for. Nothing about
+    what was checked, how safe it is or where to look, except in the two cases below and in "Comments only" (rules).
+    When it finds only suggestions, the user picks which to fix, in **one batch**; the review of that batch is asked for real problems
+    only, and any new suggestions are listed and waived unless the user picks one. A review of fixes is told which
+    commits are new.
   - `sdlc:codebase-explorer`: "where is / which files / how does it flow" questions that span several files.
 - Other subagents only when their output would be big and not needed word for word later (docs lookups); say why.
   The user can override this per session.
@@ -55,7 +60,8 @@ the rest are minor, offer "accept the rest as proposed".
 ## Naming files
 
 Whenever you mention a file, give its path from the repo root, not just "the skill" or "that file". For a move, give
-both: from `<path>` → to `<path>`.
+both: from `<path>` → to `<path>`. A file that isn't in this checkout (e.g. only on a PR's branch) gets a link to GitHub, on that
+branch: a local link would open nothing.
 
 ## PRs
 
@@ -72,7 +78,8 @@ Use it instead of `gh api` calls or digging in logs. This deliberately overrides
 ## Process ideas
 
 When something in the process gets in the way, or an idea to improve it comes up during any work, add one dated line
-to `docs/process-log.md` and carry on. `/sdlc:retro` handles the lines later. Fix it now only if it blocks the work or
+to `docs/process-log.md` and carry on. The same for a remark the user makes about the process, marked with their name:
+nobody remembers it later. `/sdlc:retro` handles the lines later. Fix it now only if it blocks the work or
 is unsafe.
 
 ## Context

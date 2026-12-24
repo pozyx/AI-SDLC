@@ -43,8 +43,8 @@ approval, also in a solo project. A hook enforces part of it: `gh pr create` is 
         conversation it was given in, so step 7 asks again before the merge.
      8. Team: without the `Merge approval: on GitHub` line, step 5. With it: step 8 if reviewers are requested or a
         person other than the PR's author has reviewed (`claude[bot]` isn't one), else the wait at the end of step 6.
-2. **Run a fresh `sdlc:code-reviewer`** on the branch: issue number, folder, what the change is for. Fresh each time,
-   never resumed. When it reports, check every finding against the code yourself and read what it says it did *not*
+2. **Run a fresh `sdlc:code-reviewer`** on the branch, with the neutral request from "Subagents" in the sdlc instructions.
+   Fresh each time, never resumed. When it reports, check every finding against the code yourself and read what it says it did *not*
    check. If it skipped changed files (other than generated ones and images), send it back to finish before going on.
    Then save `review.md` next to `verify.md`, from [template.md](template.md), also when there are no findings: "PR: not
    opened yet", the commit it reviewed in the `Reviewed:` line, and its findings. Commit it.
@@ -84,8 +84,8 @@ approval, also in a solo project. A hook enforces part of it: `gh pr create` is 
    `bind_pr`) and ask the Auto-fix question ("PRs" in the sdlc instructions).
 5. **Wait for the checks** with one background `sdlc-pr-status <n>` ("PRs" in the sdlc instructions), also with
    Auto-fix on. Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments
-   and reviews it shows. A review check that skipped itself because the PR changes a workflow file is not a review
-   (the action only runs workflows identical to the default branch's): say so in `review.md`.
+   and reviews it shows. A review check that skipped itself because the PR changes the review workflow's own file is not a
+   review (the action only runs when that file is identical to the default branch's): say so in `review.md`.
 6. **Finish `review.md`** (already finished and pushed: only the wait below): the PR's link, every finding so far, the
    PR's reviews and comments, the checks with their commit and time, and notes (lessons from this item; a process idea
    also gets a line in `docs/process-log.md`). Team mode: it also gets the line `Merge approval: on GitHub, <n> required, requested from

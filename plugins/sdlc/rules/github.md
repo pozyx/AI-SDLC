@@ -6,9 +6,10 @@ paths:
 # GitHub workflows and rulesets
 
 - The Claude review workflow (`templates/github/claude-code-review.yml` in the sdlc plugin; its check is the profile's
-  `github.reviewCheck`, default `claude-review`) **skips itself and reports success** when a PR changes a workflow file:
-  the action only runs workflows identical to the default branch. On such PRs a green check is not a review: say so in
-  `review.md`.
+  `github.reviewCheck`, default `claude-review`) **skips itself and reports success** when a PR changes that file
+  itself: the action only runs when its own workflow is identical to the default branch's. Changes to other workflows don't matter
+  (it ran in full on PRs #64 and #65 of AI-SDLC). When a PR changes the review workflow, a green
+  check is not a review: say so in `review.md`.
 - So **run a changed review prompt locally before merging it**: `claude -p "<the prompt>"` with the workflow's
   `--allowedTools`, `--plugin-dir <the code-review plugin>` and `--output-format stream-json --verbose`, on a PR that
   exists, with posting blocked (`--disallowedTools "Bash(gh pr comment *)" "Bash(gh pr review *)" "Bash(gh api *)"`).

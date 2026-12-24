@@ -4,8 +4,8 @@
 For SessionStart, plain stdout on exit 0 is added to Claude's context (at most 10,000 characters). It prints:
   1. where the work stands: branch, uncommitted changes, the branch's PR and work item;
   2. the project profile's sealed paths, as an instruction (the guard hooks enforce them), or what is missing;
-  3. the plugin's always-on instructions (instructions.md): a plugin can't ship CLAUDE.md, so they come this way;
-  4. in an unattended run (SDLC_UNATTENDED=1, set by a CI workflow), what replaces the chat gates (unattended.md).
+  3. the plugin's always-on instructions (instructions.md): a plugin can't ship CLAUDE.md, so they come this way.
+What an unattended run needs on top comes from unattended_context.py.
 It also keeps the status-line stub up to date (statusline_stub()).
 After /clear and compaction it also forgets which plugin rules the session has seen (plugin_rules.py), because their
 text has left the context. Best effort: a failing command just leaves its line out, never blocks.
@@ -24,7 +24,6 @@ import sdlc_config as cfg  # noqa: E402
 from worktree import work_root  # noqa: E402
 
 INSTRUCTIONS = os.path.join(cfg.PLUGIN_ROOT, "instructions.md")
-UNATTENDED = os.path.join(cfg.PLUGIN_ROOT, "unattended.md")
 
 
 def run(*cmd: str, cwd: str, timeout: float = 5) -> str:
@@ -77,13 +76,9 @@ def profile_lines(root: str) -> list[str]:
             "instead. The hooks deny any access."]
 
 
-def unattended() -> bool:
-    return os.environ.get("SDLC_UNATTENDED", "").strip().lower() in ("1", "true")
-
-
-def instructions(path: str = INSTRUCTIONS) -> str:
+def instructions() -> str:
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(INSTRUCTIONS, encoding="utf-8") as f:
             return f.read().replace("${CLAUDE_PLUGIN_ROOT}", cfg.PLUGIN_ROOT).strip()
     except OSError:
         return ""
@@ -136,8 +131,7 @@ def main() -> int:
     root = work_root(event)
     lines = [f"Session context ({source}), from the {cfg.plugin_name()} plugin:"]
     lines += status(root) + profile_lines(root)
-    texts = [instructions()] + ([instructions(UNATTENDED)] if unattended() else [])
-    print("\n\n".join(["\n".join(lines), *filter(None, texts)]))
+    print("\n\n".join(filter(None, ["\n".join(lines), instructions()])))
     return 0
 
 

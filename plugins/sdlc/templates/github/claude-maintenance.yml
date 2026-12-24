@@ -48,5 +48,5 @@ jobs:
           prompt: '/sdlc:maintenance publish {{checks}}'
           claude_args: >-
             --model sonnet
-            --allowedTools "{{commands}},Bash(git grep *),Bash(git log *),Bash(gh issue list *),Bash(gh issue view *),Bash(gh issue create *),Bash(gh issue edit *),Bash(gh issue close *),Bash(gh label list *),Bash(gh label create *)"
+            --allowedTools "{{commands}},Bash(git ls-files *),Bash(git grep *),Bash(git log *),Bash(gh issue list *),Bash(gh issue view *),Bash(gh issue create *),Bash(gh issue edit *),Bash(gh issue close *),Bash(gh label list *),Bash(gh label create *)"
             --disallowedTools "Edit,Write,NotebookEdit,AskUserQuestion,EnterPlanMode"

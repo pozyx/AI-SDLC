@@ -25,3 +25,4 @@ hour first pass, and one Havana row; Havana was replaced by Beirut afterwards, s
 | Commit | What changed | Build and tests | Result |
 |---|---|---|---|
 | `b92b15f` | PR review: spec edge cases fixed, AC7 is now a page test (with `tests/TodoApp.Tests/ManualClock.cs`), new AC8 | **Not run**: `dotnet` is not allowed in this `@claude` run, and the PR's CI run for this push is waiting for a maintainer to approve it (`action_required`) | Open until CI is green. Checked by hand only: expected values worked out from tzdata (`zdump`), and a fresh `sdlc:code-reviewer` traced compile and pass/fail by hand |
+| `f373ed4` | Only `docs/` since `b92b15f`. Row added after the merge, by the retro of 2026-12-24 | CI on the PR: [pass](https://github.com/pozyx/AI-SDLC/actions/runs/51381832210) | **AC7 and AC8: pass.** Nothing is open any more |

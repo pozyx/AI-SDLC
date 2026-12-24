@@ -25,7 +25,7 @@ It was built and tried in [AI-SDLC](https://github.com/pozyx/AI-SDLC), a practic
 | hooks | See [Hooks](#hooks) |
 | `bin/` | `sdlc-pr-status <pr>` (waits for a PR's checks, then shows results, failed logs and comments), `sdlc-retro-gather [date]` (the facts a retro starts from), `sdlc-statusline [--then '<cmd>']` (the work item's phase for the status line, on a line above the user's own; settings point at the stub `${CLAUDE_PLUGIN_DATA}/sdlc-statusline` that the SessionStart hook keeps up to date, because a status line doesn't get `bin/` on its PATH) |
 | `instructions.md` | Always on, through the SessionStart hook: the chain, what counts as approval, the build, subagent routing, one question per message, process ideas |
-| `unattended.md` | Added after `instructions.md` in an [unattended run](#unattended-runs): what replaces the approvals in chat |
+| `unattended.md` | Added to `instructions.md` in an [unattended run](#unattended-runs): what replaces the approvals in chat |
 | `rules/` | Path-scoped rules, added the first time a conversation touches a matching file: `work-items.md` (branches, gates, what a late change reopens), `github.md` |
 | `templates/` | For `/sdlc:setup`: the Claude review workflow, the `@claude` workflow, the maintenance workflow, a ruleset, a CI workflow, and skeletons of the process docs |
 
@@ -53,6 +53,9 @@ a stranger's issue asked for, so read it before starting another run on it. Setu
 
 After Claude pushes to an open PR, GitHub may hold its checks until someone with write access starts them on the PR's page
 ("Approve workflows to run"). That runs the PR's code too, so read the change first. It isn't the review approval.
+
+Claude's comment on the issue shows when a run has finished or failed, but one that hangs only looks busy: the repo's Actions tab
+shows what it is doing. The template stops a run after 45 minutes.
 
 It runs with a token that can write to the
 repo, and issue text can carry instructions from strangers: only people with write access should be able to start it, on
@@ -181,6 +184,7 @@ commands.
 | Hook | Event | What it does |
 |---|---|---|
 | `session_context.py` | SessionStart | Prints the instructions, the sealed paths and where the work stands (branch, PR, work item and its phase) |
+| `unattended_context.py` | SessionStart | In an unattended run (`SDLC_UNATTENDED=1`) prints `unattended.md`; otherwise nothing |
 | `subagent_context.py` | SubagentStart | Subagents don't get the SessionStart text: gives every subagent the sealed paths, and the plugin's agents the project facts |
 | `protect_paths.py` | PreToolUse on the file tools | Denies sealed paths (reading too) and edits of installed plugin copies; asks before edits of workflows, the profile, `bin/` scripts, protected paths. Fails closed |
 | `guard_bash.py` | PreToolUse on Bash | Denies `rm -rf`, force push, `reset --hard` in any spelling or chain, and shell access to sealed paths; asks before shell writes to protected paths |
