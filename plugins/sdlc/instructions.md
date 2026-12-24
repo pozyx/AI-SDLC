@@ -40,9 +40,12 @@ in the project profile `.claude/sdlc.json`.
 - A lookup in one or two known files is done directly. Delegate without being asked when the step matches:
   - `sdlc:test-writer`: tests from `spec.md` once a work item's plan is approved, before the production code.
   - `sdlc:code-reviewer`: before opening a PR (a hook holds `gh pr create` until a review covers everything outside
-    the review-free paths, default `docs/`), or when asked to review; a fresh instance each time. When it finds only
-    suggestions, the user picks which to fix, in **one batch**; the review of that batch is asked for real problems
-    only, and any new suggestions are listed and waived unless the user picks one.
+    the review-free paths, default `docs/`), or when asked to review; a fresh instance each time. Its request is
+    neutral: the branch, the work item's number and folder, and one sentence on what the change is for. Nothing about
+    what was checked, how safe it is or where to look, except in the two cases below and in "Comments only" (rules).
+    When it finds only suggestions, the user picks which to fix, in **one batch**; the review of that batch is asked for real problems
+    only, and any new suggestions are listed and waived unless the user picks one. A review of fixes is told which
+    commits are new.
   - `sdlc:codebase-explorer`: "where is / which files / how does it flow" questions that span several files.
 - Other subagents only when their output would be big and not needed word for word later (docs lookups); say why.
   The user can override this per session.

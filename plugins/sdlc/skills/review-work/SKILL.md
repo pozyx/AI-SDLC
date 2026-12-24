@@ -43,8 +43,8 @@ approval, also in a solo project. A hook enforces part of it: `gh pr create` is 
         conversation it was given in, so step 7 asks again before the merge.
      8. Team: without the `Merge approval: on GitHub` line, step 5. With it: step 8 if reviewers are requested or a
         person other than the PR's author has reviewed (`claude[bot]` isn't one), else the wait at the end of step 6.
-2. **Run a fresh `sdlc:code-reviewer`** on the branch: issue number, folder, what the change is for. Fresh each time,
-   never resumed. When it reports, check every finding against the code yourself and read what it says it did *not*
+2. **Run a fresh `sdlc:code-reviewer`** on the branch, with the neutral request from "Subagents" in the sdlc instructions.
+   Fresh each time, never resumed. When it reports, check every finding against the code yourself and read what it says it did *not*
    check. If it skipped changed files (other than generated ones and images), send it back to finish before going on.
    Then save `review.md` next to `verify.md`, from [template.md](template.md), also when there are no findings: "PR: not
    opened yet", the commit it reviewed in the `Reviewed:` line, and its findings. Commit it.
