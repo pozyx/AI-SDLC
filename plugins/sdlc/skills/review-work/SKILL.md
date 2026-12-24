@@ -84,8 +84,8 @@ approval, also in a solo project. A hook enforces part of it: `gh pr create` is 
    `bind_pr`) and ask the Auto-fix question ("PRs" in the sdlc instructions).
 5. **Wait for the checks** with one background `sdlc-pr-status <n>` ("PRs" in the sdlc instructions), also with
    Auto-fix on. Red: report the failure with its log and stop; a fix goes back to step 3. Green: read the comments
-   and reviews it shows. A review check that skipped itself because the PR changes a workflow file is not a review
-   (the action only runs workflows identical to the default branch's): say so in `review.md`.
+   and reviews it shows. A review check that skipped itself because the PR changes the review workflow's own file is not a
+   review (the action only runs when that file is identical to the default branch's): say so in `review.md`.
 6. **Finish `review.md`** (already finished and pushed: only the wait below): the PR's link, every finding so far, the
    PR's reviews and comments, the checks with their commit and time, and notes (lessons from this item; a process idea
    also gets a line in `docs/process-log.md`). Team mode: it also gets the line `Merge approval: on GitHub, <n> required, requested from
