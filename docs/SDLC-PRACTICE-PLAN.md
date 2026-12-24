@@ -15,8 +15,8 @@ practises all of it **end to end** on a small, deliberately boring product.
 
 - **Main goal:** Martin learns the full AI-assisted lifecycle by doing it, and keeps the repo as a
   reference and a sandbox he can come back to.
-- **Secondary goal:** the repo ends up teaching others. A friend should be able to follow it from
-  the README and the guide (§9).
+- **Secondary goal** (changed by Martin, 2026-12-24): two results for other people. The `sdlc` plugin 1.0 in a repo of its own, and a
+  blog post that teaches the process ("The road to the end" in §8). This replaces the course guide.
 - **Also a goal** (added in Pass 3): practise **multi-user scenarios**, even though Martin works alone. Where a
   step would involve other people in a team (late review comments, a colleague merging first, events that wake a
   session), simulate it on purpose, not only what saves work solo.
@@ -37,7 +37,7 @@ practises all of it **end to end** on a small, deliberately boring product.
 - **Ask when it's unclear.** Use short questions and don't guess.
 - **Copilot / Codex notes:** at each new concept, add **one line** giving the GitHub Copilot and
   OpenAI Codex equivalent, if there is one. Mark it *(unverified)* if you didn't check. Collect
-  them in `docs/guide/equivalents.md`. Don't go deeper than that.
+  them in `docs/guide/equivalents.md`. Don't go deeper than that. (Dropped with the course guide, 2026-12-24.)
 
 ## 3. Constraints
 
@@ -332,19 +332,89 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   - all retro records: did the earlier fixes hold?
   - the path after 1.0: how ideas, bugs and new versions are handled.
 
-  It gives one list; each finding is "must be in 1.0" or "not needed". The must-haves are fixed in one PR.
-- **Order to the end** (Martin, 2026-12-24; can still change): the retro → one more unattended run, on #58, to confirm its fixes → the
-  completeness check → the must-haves, then plugin **1.0** → `docs/journal/pass-5.md` → Pass 6. The learning material comes last, when
-  the plugin is final.
+  It gives one list. What happens to each finding: "When is it good enough" in "The road to the end" below.
+- **Order to the end:** the retro and the confirming run on #58 are done (2026-12-24). The rest is the next section.
 
-### Pass 6: learning material
+### The road to the end (Martin, 2026-12-24)
+
+This replaces the earlier end of the course (one PR with must-haves, `pass-5.md`, the guide). It holds what Martin wants and an order of steps.
+Each step is discussed in detail when it starts. What is marked *proposal* is Claude's, not decided.
+
+**The two results**
+1. The **plugin 1.0** in its own public repo, which external people can install, use and change.
+2. A **blog post** about the SDLC with Claude and GitHub, with the plugin as the example.
+
+**What Martin wants from plugin 1.0**
+- All the features we expected, no major bugs, no major omissions. What counts: functionality, completeness, correctness, usability.
+- Stable and usable for external people, not only for him.
+- Fix as much as possible; he isn't happy with waiving or deferring. But no endless loop of minor improvements either: something reasonable.
+- More trials if they are needed, even if they take long. Quality comes first. What doesn't need a test doesn't get one.
+- **Nothing personal** in it: no references to Martin.
+- **Nothing tied to one technology**, such as .NET: general and reusable. The most specific thing allowed is the browser check in verify: optional, suggested when the
+  project is a web app, done with Chrome.
+- A **full README** for the plugin and its repo: every command, and how to use it.
+
+**What Martin wants from the repos**
+- The plugin gets a **separate, self-contained repo**, not mixed with a to-do app and course notes. Its extensive README explains the plugin and how to use it.
+- It must be possible to **keep developing the plugin** there, driven by retros from its real use in other projects. Two paths:
+  - *Martin* uses it in a new project; what a retro there finds goes into the plugin's repo as a commit, so everyone gets it.
+  - *Someone else* tweaks it with the retro to their own needs. That changes their copy, not Martin's plugin.
+- What happens to the rest (to-do app, work items, journal) is open: maybe a playground for improving the plugin.
+
+**What Martin wants from the blog post**
+- It is **not** about his learning or how the plugin was built. It teaches the SDLC process, with the plugin as the demonstration.
+- Useful without the plugin too: "one way to do it", not the only way. A reader can take the plugin and use or change it, or build their own from single skills,
+  agents or hooks, without packaging them.
+- Contents: a summary (what it is for, what each stage is good for); a **state diagram** of the stages; the whole process with its skills, agents and hooks; all
+  the commands and how to use them; side notes ("for this I use this skill, this agent, because…") with the general lessons about the SDLC; a link to the plugin.
+- Long, because there is a lot in it, but not overwhelming. Small details could go to notes under the article.
+- Working title: "SDLC with Claude and GitHub".
+- He has no blog yet, so where to publish it is the first question.
+
+**When is it good enough** *(proposal)*
+- Every finding that touches function, completeness, correctness or usability is fixed before 1.0. Nothing of that kind is deferred.
+- A matter of taste, or an improvement nobody missed in use, is dropped, or becomes an issue in the plugin's repo if it's worth keeping.
+- The loop ends when one full trial round finds nothing of the first kind. After a round that does, only what was fixed, and what it touches, is tried again.
+
+**Steps** *(proposal)*
+
+| # | Step | Done when |
+|---|---|---|
+| 1 | **Decide the basics:** the definition above, the repos, how improvements flow back, name and licence | The decisions are written here |
+| 2 | **Completeness check** (scope in Pass 5 above, plus the wishes in this section) | One list of findings, agreed with Martin |
+| 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there | Installed from GitHub, all tests green there |
+| 4 | **Fix the findings** there: nothing personal or tied to a technology, the retro's two paths, the full README | The list is empty |
+| 5 | **Trial as an external user:** a new project in another technology, only with the README: setup, a work item from start to merge, an `@claude` run, a retro that feeds a change back | The rule above says stop |
+| 6 | **Release 1.0**, and settle what this repo becomes | A tagged release anyone can install |
+| 7 | **Blog post** (Pass 6 below) | Published |
+
+The repo comes before the fixes and the trial, so that what is tried is what people will install.
+
+**Known already** (looked up 2026-12-24)
+- *Distribution:* a public GitHub repo with a `marketplace.json` is enough; anyone can run `/plugin marketplace add <owner>/<repo>` and install. The repo can be
+  marketplace and plugin at once. Updates reach users when `version` changes, and automatic updates are off by default for such marketplaces, so
+  the README has to say how to update. Anthropic also has a directory to submit plugins to; by our README it refuses plugins with a `bin/` folder, ours has one.
+- *Own version of the plugin:* a fork, or a local checkout loaded in place. Edits in the installed copy are no way to do it.
+- *Still personal or project-specific in the plugin:* one "Martin" in `plugins/sdlc/tests/test_hooks.py`; course references ("Pass 4b", PR and issue numbers) in hooks, skills and
+  rules; the README's example is this repo's .NET profile. The .NET commands in setup are one of
+  several stacks listed there: check that no stack is favoured. The author name and the repo address `pozyx` stay in some form.
+- *Missing:* a licence. Without one, others have no clear right to use or change it.
+- *Not in the plugin's folder:* the reviewer eval (`evals/code-reviewer/`) runs on the to-do app's code, so moving it needs thought.
+
+**Open decisions** (one at a time, when their step comes)
+1. What becomes of this repo: playground, archive, or something else? No second copy of the plugin in either case *(proposal)*.
+2. How does a retro in another project reach the plugin's repo: an issue, a PR, or a commit from a local checkout? And how does the retro know whether to send a change to
+   the plugin's repo, to a user's own fork, or only to the project's rules?
+3. The new repo's history: start fresh or bring it along? The licence, and the repo's name.
+4. The directory: is it worth giving up `bin/` for?
+5. Where the blog post is published.
+
+### Pass 6: the blog post (was: learning material; changed by Martin, 2026-12-24)
 - Open `docs/.answers/planted-bugs.md`. Did everything get found?
-- Turn the journal into `docs/guide/`: a walkthrough a friend can follow (one chapter per pass, with
-  links to the real PRs and commits), plus `equivalents.md` (Copilot / Codex).
-- Optional: a slide deck in Markdown (e.g. Marp) made from the guide.
-- The README becomes the entry point: what the repo is, how to reset to `v0` and run the passes again.
-- **Decide the course's shape first** (Martin, Pass 4 journal; an idea, not a decision): Pass 4 was very long, with many
-  rounds. Redesign the passes for the guide, maybe open-ended instead of a fixed number.
+- **Where to publish** is decided first, then the outline, then the text. What it should be: "What Martin wants from the blog post" above.
+- The journal, the retro records and the work items are its raw material, not its subject. No interview and no `pass-5.md` before it *(proposal)*.
+- Dropped: the walkthrough in `docs/guide/`, `equivalents.md`, the slides, and redesigning the passes as a course. This repo's README is adapted when it's decided
+  what the repo becomes.
 
 ## 9. Repo layout (target)
 
@@ -361,7 +431,6 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
 /docs/retros/                retro records (Pass 4)
 /docs/work/<issue>-<slug>/   artefacts per work item
 /docs/journal/               pass-N.md
-/docs/guide/                 final learning material + equivalents.md
 /docs/.answers/              sealed planted-bug list
 CLAUDE.md, README.md
 ```

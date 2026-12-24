@@ -184,3 +184,9 @@
   also 3 of 3 (28 s). Closed without merging.
 - **Limits:** one run, three mistakes in a small diff. Both reviewers found the same ones, so this doesn't show that the second adds anything over the first.
 - The `claude-review` check is green even when it finds bugs. What holds the merge is the ruleset: every review comment has to be resolved.
+
+## The end of the project, changed (Martin, 2026-12-24)
+
+- Before the completeness check started, Martin changed what comes out at the end: the plugin 1.0 in its own repo, for external people, and a blog post about the
+  process instead of a course guide. Fix as much as possible, more trials if needed, but no endless loop. All of it, with steps and open decisions, is in
+  `docs/SDLC-PRACTICE-PLAN.md`, "The road to the end". It also answers who 1.0 is for: external people, not only him.
