@@ -322,17 +322,20 @@ Split in two (Martin, start of Pass 4): the Pass 3 interview said two big topics
   workflow catches them. Record the hit rate and rerun it after changing the reviewer prompt. Show
   the idea of "continuous evals" without building infrastructure. The full evals course comes later
   in the API track.
-- **Completeness check of the plugin** (Martin, retro 2026-12-24): is anything significant missing? Thorough enough to release 1.0 with
-  confidence. Its scope is agreed with Martin before it starts; the proposal to start from:
-  - first write down what "good enough for 1.0" means, because there is always something to improve;
-  - against this plan: is everything there, and is what's left out left out on purpose?
-  - against the plugin's README: what proves each claim (test, eval, real run), and what was never tried?
-  - as a new user: install it in an empty throwaway repo and run `/sdlc:setup`, the `@claude` workflow included;
-  - real situations the process doesn't cover, e.g. an urgent fix, undoing a merged change, dropping an item halfway;
-  - all retro records: did the earlier fixes hold?
-  - the path after 1.0: how ideas, bugs and new versions are handled.
+- **Completeness check of the plugin** (Martin, retro 2026-12-24): is anything significant missing? Step 2 of "The road to the end" below. Scope
+  *(proposal, to be agreed before it starts)*:
+  1. **Every file of the plugin, read in full:** mistakes, contradictions between files, anything personal, tied to one technology or to this course.
+  2. **Every claim in the README:** what proves it (a test, an eval, a real run)? What was never tried?
+  3. **Every promise we made:** this plan and all retro records. Is it there, did the fix hold, was what's missing left out on purpose?
+  4. **Situations the process doesn't cover:** e.g. an urgent fix, undoing a merged change, dropping an item halfway, an item too big for one PR, work without an issue,
+     a repo without GitHub.
+  5. **Other people's surroundings:** macOS and Windows, missing `python3` or `gh`, a slow test suite, several projects in one repo, an existing project with its own rules, an update
+     from an older version, removing the plugin again.
+  6. **Safety and cost:** what the hooks, workflows and tokens can do in a stranger's repo, what a work item costs, what is always loaded into the context.
+  7. **A look outside:** what comparable public workflows and plugins offer that this one doesn't.
 
-  It gives one list. What happens to each finding: "When is it good enough" in "The road to the end" below.
+  Reading and quick local tries only; the full run on GitHub as a new user is step 5. Nothing is changed during the check. It gives one list: what was found, how it was
+  proven, and a suggestion (fix or drop) for each. Martin confirms every drop.
 - **Order to the end:** the retro and the confirming run on #58 are done (2026-12-24). The rest is the next section.
 
 ### The road to the end (Martin, 2026-12-24)
@@ -382,7 +385,7 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 
 | # | Step | Done when |
 |---|---|---|
-| 1 | **Decide the basics:** the definition above, the repos, how improvements flow back, name and licence | The decisions are written here |
+| 1 | **Done.** **Decide the basics:** the definition above, the repos, how improvements flow back, name and licence | The decisions are written here |
 | 2 | **Completeness check** (scope in Pass 5 above, plus the wishes in this section) | One list of findings, agreed with Martin |
 | 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there and is **renamed** to `ai-sdlc-playground` (GitHub redirects the old links; links in the README and docs are updated, and nothing new may take the old name) | Installed from GitHub, all tests green there, the old address leads here |
 | 4 | **Fix the findings** there: nothing personal or tied to a technology, the retro's two paths, the full README | Every finding is fixed, or dropped with Martin's yes |
@@ -403,7 +406,7 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
 - *Missing:* a licence. Without one, others have no clear right to use or change it.
 - *Not in the plugin's folder:* the reviewer eval (`evals/code-reviewer/`) runs on the to-do app's code, so moving it needs thought.
 
-**Open decisions** (one at a time, when their step comes)
+**Decisions** (step 1 is done, 2026-12-24; 5 is open until its step)
 1. ~~What becomes of this repo?~~ **Decided** (Martin, 2026-12-24): it stays as the plugin's playground, with the to-do app, work items and journal, and installs the
    plugin from its new repo, with no second copy here. On condition that there's a clear way for improvements to flow back (2). Whether the blog post links to it: decided later.
 2. ~~How does a retro in another project reach the plugin's repo?~~ **Decided** (Martin, 2026-12-24). The retro sorts each accepted change: only for this project (stays in its
@@ -418,7 +421,9 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
 3. The new repo. **Name decided** (Martin, 2026-12-24): `pozyx/ai-sdlc-plugin`; the plugin stays `sdlc` and the marketplace `ai-sdlc`, so the commands and
    `sdlc@ai-sdlc` don't change. **Fresh history** (Martin, same day):
    one first commit that links to this repo, where the old history stays. **Licence: MIT**, "Copyright (c) 2026 pozyx" (Martin, same day).
-4. The directory: is it worth giving up `bin/` for?
+4. ~~Anthropic's plugin directory?~~ **Decided** (Martin, 2026-12-24): 1.0 is released through GitHub only. The directory would mean moving the three `bin/` scripts, which claude.ai
+   refuses, and a review of unknown length, for a catalogue whose chat users get little from the hooks. Submitting later stays possible. What helps everyone is done anyway:
+   licence, icon, and a README that says what the plugin runs and contacts.
 5. Where the blog post is published.
 
 ### Pass 6: the blog post (was: learning material; changed by Martin, 2026-12-24)
