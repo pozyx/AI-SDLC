@@ -71,8 +71,8 @@ To be covered by the trial in step 5, unless noted.
 
 | # | What | Why |
 |---|---|---|
-| X1 | **Windows without WSL** | The hooks need `python3` and watch only the Bash tool, not PowerShell. WSL works. The README says so, and setup stops with a clear message |
-| X2 | **Other trackers than GitHub** (Jira, Linear) | Issues, PRs and gates all build on GitHub; 2 of 6 others have it. The title of the blog post says GitHub too |
+| X1 | **Windows without WSL** | **Dropped** (Martin, 2026-12-24). The README says what is supported: Linux, macOS, or Windows with WSL, with Python as a prerequisite. Without WSL it's untested: people may try it, but the guards watch only the Bash tool, not PowerShell. Setup warns, but doesn't stop |
+| X2 | **Other trackers than GitHub** (Jira, Linear) | **Dropped** (Martin, 2026-12-24): the plugin is built on Claude and GitHub on purpose, and shouldn't become too general. The README says so |
 | X3 | **A brainstorming skill** | B1 and the intent's questions cover the start; plain chat does the rest |
 | X4 | **Several items built in parallel by one command** | Worktree sessions already allow it by hand |
 
