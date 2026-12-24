@@ -368,6 +368,8 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 - What happens to the rest (to-do app, work items, journal) was open at first; decided since: it stays here, as the plugin's playground (decision 1 below).
 
 **What Martin wants from the blog post**
+- It explains the SDLC in general and **promotes the plugin** too: the post is the main place that explains the process, the plugin shows how it works (Martin, 2026-12-24).
+  The README stays the reference for commands and settings, and the post links to it.
 - It is **not** about his learning or how the plugin was built. It teaches the SDLC process, with the plugin as the demonstration.
 - Useful without the plugin too: "one way to do it", not the only way. A reader can take the plugin and use or change it, or build their own from single skills,
   agents or hooks, without packaging them.

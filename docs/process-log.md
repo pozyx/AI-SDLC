@@ -13,3 +13,5 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
   only the comments, not the issue's text (nothing at all for #58). Use `--json title,body,comments` (seen on #58; an unattended
   run gets the text from the action, so it isn't affected)
 - 2026-12-24: a review isn't recorded for the gate when the session's folder isn't the reviewed branch's checkout (branch in a worktree, session in the main checkout); it had to be repeated from the worktree (`plugin-own-repo`).
+- 2026-12-24: false alarm of `guard_bash.py`: a command that copies *from* `~/.claude/plugins/data/` to a scratch folder, among other commands, was denied as a write into
+  an installed plugin. That folder holds a plugin's data, not its installed copy.
