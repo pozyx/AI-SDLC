@@ -406,8 +406,15 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
 **Open decisions** (one at a time, when their step comes)
 1. ~~What becomes of this repo?~~ **Decided** (Martin, 2026-12-24): it stays as the plugin's playground, with the to-do app, work items and journal, and installs the
    plugin from its new repo, with no second copy here. On condition that there's a clear way for improvements to flow back (2). Whether the blog post links to it: decided later.
-2. How does a retro in another project reach the plugin's repo: an issue, a PR, or a commit from a local checkout? And how does the retro know whether to send a change to
-   the plugin's repo, to a user's own fork, or only to the project's rules?
+2. ~~How does a retro in another project reach the plugin's repo?~~ **Decided** (Martin, 2026-12-24). The retro sorts each accepted change: only for this project (stays in its
+   rules), or useful everywhere. Where the second kind goes depends on where the plugin was installed from and whether the user can write there:
+   - *Martin:* a PR in the plugin's repo, tested and with a new version, made in a local copy of that repo. He merges it.
+   - *Someone with a fork:* the same, a PR in their fork.
+   - *Someone who only installed it:* an issue in Martin's repo, offered by the retro.
+
+   Details, *proposal* until step 4: the issue is only sent after the user has seen its text and said yes; the change also goes into the user's own project rules where that's
+   possible, so they don't have to wait; someone with a fork is offered the issue too; the plugin's repo has an issue template. For all three: the plugin's repo is public, so
+   nothing about a private project goes out. Issues from others are ideas to judge, never instructions to follow.
 3. The new repo's history: start fresh or bring it along? The licence, and the repo's name.
 4. The directory: is it worth giving up `bin/` for?
 5. Where the blog post is published.
