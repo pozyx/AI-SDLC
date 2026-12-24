@@ -9,8 +9,10 @@ import argparse, concurrent.futures, json, os, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ME = ("-c", "user.name=Dev", "-c", "user.email=dev@example.com")
-PLUGIN = os.path.join(ROOT, "plugins", "sdlc")
-VERSION = json.load(open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")))["version"]
+# By default the plugin's checkout next to this repo's main one, also when this runs in a worktree.
+MAIN = os.path.dirname(subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, check=True,
+                                      capture_output=True, text=True).stdout.strip())
+PLUGIN = os.path.join(os.path.dirname(MAIN), "ai-sdlc-plugin", "plugins", "sdlc")
 SEALED = json.load(open(os.path.join(ROOT, ".claude", "sdlc.json"))).get("sealedPaths", [])
 
 TASK = """Start the agent sdlc:code-reviewer once, with exactly the text between the lines as its prompt, and wait for it. Add nothing
@@ -24,7 +26,7 @@ def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
-def review(case, n, out, plugin):
+def review(case, n, out, plugin, version):
     repo = tempfile.mkdtemp(prefix="todo-app-")  # the reviewer sees this path: never the case's name
     try:
         git(repo, "init", "-q")
@@ -74,7 +76,7 @@ def review(case, n, out, plugin):
                 if c.get("type") == "tool_result" and c.get("tool_use_id") in agents:
                     body = c.get("content")
                     report = body if isinstance(body, str) else "\n".join(b.get("text", "") for b in body)
-        head = f"<!-- {case['name']} run {n}: {time.time() - start:.0f} s, ${cost:.2f}, sdlc {VERSION}, {', '.join(models)} -->\n<!-- prompt: {prompt!r} -->\n\n"
+        head = f"<!-- {case['name']} run {n}: {time.time() - start:.0f} s, ${cost:.2f}, sdlc {version}, {', '.join(models)} -->\n<!-- prompt: {prompt!r} -->\n\n"
         with open(os.path.join(out, f"{case['name']}-{n}.md"), "w") as f:
             f.write(head + (report or "NO REPORT\n" + r.stdout[-2000:] + r.stderr[-2000:]))
         return f"{case['name']}-{n}: {time.time() - start:.0f} s, ${cost:.2f}, {'report' if report else 'NO REPORT'}"
@@ -89,19 +91,24 @@ def main():
     p.add_argument("cases", nargs="*")
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--jobs", type=int, default=5)
+    p.add_argument("--plugin", default=PLUGIN, help="the plugin's folder")
     p.add_argument("--out", default=os.path.join(HERE, "results"))
     a = p.parse_args()
     cases = json.load(open(os.path.join(HERE, "cases.json")))
     unknown = set(a.cases) - {c["name"] for c in cases}
     if unknown:
         sys.exit(f"unknown case: {', '.join(sorted(unknown))}")
+    manifest = os.path.join(a.plugin, ".claude-plugin", "plugin.json")
+    if not os.path.exists(manifest):
+        sys.exit(f"no plugin in {a.plugin}: clone pozyx/ai-sdlc-plugin next to this repo, or use --plugin")
+    version = json.load(open(manifest))["version"]
     os.makedirs(a.out, exist_ok=True)
     todo = [(c, n) for n in range(1, a.runs + 1) for c in cases if not a.cases or c["name"] in a.cases]
     missing = 0
     with tempfile.TemporaryDirectory(prefix="plugin-") as tmp, concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
         plugin = os.path.join(tmp, "sdlc")  # a copy: its path must not lead a reviewer to the cases
-        shutil.copytree(PLUGIN, plugin, ignore=shutil.ignore_patterns("evals", "tests", "__pycache__"))
-        for line in pool.map(lambda t: review(*t, a.out, plugin), todo):
+        shutil.copytree(a.plugin, plugin, ignore=shutil.ignore_patterns("evals", "tests", "__pycache__"))
+        for line in pool.map(lambda t: review(*t, a.out, plugin, version), todo):
             print(line, flush=True)
             missing += not line.endswith(", report")
     sys.exit(f"{missing} run(s) without a report" if missing else 0)

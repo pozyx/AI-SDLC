@@ -33,13 +33,3 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build --configuration Release --logger "console;verbosity=normal"
-
-  # The sdlc plugin's hooks and scripts (plugins/sdlc/), while its source lives in this repo.
-  hook-tests:
-    name: hook-tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Hook tests
-        run: python3 plugins/sdlc/tests/test_hooks.py

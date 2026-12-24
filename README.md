@@ -1,4 +1,4 @@
-# AI-SDLC practice repo
+# AI-SDLC playground
 
 A deliberately boring to-do app, used to practise an **AI-assisted software development lifecycle**
 end to end with Claude Code: intent → spec → plan → build → review → close, with the learning
@@ -44,29 +44,21 @@ dotnet test
 | `src/TodoApp` | Blazor Web App (server interactivity), EF Core + SQLite |
 | `tests/TodoApp.Tests` | xUnit tests: the service and tag filter, plus bUnit tests that render the page, all against an in-memory SQLite database |
 | `docs/` | The plan, product docs, journal, work items and guide |
-| `plugins/sdlc/` | The process: the `sdlc` Claude Code plugin, with skills for each stage, agents, hooks (e.g. the review gate), rules and templates |
-| `.claude-plugin/` | The `ai-sdlc` marketplace, which lists the plugin |
 | `.claude/` | This repo's half of the process: the profile `sdlc.json` (commands, folders, sealed paths), settings (permissions, the plugin) and the data rule |
-| `.github/workflows/` | CI (build and test, the plugin's hook tests), the Claude review of each PR, and `@claude` in issues and PRs |
+| `.github/workflows/` | CI (build and test), the Claude review of each PR, and `@claude` in issues and PRs |
 
 ## The process as a plugin
 
-The process is the `sdlc` plugin for Claude Code, in [`plugins/sdlc/`](plugins/sdlc/). Its
-[README](plugins/sdlc/README.md) says what it does and how to set up any project for it. This repo is also its
-marketplace, `ai-sdlc`. To use it in another project, in Claude Code:
+The process is the `sdlc` plugin for Claude Code. It has a repo of its own,
+[pozyx/ai-sdlc-plugin](https://github.com/pozyx/ai-sdlc-plugin), whose README says what it does and how to set up any project
+for it. This repo is where it grew (up to version 0.7.0, see the git history) and where it is tried out.
 
-```
-/plugin install sdlc --marketplace pozyx/AI-SDLC
-```
-
-then `/sdlc:setup` in that project. In this repo, which holds the plugin's source, add the marketplace from your working
-copy once per machine, so the plugin loads straight from it:
+This repo's settings already enable the plugin, but don't download it. Do that once per clone:
 
 ```bash
-claude plugin marketplace add ./ --scope local
+claude plugin marketplace add pozyx/ai-sdlc-plugin
+claude plugin install sdlc@ai-sdlc --scope project
 ```
-
-then `/plugin install sdlc@ai-sdlc` in Claude Code (the project's settings already enable it).
 
 ## Start over
 

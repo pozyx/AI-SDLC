@@ -2,6 +2,9 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "autoMemoryEnabled": true,
   "plansDirectory": "docs/work/.plans",
+  "extraKnownMarketplaces": {
+    "ai-sdlc": {"source": {"source": "github", "repo": "pozyx/ai-sdlc-plugin"}}
+  },
   "enabledPlugins": {
     "sdlc@ai-sdlc": true
   },

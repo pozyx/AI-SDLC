@@ -3,9 +3,9 @@
 Practice repo for an AI-assisted SDLC. The to-do app is deliberately simple; the process is the point.
 `docs/SDLC-PRACTICE-PLAN.md` is the source of truth for passes, gates and artefacts.
 
-The process itself is the `sdlc` Claude Code plugin. Its source is in `plugins/sdlc/` (the `ai-sdlc` marketplace is
-`.claude-plugin/marketplace.json`; the plugin's README says how to install it and work on it), its always-on
-instructions arrive with the session context, and this repo's half of it is the profile `.claude/sdlc.json`.
+The process itself is the `sdlc` Claude Code plugin. Its source is in a repo of its own, [pozyx/ai-sdlc-plugin](https://github.com/pozyx/ai-sdlc-plugin);
+changes to it are made there, never here. Its always-on instructions arrive with the session context, and this repo's half of it is the
+profile `.claude/sdlc.json`.
 
 @docs/claude/tutor-mode.md
 
@@ -34,4 +34,3 @@ Keep logic out of `.razor` files so it stays testable.
 - `src/TodoApp/Models/`: entities. `src/TodoApp/Program.cs`: DI and startup.
 - `tests/TodoApp.Tests/`: xUnit service tests and bUnit page tests.
 - `docs/work/<issue#>-<slug>/`: each work item's intent, spec, plan, verify and review.
-- `plugins/sdlc/`: the process plugin's source: skills, agents, hooks, rules, templates.

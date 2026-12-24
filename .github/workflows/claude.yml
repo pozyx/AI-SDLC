@@ -53,7 +53,7 @@ jobs:
         id: claude
         uses: anthropics/claude-code-action@v1
         env:
-          # The sdlc plugin then runs the stages without approvals in chat: the PR is the gate (plugins/sdlc/unattended.md).
+          # The sdlc plugin then runs the stages without approvals in chat: the PR is the gate (the plugin's unattended.md).
           SDLC_UNATTENDED: '1'
           # The action stops at Claude's first result, also with a helper agent still running in the background.
           # https://github.com/anthropics/claude-code-action/issues/1852
@@ -65,8 +65,8 @@ jobs:
           additional_permissions: |
             actions: read
 
-          # The process plugin, from this repo's default branch. Not './': on a PR that would run the PR's own hooks here.
-          plugin_marketplaces: 'https://github.com/pozyx/AI-SDLC.git'
+          # The process plugin, from its own repo.
+          plugin_marketplaces: 'https://github.com/pozyx/ai-sdlc-plugin.git'
           plugins: 'sdlc@ai-sdlc'
 
           # On a PR by someone without write access, the action blocks every command that runs its code, dotnet included.

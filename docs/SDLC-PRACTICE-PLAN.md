@@ -97,8 +97,8 @@ Each piece of work lives in `docs/work/<issue#>-<slug>/`:
 *where* a gate lives: where GitHub can record and enforce it, GitHub is the record (in a team: the reviewer's
 PR Approve); where it can't, it's an explicit line in the file. Intent, spec, plan and verify come before any PR, and
 a PR author can't approve their own PR, so here all gates are lines in the files, and the merge line must
-reach the PR branch before the merge. Details: the sdlc plugin's `rules/work-items.md` (in `plugins/sdlc/` since
-Pass 4b).
+reach the PR branch before the merge. Details: the sdlc plugin's `rules/work-items.md` (in the plugin since Pass 4b, now in
+[its own repo](https://github.com/pozyx/ai-sdlc-plugin)).
 
 Start with plain templates in `docs/templates/`. In Pass 4 they become skills. Doing it by hand first
 and automating it second is part of the lesson.
@@ -368,6 +368,8 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 - What happens to the rest (to-do app, work items, journal) was open at first; decided since: it stays here, as the plugin's playground (decision 1 below).
 
 **What Martin wants from the blog post**
+- It explains the SDLC in general and **promotes the plugin** too: the post is the main place that explains the process, the plugin shows how it works (Martin, 2026-12-24).
+  The README stays the reference for commands and settings, and the post links to it.
 - It is **not** about his learning or how the plugin was built. It teaches the SDLC process, with the plugin as the demonstration.
 - Useful without the plugin too: "one way to do it", not the only way. A reader can take the plugin and use or change it, or build their own from single skills,
   agents or hooks, without packaging them.
@@ -390,7 +392,7 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 |---|---|---|
 | 1 | **Done.** **Decide the basics:** the definition above, the repos, how improvements flow back, name and licence | The decisions are written here |
 | 2 | **Done.** **Completeness check** (scope in Pass 5 above, plus the wishes in this section) | One list of findings, agreed with Martin |
-| 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there, its own copy (`plugins/sdlc/` and the marketplace file) is **deleted**, and it is **renamed** to `ai-sdlc-playground` (GitHub redirects the old links; links in the README and docs are updated, and nothing new may take the old name) | Installed from GitHub, no second copy here, all tests green there, the old address leads here |
+| 3 | **In progress** (the new repo exists since 2026-12-24). **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there, its own copy (`plugins/sdlc/` and the marketplace file) is **deleted**, and it is **renamed** to `ai-sdlc-playground` (GitHub redirects the old links; links in the README and docs are updated, and nothing new may take the old name) | Installed from GitHub, no second copy here, all tests green there, the old address leads here |
 | 4 | **Fix the findings** there: nothing personal or tied to a technology, the retro's two paths, the full README | Every finding is fixed, or dropped with Martin's yes |
 | 5 | **Trial as an external user:** a new project in another technology, only with the README: setup, a work item from start to merge, an `@claude` run, a retro that feeds a change back | The rule above says stop |
 | 6 | **Release 1.0** | A tagged release anyone can install |
@@ -441,8 +443,6 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
 ```
 /src, /tests                 the app
 /.claude/                    settings.json, sdlc.json (the project profile), rules/
-/.claude-plugin/             marketplace.json: the local marketplace (Pass 4b)
-/plugins/sdlc/               the process as a plugin: skills, agents, hooks, rules, templates (Pass 4b)
 /.github/workflows/          ci.yml, claude-code-review.yml, claude.yml, nightly.yml
 /docs/SDLC-PRACTICE-PLAN.md  this file
 /docs/features.md            what the app does now, for the team (Pass 4)

@@ -38,7 +38,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The job's own token, with the permissions above. Without this line it would be the Claude app's, which can write code.
           github_token: ${{ github.token }}
-          plugin_marketplaces: 'https://github.com/pozyx/AI-SDLC.git'
+          plugin_marketplaces: 'https://github.com/pozyx/ai-sdlc-plugin.git'
           plugins: 'sdlc@ai-sdlc'
           prompt: '/sdlc:maintenance publish packages todos tests'
           claude_args: >-

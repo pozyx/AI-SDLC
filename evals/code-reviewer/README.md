@@ -1,7 +1,8 @@
 # Eval: does `sdlc:code-reviewer` find known mistakes?
 
 Changes with a mistake we know, and two without one, each reviewed three times. Run it again after changing the reviewer
-(`plugins/sdlc/agents/code-reviewer.md`) or its model, and compare.
+(`plugins/sdlc/agents/code-reviewer.md` in [ai-sdlc-plugin](https://github.com/pozyx/ai-sdlc-plugin)) or its model, and compare.
+It reviews with the plugin from a checkout of that repo next to this one; `--plugin <folder>` names another.
 
 ```bash
 python3 evals/code-reviewer/run.py                       # all cases, 3 runs each: about 3 minutes, $3 at API prices
