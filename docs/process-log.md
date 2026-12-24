@@ -15,3 +15,4 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 - 2026-12-24: a review isn't recorded for the gate when the session's folder isn't the reviewed branch's checkout (branch in a worktree, session in the main checkout); it had to be repeated from the worktree (`plugin-own-repo`).
 - 2026-12-24: false alarm of `guard_bash.py`: a command that copies *from* `~/.claude/plugins/data/` to a scratch folder, among other commands, was denied as a write into
   an installed plugin. That folder holds a plugin's data, not its installed copy.
+- 2026-12-24: the phase takes any branch with a number in its name for a work item: `step-3-done` was shown as `[verify] #3 due-dates` (`hooks/phase.py`).
