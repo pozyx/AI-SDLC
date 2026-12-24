@@ -22,3 +22,7 @@ a tag already show the hand; only **Add** doesn't. `docs/features.md` doesn't de
 2. **AC2:** Given the page with a task "milk", when the mouse is over its ✕, then the cursor is still the hand.
 3. **AC3:** Given the page at 1280 px and at 360 px wide, the **Add** button's position and size, and its text's
    alignment, are the same as before the change (within 1 px), and the boxes of the add form don't move.
+4. **AC4:** Given the page with tasks and tags, the controls that show the hand today keep it: "Sort by priority",
+   "Export CSV", the tag filter buttons (including "Show all") and the ✕ in a tag (`app.css` gives `.todo-sort`,
+   `.todo-export`, `.todo-filter button` and `.todo-tag button` `cursor: pointer`). Added on the PR at pozyx's request:
+   a guard only, `app.css` doesn't change for it.

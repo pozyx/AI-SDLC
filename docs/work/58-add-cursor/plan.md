@@ -29,6 +29,8 @@ gap: 0.5rem; }`, meant for the row's date/priority group, and gave `.todo-delete
    `.todo-meta { display: flex; align-items: center; gap: 0.5rem; }` (merged with the existing `.todo-meta
    { margin-left: auto; }` is not done, to keep the diff small).
 3. `dotnet build && dotnet test`, then the browser checks below and `verify.md`.
+4. Added on the PR (AC4): extend `StylesheetTests` to the other controls with the hand. Test only, no change to
+   `app.css` or the markup.
 
 ## Files touched
 - `src/TodoApp/wwwroot/app.css`, `tests/TodoApp.Tests/StylesheetTests.cs` (new), `docs/work/58-add-cursor/*`.
@@ -41,6 +43,7 @@ gap: 0.5rem; }`, meant for the row's date/priority group, and gave `.todo-delete
 | AC1 | `StylesheetTests` (unit, on `app.css`): a rule for `.todo-add button` sets `cursor: pointer`; browser: computed cursor of **Add** |
 | AC2 | `StylesheetTests`: a rule for `.todo-delete` sets `cursor: pointer`; browser: computed cursor of a ✕ |
 | AC3 | browser: **Add**'s bounding box and computed `text-align`/`justify-content` and the form's boxes at 1280 and 360 px, on `main` and on the branch |
+| AC4 | `StylesheetTests`: one test per selector (`.todo-sort`, `.todo-export`, `.todo-filter button`, `.todo-tag button`) checks a rule for it sets `cursor: pointer`. Already green, so each is seen red against a scratch copy of `app.css` with that cursor removed |
 | — (refused add) | browser: after an add with a blank title, **Add** still has `cursor: pointer` |
 
 ## Risks
