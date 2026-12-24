@@ -81,7 +81,8 @@ To be covered by the trial in step 5, unless noted.
 - **Fixed already, before the new repo's first commit:** D1 and D2 (leftovers), the example of D3 (more stacks still to come), the licence of B12, A9's subfolder (the match in
   the guard is still to fix).
 - **E3, macOS:** the hook tests run on GitHub's Mac machines with Python 3.9 and 3.13. One real difference found: `sdlc-pr-status` relied on `timeout`, which macOS
-  doesn't have. Fixed in the new repo (`c870689`).
+  doesn't have. Fixed in the new repo (`c870689`) and green on a Mac with Python 3.9. A Mac job can wait
+  10 minutes or more, and GitHub cancels it after about 15, so Macs shouldn't hold up a merge.
 - **A10 confirmed:** on a fresh clone, `claude plugin install` fails until the marketplace is added by hand.
 - **New, to fix with the rest:** the open lines of `docs/process-log.md` (a review from another folder than the branch's isn't recorded; a false alarm on
   `~/.claude/plugins/data/`; how the skills read an issue, which is A7).
