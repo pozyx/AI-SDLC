@@ -53,9 +53,10 @@ The process is the `sdlc` plugin for Claude Code. It has a repo of its own,
 [pozyx/ai-sdlc-plugin](https://github.com/pozyx/ai-sdlc-plugin), whose README says what it does and how to set up any project
 for it. This repo is where it grew (up to version 0.7.0, see the git history) and where it is tried out.
 
-This repo's settings already name the plugin. Install it once per clone:
+This repo's settings already enable the plugin, but don't download it. Do that once per clone:
 
 ```bash
+claude plugin marketplace add pozyx/ai-sdlc-plugin
 claude plugin install sdlc@ai-sdlc --scope project
 ```
 

@@ -19,7 +19,7 @@ summary), **others** (what public workflows offer).
 | A7 | **Three skills read an issue without its text** (`gh issue view --comments` prints only the comments) | tried (process log) | `--json title,body,comments` |
 | A8 | **Without a GitHub remote the work-item skills can't work:** the branch search fails and the intent needs an issue. The README asks for GitHub only "for the PR stages" | tried | Correct the README: GitHub is required. Setup says so at once |
 | A9 | **In a repo with the plugin at its root, the guard asks about any write to a path with "bin" in it,** and 8 hook tests fail | tried | Keep the plugin in a subfolder of its new repo, and fix the match anyway |
-| A10 | The README and setup say teammates are "offered" the plugin through the committed settings; the docs say each one installs it once per clone | docs | Check it live in the trial, then correct |
+| A10 | The README and setup say teammates are "offered" the plugin through the committed settings; the docs say each one installs it once per clone | docs; tried in step 3: on a fresh clone `claude plugin install` fails until the marketplace is added by hand | Correct it: two commands per clone, `marketplace add` and `install` |
 
 ## B. Missing for other people
 
