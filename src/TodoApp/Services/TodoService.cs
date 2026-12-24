@@ -46,8 +46,8 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         var names = ParseTags(tags);
 
         // Two submits at once (double Enter, two tabs) can both see a tag as missing; the second save then hits
-        // the unique index. Retry once in a fresh context: the re-read sees the other save's tag and skips it.
-        for (var attempt = 1; ; attempt++)
+        // the unique index. Retry in a fresh context: the re-read sees the other save's tag and skips it.
+        while (true)
         {
             await using var db = await dbFactory.CreateDbContextAsync();
             var item = await db.Todos.Include(t => t.Tags).SingleOrDefaultAsync(t => t.Id == id)
@@ -62,7 +62,7 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
                 AnnounceIfSaved(await db.SaveChangesAsync());
                 return;
             }
-            catch (DbUpdateException) when (attempt == 1)
+            catch (DbUpdateException)
             {
             }
         }
@@ -116,30 +116,18 @@ public class TodoService(IDbContextFactory<TodoDbContext> dbFactory, TimeProvide
         return item;
     }
 
-    public async Task SetCompletedAsync(int id, bool isCompleted)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var item = await db.Todos.FindAsync(id)
-            ?? throw new KeyNotFoundException($"Todo {id} not found.");
-        item.IsCompleted = isCompleted;
-        AnnounceIfSaved(await db.SaveChangesAsync());
-    }
+    public Task SetCompletedAsync(int id, bool isCompleted) => UpdateAsync(id, item => item.IsCompleted = isCompleted);
 
-    public async Task SetDueDateAsync(int id, DateTime? dueDate)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync();
-        var item = await db.Todos.FindAsync(id)
-            ?? throw new KeyNotFoundException($"Todo {id} not found.");
-        item.DueDate = dueDate?.Date;
-        AnnounceIfSaved(await db.SaveChangesAsync());
-    }
+    public Task SetDueDateAsync(int id, DateTime? dueDate) => UpdateAsync(id, item => item.DueDate = dueDate?.Date);
 
-    public async Task SetPriorityAsync(int id, TodoPriority priority)
+    public Task SetPriorityAsync(int id, TodoPriority priority) => UpdateAsync(id, item => item.Priority = priority);
+
+    private async Task UpdateAsync(int id, Action<TodoItem> change)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var item = await db.Todos.FindAsync(id)
             ?? throw new KeyNotFoundException($"Todo {id} not found.");
-        item.Priority = priority;
+        change(item);
         AnnounceIfSaved(await db.SaveChangesAsync());
     }
 

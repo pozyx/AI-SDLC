@@ -243,16 +243,20 @@
             var item = await Todos.AddAsync(newTitle, newDueDate, newTags, newPriority);
             await ReloadAsync();
             filter.OnAdded(item);
-            newTitle = string.Empty;
-            newDueDate = null;
-            newTags = string.Empty;
-            newPriority = TodoPriority.Normal;
+            ClearAddForm();
         }
         catch (ArgumentException ex)
         {
             error = ex.Message.Split(" (Parameter")[0];
         }
     });
+
+    private void ClearAddForm()
+    {
+        newTitle = string.Empty;
+        newTags = string.Empty;
+        newPriority = TodoPriority.Normal;
+    }
 
     // Runs a row action, then re-reads the list: a refresh may have replaced the row object the action came from (#37).
     // If the task was deleted elsewhere (another tab), the service throws KeyNotFoundException; left unhandled it

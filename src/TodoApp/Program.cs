@@ -13,7 +13,7 @@ builder.Services.AddDbContextFactory<TodoDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Todos")));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TodoChanges>();
-builder.Services.AddScoped<ITodoService, TodoService>();
+builder.Services.AddSingleton<ITodoService, TodoService>();
 
 var app = builder.Build();
 
