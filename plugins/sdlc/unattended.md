@@ -20,7 +20,9 @@ wins over the instructions above and the skills. The user has one gate: the pull
   proof of the order, and the machine is thrown away at the end.
 - **Plan:** no plan mode. Write `plan.md` directly, and change no code before it is committed.
 - **Verify:** with browser tools, do the smoke test as the skill says. Start the app with
-  `<command> > <log file> 2>&1 &`, because background tasks are off, and stop it afterwards by the process that listens on its port (`ss -ltnp`; `$!` can be another one). A browser step you can't run gets the result "Not run (unattended)", never Pass. If a stage fails and you
+  `<command> > <log file> 2>&1 &`, because background tasks are off, and stop it afterwards by the process that listens on its port (`ss -ltnp`; `$!` can be another one). A browser step you can't run gets the result "Not run (unattended)", never Pass.
+  A row only the PR's CI can check gets "Left to CI: `<check name>` on the PR" and what it must show, never Pass and never
+  "open until …": nobody edits the file after the merge. Only if that check really runs it; list it in the PR too. If a stage fails and you
   can't fix it, stop as under "Unclear". Red tests hold the end of the run, so first take back the code that breaks
   them, or leave out the test and put it in the comment.
 - **Review:** run `sdlc:code-reviewer` in a fresh instance, with the neutral request from "Subagents". Fix real problems (a test first if one could catch it), then
