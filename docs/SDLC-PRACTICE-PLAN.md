@@ -371,19 +371,21 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 - Working title: "SDLC with Claude and GitHub".
 - He has no blog yet, so where to publish it is the first question.
 
-**When is it good enough** *(proposal)*
-- Every finding that touches function, completeness, correctness or usability is fixed before 1.0. Nothing of that kind is deferred.
-- A matter of taste, or an improvement nobody missed in use, is dropped, or becomes an issue in the plugin's repo if it's worth keeping.
-- The loop ends when one full trial round finds nothing of the first kind. After a round that does, only what was fixed, and what it touches, is tried again.
+**When is it good enough** (agreed with Martin, 2026-12-24)
+- **Fix as much as possible, small things too**, bundled with other changes. Functionality, completeness, correctness and usability are examples, not the whole
+  list: Claude uses its own judgement on what else matters (e.g. security, cost, clear error messages) and on what everyone has missed.
+- **Nothing is dropped without Martin's yes.** Claude lists what it would drop and why; he confirms. That includes turning a finding into an issue for later.
+- **No endless loop:** the findings of a round are fixed together, in one batch. Another round follows only if the last one found a real problem, and it tries only
+  what was fixed and what that touches. Small things alone are fixed, but don't start a new round.
 
-**Steps** *(proposal)*
+**Steps** (agreed with Martin, 2026-12-24)
 
 | # | Step | Done when |
 |---|---|---|
 | 1 | **Decide the basics:** the definition above, the repos, how improvements flow back, name and licence | The decisions are written here |
 | 2 | **Completeness check** (scope in Pass 5 above, plus the wishes in this section) | One list of findings, agreed with Martin |
 | 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there | Installed from GitHub, all tests green there |
-| 4 | **Fix the findings** there: nothing personal or tied to a technology, the retro's two paths, the full README | The list is empty |
+| 4 | **Fix the findings** there: nothing personal or tied to a technology, the retro's two paths, the full README | Every finding is fixed, or dropped with Martin's yes |
 | 5 | **Trial as an external user:** a new project in another technology, only with the README: setup, a work item from start to merge, an `@claude` run, a retro that feeds a change back | The rule above says stop |
 | 6 | **Release 1.0**, and settle what this repo becomes | A tagged release anyone can install |
 | 7 | **Blog post** (Pass 6 below) | Published |
