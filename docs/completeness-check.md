@@ -58,7 +58,7 @@ summary), **others** (what public workflows offer).
 
 ## E. Never tried for real
 
-To be covered by the trial in step 5, unless noted.
+To be covered by the trials in step 5, unless noted. The full list, with everything that was fixed since, is in [plugin-trial.md](plugin-trial.md).
 
 | # | What | Suggestion |
 |---|---|---|
@@ -82,7 +82,8 @@ To be covered by the trial in step 5, unless noted.
   the guard is still to fix).
 - **E3, macOS:** the hook tests run on GitHub's Mac machines with Python 3.9 and 3.13. One real difference found: `sdlc-pr-status` relied on `timeout`, which macOS
   doesn't have. Fixed in the new repo (`c870689`) and green on a Mac with Python 3.9. A Mac job can wait
-  10 minutes or more, and GitHub cancels it after about 15, so Macs shouldn't hold up a merge.
+  10 minutes or more, and GitHub cancels it after about 15, so ordinary PRs don't wait for Macs.
+  A PR with a new version does (since 0.10.0), because its merge is the release.
 - **A10 confirmed:** on a fresh clone, `claude plugin install` fails until the marketplace is added by hand.
 - **New, to fix with the rest:** the open lines of `docs/process-log.md` (a review from another folder than the branch's isn't recorded; a false alarm on
   `~/.claude/plugins/data/`; how the skills read an issue, which is A7).
