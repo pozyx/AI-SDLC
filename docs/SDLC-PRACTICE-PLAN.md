@@ -404,7 +404,8 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
 - *Not in the plugin's folder:* the reviewer eval (`evals/code-reviewer/`) runs on the to-do app's code, so moving it needs thought.
 
 **Open decisions** (one at a time, when their step comes)
-1. What becomes of this repo: playground, archive, or something else? No second copy of the plugin in either case *(proposal)*.
+1. ~~What becomes of this repo?~~ **Decided** (Martin, 2026-12-24): it stays as the plugin's playground, with the to-do app, work items and journal, and installs the
+   plugin from its new repo, with no second copy here. On condition that there's a clear way for improvements to flow back (2). Whether the blog post links to it: decided later.
 2. How does a retro in another project reach the plugin's repo: an issue, a PR, or a commit from a local checkout? And how does the retro know whether to send a change to
    the plugin's repo, to a user's own fork, or only to the project's rules?
 3. The new repo's history: start fresh or bring it along? The licence, and the repo's name.
