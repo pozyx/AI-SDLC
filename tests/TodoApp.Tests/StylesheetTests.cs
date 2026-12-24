@@ -18,6 +18,16 @@ public class StylesheetTests
         Assert.True(SomeRuleSetsPointerCursor(".todo-delete"),
             "No rule with '.todo-delete' in its selector list sets 'cursor: pointer'.");
 
+    // AC4: the other controls that show the hand today keep it
+    [Theory]
+    [InlineData(".todo-sort")]           // "Sort by priority"
+    [InlineData(".todo-export")]         // "Export CSV"
+    [InlineData(".todo-filter button")]  // tag filter buttons and "Show all"
+    [InlineData(".todo-tag button")]     // the ✕ in a tag
+    public void OtherClickableControl_InStylesheet_SetsPointerCursor(string selector) =>
+        Assert.True(SomeRuleSetsPointerCursor(selector),
+            $"No rule with '{selector}' in its selector list sets 'cursor: pointer'.");
+
     private static bool SomeRuleSetsPointerCursor(string selector)
     {
         var css = Regex.Replace(File.ReadAllText(FindAppCss()), @"/\*.*?\*/", "", RegexOptions.Singleline);
