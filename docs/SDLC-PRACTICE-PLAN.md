@@ -116,6 +116,8 @@ and automating it second is part of the lesson.
 
 ## 7. The learning journal (`docs/journal/`)
 
+*(Ended with Pass 4: Martin dropped the interviews and pass summaries on 2026-12-24.)*
+
 At the end of each pass, **interview Martin** with 3–5 short questions, asked one at a time: what
 clicked, what confused him, what he'd do differently, what he'd tell a colleague. Then write
 `docs/journal/pass-N.md`, combining:
@@ -353,6 +355,7 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 - Fix as much as possible; he isn't happy with waiving or deferring. But no endless loop of minor improvements either: something reasonable.
 - More trials if they are needed, even if they take long. Quality comes first. What doesn't need a test doesn't get one.
 - **Nothing personal** in it: no references to Martin.
+- **Nothing from the course or the learning** in it either: no passes, no course notes, no tutoring.
 - **Nothing tied to one technology**, such as .NET: general and reusable. The most specific thing allowed is the browser check in verify: optional, suggested when the
   project is a web app, done with Chrome.
 - A **full README** for the plugin and its repo: every command, and how to use it.
@@ -427,10 +430,10 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
 5. Where the blog post is published.
 
 ### Pass 6: the blog post (was: learning material; changed by Martin, 2026-12-24)
-- Open `docs/.answers/planted-bugs.md`. Did everything get found?
 - **Where to publish** is decided first, then the outline, then the text. What it should be: "What Martin wants from the blog post" above.
-- The journal, the retro records and the work items are its raw material, not its subject. No interview and no `pass-5.md` before it *(proposal)*.
-- Dropped: the walkthrough in `docs/guide/`, `equivalents.md`, the slides, and redesigning the passes as a course. This repo's README is adapted
+- The journal, the retro records and the work items are its raw material, not its subject.
+- **Dropped, with everything else that was only for the course or the learning** (Martin, 2026-12-24): the interview and `pass-5.md`, checking the list of planted bugs, the
+  walkthrough in `docs/guide/`, `equivalents.md`, the slides, and redesigning the passes as a course. This repo's README is adapted
   to its new role as the plugin's playground in step 3.
 
 ## 9. Repo layout (target)
