@@ -161,3 +161,13 @@
 - #58 checked before the run: the text matches the code (`.todo-add button` stands in the `display: flex` rule and has no
   `cursor: pointer`), and what to do is clear. Deliberately nothing added about commits, tests or the browser: the run has to follow the
   process by itself.
+- **First run** (51560055375, Opus): 6 min, $1.60, PR #70. Seven commits, each pushed before the next. Checked here: the red commit fails with
+  exactly the new test, the head passes 240; old and new version side by side in a browser give the same numbers as `verify.md`
+  at 1280 and 360 px. The spec says what the user sees. The browser was used on GitHub, with the version before the fix as control. No untrue claim found.
+- Martin asked whether this needs two sessions: no, the run has its own on GitHub.
+- **Change asked on the PR** (an inline comment by Martin: extend the stylesheet test to the other controls with the hand) → run 51562215363:
+  2 min, $0.57, no command denied. Spec and plan first, then the test, `dotnet build && dotnet test` on its own PR (244 passed; not
+  possible on PR #62), a fresh review, `verify.md` and `review.md`. The new cases were green from the start, so it saw them red in a scratch copy, as the new
+  rule from the retro asks.
+- GitHub held the checks after that push, and `sdlc-pr-status` said so at once, with the PR's link and the button's name: its first real use.
+- **All criteria met**, so the retro's fixes hold and no further trial is needed.
