@@ -9,4 +9,6 @@ Format: `- <date>: <what happened or the idea> (<where: issue, PR, file>)`
 
 ## Open
 
-Nothing open.
+- 2026-12-24: the intent, spec and plan-work skills read an issue with `gh issue view <n> --comments`. When Claude runs it, that prints
+  only the comments, not the issue's text (nothing at all for #58). Use `--json title,body,comments` (seen on #58; an unattended
+  run gets the text from the action, so it isn't affected)

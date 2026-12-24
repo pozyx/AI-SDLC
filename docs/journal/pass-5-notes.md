@@ -154,3 +154,10 @@
 - Side result: it reported #57 and #58 in the original change of #3, long before anyone noticed them.
 - Also reported in all six runs on PR #62's commit, and still in `main`: `TimeUntilNextDay` reads the clock twice; if midnight falls between
   the two, that night's refresh is skipped. A tiny window. Claude's thorough review had missed it.
+
+## Retro, and the confirming run on #58
+
+- Retro 2026-12-24 (PR #69, sdlc 0.7.0): 18 lines handled, none put off. Record: `docs/retros/2026-12-24.md`.
+- #58 checked before the run: the text matches the code (`.todo-add button` stands in the `display: flex` rule and has no
+  `cursor: pointer`), and what to do is clear. Deliberately nothing added about commits, tests or the browser: the run has to follow the
+  process by itself.
