@@ -7,12 +7,18 @@ Spec: [spec.md](spec.md), plan: [plan.md](plan.md). Verified on commit `e7801f2`
 `dotnet build && dotnet test` on `e7801f2`: build clean; 240 passed, 0 failed, 0 skipped.
 On `175bf08` (red tests, before the fix): 239 passed, 1 failed (`AddButton_InStylesheet_SetsPointerCursor`).
 
+AC4, added on the PR in `da8697a` (test only, `app.css` unchanged): `dotnet build && dotnet test` on `da8697a`: build
+clean; 244 passed, 0 failed, 0 skipped. The 4 new cases were green from the start, so each was seen red in a scratch
+copy of `da8697a` whose `app.css` had `cursor: pointer` removed from the `.todo-sort, .todo-export, .todo-filter button`
+rule and from `.todo-tag button`: 4 failed (one per selector), the Add and ✕ tests passed.
+
 ## Acceptance criteria
 | AC | Covered by | Result |
 |---|---|---|
 | AC1 | `StylesheetTests.AddButton_InStylesheet_SetsPointerCursor` (seen red on `175bf08`), steps 1–2 | Pass |
 | AC2 | `StylesheetTests.DeleteButton_InStylesheet_SetsPointerCursor`, steps 1–2 | Pass |
 | AC3 | steps 1–2 | Pass |
+| AC4 | `StylesheetTests.OtherClickableControl_InStylesheet_SetsPointerCursor` (4 cases, seen red in a scratch copy, see above) | Pass |
 | — (refused add) | step 3 | Pass |
 
 ## Browser smoke test
@@ -33,6 +39,7 @@ Readings are `getComputedStyle` and `getBoundingClientRect` (x, y, width, height
 None.
 
 ## Notes
+- AC4 had no new browser run: it adds a test only, and `app.css` and the markup are the same as at `e7801f2`.
 - The button's computed `display` changed from `flex` to `block` (it was in the `.todo-meta` rule by mistake); every
   measured box and the text's position stayed the same to 0.1 px. `.todo-meta` is still `display: flex`, cursor `auto`.
 - The screenshot can't show the mouse cursor itself; the cursor was read from the computed style.
