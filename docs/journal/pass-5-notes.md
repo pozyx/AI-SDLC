@@ -171,3 +171,16 @@
   rule from the retro asks.
 - GitHub held the checks after that push, and `sdlc-pr-status` said so at once, with the PR's link and the button's name: its first real use.
 - **All criteria met**, so the retro's fixes hold and no further trial is needed.
+- Martin approved PR #70 on GitHub (on its last commit) and gave the go-ahead: merged as `282bad2`.
+
+## Does the review on GitHub find anything? (2026-12-24)
+
+- Martin asked whether it ever caught an error, worried about a hidden bug. The record: one catch in nearly 50 PRs (PR #65, his own reversed sort,
+  which the tests caught too). Until PR #59 (23 December) the main model skipped the review agents, mostly about $0.05 a run; since then
+  all 8 sampled runs used them, Opus included, at $0.43 to $0.83.
+- **Test:** throwaway PR #71, a "tidy-up" with three mistakes that all 238 tests miss: `ITodoService` as a singleton (live tabs stop), the add form keeps the due date, the
+  tag retry never gives up. A first version of the third was caught by a test and replaced.
+- **Result:** the GitHub review found **3 of 3**, one inline comment each, right cause and fix, nothing invented (92 s, $0.79). Our own `sdlc:code-reviewer`, asked neutrally,
+  also 3 of 3 (28 s). Closed without merging.
+- **Limits:** one run, three mistakes in a small diff. Both reviewers found the same ones, so this doesn't show that the second adds anything over the first.
+- The `claude-review` check is green even when it finds bugs. What holds the merge is the ruleset: every review comment has to be resolved.
