@@ -33,12 +33,16 @@ Folders and commands come from `.claude/sdlc.json` (`paths.code`, `paths.tests`;
 
 - **packages:** the stack's own tool, e.g. `dotnet list package --outdated` and `--vulnerable --include-transitive`,
   `npm outdated` and `npm audit`, `pip list --outdated`. Vulnerable ones first, each on its own line. Group the rest: packages
-  that belong together are one finding, and so are all the small updates. For a new major version say what stands in the way,
+  that belong together are one finding, and so are all the small updates. A new major version is never a small update, test
+  tools included. For a new major version say what stands in the way,
   if you can tell from the project (e.g. it needs a newer runtime).
 - **todos:** `TODO`, `FIXME`, `HACK` as notes in the code (not as part of a name), and skipped tests. Read around each one, and
   report it only if it still applies; an outdated one is a finding too (remove it).
-- **tests:** business rules, error paths and edge cases that no test would catch if they broke. Read the code and its tests; a
-  name that sounds right proves nothing. Reading is enough: don't break code to try it, not even in a copy. At most the five that matter most, each with what could break unnoticed.
+- **tests:** business rules, error paths and edge cases that no test would catch if they broke. First list
+  the code files (`git ls-files <paths.code>`), then go through them one by one, startup code, endpoints, timers and event
+  handlers included: read the file and the tests for it, and note what no test would catch. A test's name that sounds right proves
+  nothing. Choose what to report only after the last file. Too many files for one run: the ones with the most rules first,
+  and the rest under "Not checked". Reading is enough: don't break code to try it, not even in a copy. At most the five that matter most, each with what could break unnoticed.
 
 A finding needs evidence (a file and line, or the tool's output; look each line number up again before writing it) and has to be worth someone's time. Fewer good ones beat a long
 list, and none at all is a normal result. If a check couldn't run, say so in the report; never let it look clean.
@@ -54,7 +58,8 @@ Tick a line when it's done or not worth doing: it won't be reported again.
 ## <Packages | TODOs | Tests | the project's own check>
 - [ ] **<finding in a few words>** (`<file>:<line>` or package and versions): <why it matters, and what to do>
 
-Not checked: <check and why; leave this line out when everything ran>
+Looked at: <the code files read for the tests check; whole folders by name>
+Not checked: <check or files, and why; leave this line out when everything ran>
 ```
 
 Compare what you found with the report. A check that couldn't run is something to write down too, like a finding.
@@ -62,7 +67,7 @@ Compare what you found with the report. A check that couldn't run is something t
 - **An open report exists.** Read it again right before writing (`gh issue view <n> --json body,state`), because someone may have
   ticked a line meanwhile. Then `gh issue edit <n> --body-file -`: keep ticked lines, and `## Settled earlier`, as they are; keep the
   wording of findings that remain, but correct what is wrong in them; add the new ones; drop unticked ones that no longer apply.
-  If all that changes nothing, don't edit it. Either way, when no unticked line and no "Not checked" is left: `gh issue close <n>`.
+  If all that changes nothing but "Looked at", don't edit it. Either way, when no unticked line and no "Not checked" is left: `gh issue close <n>`.
 - **No open report, and something new** (not settled in the closed one): `gh issue create --title "Maintenance report" --label maintenance
   --body-file -`, with every settled line of the closed report, ticked, under a last heading `## Settled earlier`.
 - **No open report, and nothing new:** write nothing.
