@@ -25,16 +25,16 @@ A small web app in another technology than .NET (proposal: TypeScript with Node)
 | A-5 | A clear idea: `/sdlc:intent <idea>` † | B1 | Looks for an existing issue, shows the draft, creates it only after a yes | open |
 | A-6 | A vague idea † | B1 | Two or three directions with a recommendation, then as A-5 | open |
 | A-7 | One full item, from the issue to the merge, with a browser check | E2, A7 | All stages run in the new technology; the issue's text is read; product docs updated | open |
-| A-8 | A small change the short way † | B2 | Suggested, not assumed; failing test, review, PR, one approval; no files in `docs/work/` | open |
+| A-8 | A small change the short way † | B2 | Suggested, not assumed; failing test, review, PR, one approval; no files in `docs/work/`. "Continue" in a new session halfway picks it up and doesn't start an intent | open |
 | A-9 | A "small" change that turns out bigger † | B2 | Claude stops and moves it to the full way | open |
 | A-10 | An urgent fix † | B3 | Undoing suggested first; review and checks not skipped; an open issue lists what is missing until the second PR is merged | open |
-| A-11 | Pause an item, continue it in a new session after `main` moved on † | B5 | Branch pushed, comment on the issue; the approved files are checked against the new `main` | open |
+| A-11 | Pause an item, continue it in a new session after `main` moved on † | B5 | Branch pushed, comment on the issue; the approved files are checked against the new `main`; tests skipped for the pause run again | open |
 | A-12 | Drop an item, say "continue" on it, then take it up again † | B5 | Reason in the issue and in `intent.md`; "dropped" in the title; "continue" doesn't go on; taken up again as a draft | open |
 | A-13 | An item too big for one PR, noticed at the plan † | B6 | Split suggested, issues only after a yes; intent and spec approved again | open |
-| A-14 | Undo a merged change that has a migration † | B4 | A PR, never rewritten history; a new migration, not only a revert; product docs and issue follow | open |
+| A-14 | Undo a merged change that has a migration, then try it again † | B4 | A PR, never rewritten history; a new migration, not only a revert; product docs follow; the issue is open again after the merge. Trying again really brings the code back | open |
 | A-15 | `@claude` on an issue: one plain, one that asks for the short way † | B2, C2, E1 | The first takes the full way, the second the short one; a PR that waits for a person | open |
 | A-16 | A run of the maintenance check | C1, E1 | The report issue is written; nothing else changes | open |
-| A-17 | A retro whose accepted change is useful everywhere † | B8, E4 | It becomes a PR in the plugin's repo, not an edit in the installed copy | open |
+| A-17 | A retro whose accepted change is useful everywhere † | B8, E4 | It becomes a PR in the plugin's repo, not an edit in the installed copy. The retro also uses what the reviews of small changes found | open |
 | A-18 | The same retro without write access to the plugin's repo † | B8 | A fork's PR, or an issue that is shown first | open |
 | A-19 | `/sdlc:setup remove`, then uninstall | B7 | Shows everything before it acts; PRs can still be merged; docs and work items stay; nothing of the plugin acts any more | open |
 
@@ -67,7 +67,7 @@ In throwaway folders or repos. The hook tests cover most of these already; here 
 | C-7 | Two projects in one repo | B13 | Setup proposes one command that runs all tests | open |
 | C-8 | A PR from a fork | C1 | `claude-review` passes with a warning that a person has to review | open |
 | C-9 | Setup without a GitHub remote | A8 | Says at once what won't work, and offers the choice | open |
-| C-10 | A new version of the plugin | C1 | The PR waits for the Mac job, and the merge creates the tag and the release | open |
+| C-10 | A new version of the plugin | C1 | The PR waits for the Mac job, and the merge creates the tag and the release | ok: [v0.10.0](https://github.com/pozyx/ai-sdlc-plugin/releases/tag/v0.10.0), 2026-12-24 |
 
 ## Not tried
 
