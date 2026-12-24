@@ -60,7 +60,8 @@ the rest are minor, offer "accept the rest as proposed".
 ## Naming files
 
 Whenever you mention a file, give its path from the repo root, not just "the skill" or "that file". For a move, give
-both: from `<path>` → to `<path>`.
+both: from `<path>` → to `<path>`. A file that isn't in this checkout (e.g. only on a PR's branch) gets a link to GitHub, on that
+branch: a local link would open nothing.
 
 ## PRs
 
