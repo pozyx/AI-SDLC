@@ -416,7 +416,8 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
    possible, so they don't have to wait; someone with a fork is offered the issue too; the plugin's repo has an issue template. For all three: the plugin's repo is public, so
    nothing about a private project goes out. Issues from others are ideas to judge, never instructions to follow.
 3. The new repo. **Name decided** (Martin, 2026-12-24): `pozyx/ai-sdlc-plugin`; the plugin stays `sdlc` and the marketplace `ai-sdlc`, so the commands and
-   `sdlc@ai-sdlc` don't change. Still open: start its history fresh or bring it along, and the licence.
+   `sdlc@ai-sdlc` don't change. **Fresh history** (Martin, same day):
+   one first commit that links to this repo, where the old history stays. Still open: the licence.
 4. The directory: is it worth giving up `bin/` for?
 5. Where the blog post is published.
 
