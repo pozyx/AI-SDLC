@@ -154,3 +154,39 @@
 - Side result: it reported #57 and #58 in the original change of #3, long before anyone noticed them.
 - Also reported in all six runs on PR #62's commit, and still in `main`: `TimeUntilNextDay` reads the clock twice; if midnight falls between
   the two, that night's refresh is skipped. A tiny window. Claude's thorough review had missed it.
+
+## Retro, and the confirming run on #58
+
+- Retro 2026-12-24 (PR #69, sdlc 0.7.0): 18 lines handled, none put off. Record: `docs/retros/2026-12-24.md`.
+- #58 checked before the run: the text matches the code (`.todo-add button` stands in the `display: flex` rule and has no
+  `cursor: pointer`), and what to do is clear. Deliberately nothing added about commits, tests or the browser: the run has to follow the
+  process by itself.
+- **First run** (51560055375, Opus): 6 min, $1.60, PR #70. Seven commits, each pushed before the next. Checked here: the red commit fails with
+  exactly the new test, the head passes 240; old and new version side by side in a browser give the same numbers as `verify.md`
+  at 1280 and 360 px. The spec says what the user sees. The browser was used on GitHub, with the version before the fix as control. No untrue claim found.
+- Martin asked whether this needs two sessions: no, the run has its own on GitHub.
+- **Change asked on the PR** (an inline comment by Martin: extend the stylesheet test to the other controls with the hand) → run 51562215363:
+  2 min, $0.57, no command denied. Spec and plan first, then the test, `dotnet build && dotnet test` on its own PR (244 passed; not
+  possible on PR #62), a fresh review, `verify.md` and `review.md`. The new cases were green from the start, so it saw them red in a scratch copy, as the new
+  rule from the retro asks.
+- GitHub held the checks after that push, and `sdlc-pr-status` said so at once, with the PR's link and the button's name: its first real use.
+- **All criteria met**, so the retro's fixes hold and no further trial is needed.
+- Martin approved PR #70 on GitHub (on its last commit) and gave the go-ahead: merged as `282bad2`.
+
+## Does the review on GitHub find anything? (2026-12-24)
+
+- Martin asked whether it ever caught an error, worried about a hidden bug. The record: one catch in nearly 50 PRs (PR #65, his own reversed sort,
+  which the tests caught too). Until PR #59 (23 December) the main model skipped the review agents, mostly about $0.05 a run; since then
+  all 8 sampled runs used them, Opus included, at $0.43 to $0.83.
+- **Test:** throwaway PR #71, a "tidy-up" with three mistakes that all 238 tests miss: `ITodoService` as a singleton (live tabs stop), the add form keeps the due date, the
+  tag retry never gives up. A first version of the third was caught by a test and replaced.
+- **Result:** the GitHub review found **3 of 3**, one inline comment each, right cause and fix, nothing invented (92 s, $0.79). Our own `sdlc:code-reviewer`, asked neutrally,
+  also 3 of 3 (28 s). Closed without merging.
+- **Limits:** one run, three mistakes in a small diff. Both reviewers found the same ones, so this doesn't show that the second adds anything over the first.
+- The `claude-review` check is green even when it finds bugs. What holds the merge is the ruleset: every review comment has to be resolved.
+
+## The end of the project, changed (Martin, 2026-12-24)
+
+- Before the completeness check started, Martin changed what comes out at the end: the plugin 1.0 in its own repo, for external people, and a blog post about the
+  process instead of a course guide. Fix as much as possible, more trials if needed, but no endless loop. All of it, with steps and open decisions, is in
+  `docs/SDLC-PRACTICE-PLAN.md`, "The road to the end". It also answers who 1.0 is for: external people, not only him.

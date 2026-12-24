@@ -11,7 +11,7 @@ instructions arrive with the session context, and this repo's half of it is the 
 
 - `docs/.answers/` is the course's sealed answer key: never open, quote, link to or hint at it before Pass 6.
 - Course notes: `docs/journal/`. The current pass's raw notes are the newest `docs/journal/pass-*-notes.md`.
-  Each pass ends with `pass-N.md`: the facts, the user's answers marked as theirs, and the lessons fed back.
+  No more pass summaries (`pass-N.md`): they ended with Pass 4.
 
 ## Commands
 
