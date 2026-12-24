@@ -68,6 +68,7 @@ In throwaway folders or repos. The hook tests cover most of these already; here 
 | C-8 | A PR from a fork | C1 | `claude-review` passes with a warning that a person has to review | open |
 | C-9 | Setup without a GitHub remote | A8 | Says at once what won't work, and offers the choice | open |
 | C-10 | A new version of the plugin | C1 | The PR waits for the Mac job, and the merge creates the tag and the release | ok: [v0.10.0](https://github.com/pozyx/ai-sdlc-plugin/releases/tag/v0.10.0), 2026-12-24 |
+| C-11 | A copy from the plugins' data folder (`~/.claude/plugins/data/`) to a scratch folder, and a write into the installed plugin | process log | The copy isn't stopped, the write is | open |
 
 ## Not tried
 
