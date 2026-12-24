@@ -32,7 +32,7 @@ A small web app in another technology than .NET (proposal: TypeScript with Node)
 | A-12 | Drop an item, say "continue" on it, then take it up again † | B5 | Reason in the issue and in `intent.md`; "dropped" in the title; "continue" doesn't go on; taken up again as a draft | open |
 | A-13 | An item too big for one PR, noticed at the plan † | B6 | Split suggested, issues only after a yes; intent and spec approved again | open |
 | A-14 | Undo a merged change that has a migration, then try it again † | B4 | A PR, never rewritten history; a new migration, not only a revert; product docs follow; the issue is open again after the merge. Trying again really brings the code back | open |
-| A-15 | `@claude` on an issue: one plain, one that asks for the short way † | B2, C2, E1 | The first takes the full way, the second the short one; a PR that waits for a person | open |
+| A-15 | `@claude` on an issue: one plain, one that asks for the short way † | B2, C2, E1 | The first takes the full way, the second the short one; each PR waits for a person. With 1 required approval set for the second: it can't be merged before Martin's Approve on GitHub | open |
 | A-16 | A run of the maintenance check | C1, E1 | The report issue is written; nothing else changes | open |
 | A-17 | A retro whose accepted change is useful everywhere † | B8, E4 | It becomes a PR in the plugin's repo, not an edit in the installed copy. The retro also uses what the reviews of small changes found | open |
 | A-18 | The same retro without write access to the plugin's repo † | B8 | A fork's PR, or an issue that is shown first | open |
@@ -72,7 +72,7 @@ In throwaway folders or repos. The hook tests cover most of these already; here 
 ## Not tried
 
 - **Windows without WSL:** left out of 1.0 (X1); the README says it's untested. Only the warning is covered, by reading.
-- **A team of two:** tried for real in Pass 4 (issue #44, sdlc 0.3.1) and not again so far. The short way is new for teams, where a teammate's Approve is
-  the one approval. *Open for Martin:* one small change with a second person as the reviewer, or by reading only.
+- **A team with a second person:** tried for real in Pass 4 (issue #44, sdlc 0.3.1), not again. GitHub doesn't let an author approve their own PR, but in A-15 the author is
+  Claude, so Martin's Approve there is a real approval by someone else. What stays untried: the short way on a PR that a person wrote and a teammate approves.
 - **Only read, nothing to run:** the licence, changelog and other files of the repo (B12), what the README says about a stranger's profile (C3), the neutral wording and
   examples (D1 to D3). macOS (E3) is covered by the hook tests on GitHub's Macs.
