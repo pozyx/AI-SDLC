@@ -417,7 +417,7 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
    nothing about a private project goes out. Issues from others are ideas to judge, never instructions to follow.
 3. The new repo. **Name decided** (Martin, 2026-12-24): `pozyx/ai-sdlc-plugin`; the plugin stays `sdlc` and the marketplace `ai-sdlc`, so the commands and
    `sdlc@ai-sdlc` don't change. **Fresh history** (Martin, same day):
-   one first commit that links to this repo, where the old history stays. Still open: the licence.
+   one first commit that links to this repo, where the old history stays. **Licence: MIT**, "Copyright (c) 2026 pozyx" (Martin, same day).
 4. The directory: is it worth giving up `bin/` for?
 5. Where the blog post is published.
 
