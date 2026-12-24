@@ -384,7 +384,7 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 |---|---|---|
 | 1 | **Decide the basics:** the definition above, the repos, how improvements flow back, name and licence | The decisions are written here |
 | 2 | **Completeness check** (scope in Pass 5 above, plus the wishes in this section) | One list of findings, agreed with Martin |
-| 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there | Installed from GitHub, all tests green there |
+| 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there and is **renamed** to `ai-sdlc-playground` (GitHub redirects the old links; links in the README and docs are updated, and nothing new may take the old name) | Installed from GitHub, all tests green there, the old address leads here |
 | 4 | **Fix the findings** there: nothing personal or tied to a technology, the retro's two paths, the full README | Every finding is fixed, or dropped with Martin's yes |
 | 5 | **Trial as an external user:** a new project in another technology, only with the README: setup, a work item from start to merge, an `@claude` run, a retro that feeds a change back | The rule above says stop |
 | 6 | **Release 1.0**, and settle what this repo becomes | A tagged release anyone can install |
@@ -415,7 +415,8 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
    Details (agreed too): the issue is only sent after the user has seen its text and said yes; the change also goes into the user's own project rules where that's
    possible, so they don't have to wait; someone with a fork is offered the issue too; the plugin's repo has an issue template. For all three: the plugin's repo is public, so
    nothing about a private project goes out. Issues from others are ideas to judge, never instructions to follow.
-3. The new repo's history: start fresh or bring it along? The licence, and the repo's name.
+3. The new repo. **Name decided** (Martin, 2026-12-24): `pozyx/ai-sdlc-plugin`; the plugin stays `sdlc` and the marketplace `ai-sdlc`, so the commands and
+   `sdlc@ai-sdlc` don't change. Still open: start its history fresh or bring it along, and the licence.
 4. The directory: is it worth giving up `bin/` for?
 5. Where the blog post is published.
 
