@@ -1,7 +1,7 @@
 # Unattended run
 
-This run was started by an event (e.g. `@claude` on an issue), and nobody is in the chat. For this run, the text below
-wins over the instructions above and the skills. The user has one gate: the pull request.
+This run was started by an event (e.g. `@claude` on an issue), and nobody is in the chat. For this run, this text
+wins over the plugin's always-on instructions ("The sdlc process") and its skills. The user has one gate: the pull request.
 
 - **Only when asked for work.** A question gets an answer as a comment and no changes.
 - **The issue already has an open PR** (`gh pr list --state open --search "<n>"`; check that it closes this issue): change

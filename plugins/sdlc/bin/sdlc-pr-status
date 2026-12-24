@@ -2,8 +2,8 @@
 # Read-only: wait for a PR's checks, then show their result, the failed logs and the review comments.
 #   sdlc-pr-status <pr-number>          wait for the checks to finish (up to 15 min), then report
 #   sdlc-pr-status <pr-number> --now    report without waiting
-# Exit code: 0 all green, 1 a check failed, 8 checks still running (--now only), 2 usage, timeout, no checks or a gh
-# error.
+# Exit code: 0 all green, 1 a check failed, 8 checks still running (--now only), 2 usage, timeout, no checks, checks
+# GitHub holds until someone allows them, or a gh error.
 # Part of the sdlc plugin (on the Bash PATH while it is enabled). It runs without a permission prompt (the review-work
 # skill's allowed-tools and the allow rule /sdlc:setup writes), so it must only ever read; the guard hooks ask before
 # any change to it. Tests: tests/test_hooks.py in the plugin (with a fake gh).
@@ -19,6 +19,21 @@ budget="${PR_STATUS_TIMEOUT:-900}"      # whole wait, seconds
 first_wait="${PR_STATUS_FIRST_WAIT:-120}" # how long checks may take to appear after a push
 poll="${PR_STATUS_POLL:-10}"
 
+# After a bot (e.g. Claude in a workflow) pushed to a PR, GitHub can hold its runs until someone allows them. `gh pr checks`
+# then says only "no checks reported" (PR #62). If that's the case here, say what to do and stop: waiting won't help.
+stop_if_held() {
+  local repo sha held
+  repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null)
+  sha=$(gh pr view "$pr" --json headRefOid --jq .headRefOid 2>/dev/null)
+  [[ -n "$repo" && -n "$sha" ]] || return 0
+  held=$(gh api "repos/$repo/actions/runs?head_sha=$sha&status=action_required" --jq .total_count 2>/dev/null)
+  [[ "$held" =~ ^[1-9][0-9]*$ ]] || return 0
+  echo "GitHub is holding the checks of PR $pr until someone with write access allows them:"
+  echo "  $(gh pr view "$pr" --json url --jq .url), under \"Awaiting approval\": the button \"Approve workflows to run\"."
+  echo "That runs the PR's code, so read the change first. It only starts the checks; it is not the review's Approve."
+  exit 2
+}
+
 if [[ "${2:-}" != "--now" ]]; then
   start=$SECONDS
   # Right after a push GitHub lists no checks yet, and `--watch` alone exits at once (Pass 3).
@@ -31,6 +46,7 @@ if [[ "${2:-}" != "--now" ]]; then
       echo "$err" >&2
       exit 2
     fi
+    stop_if_held
     if (( SECONDS - start >= first_wait )); then
       echo "No checks listed on PR $pr after ${first_wait}s. Is a workflow meant to run on it?" >&2
       exit 2
@@ -53,6 +69,8 @@ if [[ "${2:-}" != "--now" ]]; then
     gh pr checks "$pr"
     exit 2
   done
+elif gh pr checks "$pr" 2>&1 >/dev/null | grep -q "no checks reported"; then
+  stop_if_held
 fi
 
 echo "== Checks on PR $pr (head $(gh pr view "$pr" --json headRefOid --jq '.headRefOid[0:7]'))"

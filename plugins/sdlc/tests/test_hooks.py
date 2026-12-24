@@ -295,16 +295,18 @@ case "$1 $2" in
         [[ " $* " == *" --watch "* ]] && { echo $((n + 1)) > "$FAKE_GH_STATE"; exit 0; }
         (( n >= 2 )) && { printf 'build\tpass\t1s\thttps://x/job/111\t\n'; exit 0; }
         printf 'build\tpass\t1s\thttps://x/job/111\t\nreview\tpending\t0\thttps://x/job/444\t\n'; exit 8 ;;
-      nochecks) echo "no checks reported on the 'b' branch" >&2; exit 1 ;;
+      nochecks|held) echo "no checks reported on the 'b' branch" >&2; exit 1 ;;
       noauth) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;;
     esac ;;
-  "pr view") [[ " $* " == *headRefOid* ]] && echo abc1234 || echo "--- claude at t"; echo "Review text" ;;
+  "pr view") [[ " $* " == *url* ]] && { echo https://x/pull/7; exit 0; }
+    [[ " $* " == *headRefOid* ]] && echo abc1234 || echo "--- claude at t"; echo "Review text" ;;
   "pr list")
     if [[ " $* " == *" --json "* && " $* " != *" --template "* ]]; then
       [[ $FAKE_GH_MODE == prjson ]] && echo '[{"number":9,"title":"Tags","state":"OPEN","closingIssuesReferences":[{"number":37,"title":"Tags"}]}]' || echo '[]'
     else echo "#7  2026-12-12T10:00:00Z  A merged PR"; fi ;;
   "repo view") echo owner/repo ;;
   "run view") echo "FAILED LOG LINE" ;;
+  "api repos/owner/repo/actions/runs?"*) [[ $FAKE_GH_MODE == held ]] && echo 2 || echo 0 ;;
   "api repos/owner/repo/pulls/7/comments") echo "--- claude on a.cs:3" ;;
 esac
 """
@@ -323,6 +325,7 @@ def script_cases():
         ("green", ["7"], 0, "Review text"), ("green", ["7", "--now"], 0, "claude on a.cs:3"),
         ("fail", ["7"], 1, "FAILED LOG LINE"), ("pending", ["7", "--now"], 8, "still running"),
         ("slow", ["7"], 2, "Timed out"), ("nochecks", ["7"], 2, "No checks listed"),
+        ("held", ["7"], 2, "Approve workflows to run"), ("held", ["7", "--now"], 2, "https://x/pull/7"),
         ("noauth", ["7"], 2, "gh auth login"), ("green", ["x"], 2, "usage"),
         ("late", ["7"], 0, "Review text"),  # waits again for a check that registered late (PR #43)
     ]:
@@ -693,9 +696,10 @@ def context_cases():
     yield len(out) < 10000, f"      Start under the 10,000-character cap ({len(out)})"
     yield "# Unattended run" not in out, "      Start with a user: nothing about unattended runs"
     for value, want in [("1", True), ("true", True), ("0", False), ("", False)]:
-        got = run("session_context.py", {"cwd": REPO, "source": "startup"}, REPO, {"SDLC_UNATTENDED": value}).stdout
-        yield ("# Unattended run" in got) == want and "# The sdlc process" in got, \
-            f"      Start SDLC_UNATTENDED={value!r}: {'added' if want else 'left out'}"
+        got = run("unattended_context.py", {"cwd": REPO, "source": "startup"}, REPO, {"SDLC_UNATTENDED": value}).stdout
+        yield got.startswith("# Unattended run") if want else got == "", \
+            f"      Start SDLC_UNATTENDED={value!r}: {'printed' if want else 'nothing'}"
+        yield "${CLAUDE_PLUGIN_ROOT}" not in got, f"      Start SDLC_UNATTENDED={value!r}: plugin path filled in"
         yield len(got) < 10000, f"      Start SDLC_UNATTENDED={value!r} under the 10,000-character cap ({len(got)})"
     yield "No project profile" in run("session_context.py", {"cwd": BARE}, BARE).stdout, "      Start no profile: says so"
     yield "can't be used" in run("session_context.py", {"cwd": BROKEN}, BROKEN).stdout, "      Start bad profile: says so"
@@ -1209,6 +1213,8 @@ def package_cases():
     yield noticed == {("PreToolUse", "Bash"), ("PostToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash"),
                       ("PostToolUseFailure", "Bash")}, \
         "      Pkg   code_changes runs around shell commands and after edits"
+    start = " ".join(h["command"] for group in hooks["SessionStart"] for h in group["hooks"])
+    yield "session_context.py" in start and "unattended_context.py" in start, "      Pkg   both SessionStart hooks are wired"
     yield hooks["SubagentStop"][0]["matcher"] == f"^{REVIEWER}$", "      Pkg   review_record matches the plugin's reviewer"
     for folder in ("skills", "agents"):
         for path in sorted(os.popen(f"find {os.path.join(PLUGIN, folder)} -name '*.md'").read().split()):
