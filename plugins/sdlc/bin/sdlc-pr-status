@@ -69,8 +69,9 @@ if [[ "${2:-}" != "--now" ]]; then
     gh pr checks "$pr"
     exit 2
   done
-elif gh pr checks "$pr" 2>&1 >/dev/null | grep -q "no checks reported"; then
-  stop_if_held
+else
+  err=$(gh pr checks "$pr" 2>&1 >/dev/null)  # not in a pipe: gh fails here, and pipefail would hide the match
+  [[ "$err" == *"no checks reported"* ]] && stop_if_held
 fi
 
 echo "== Checks on PR $pr (head $(gh pr view "$pr" --json headRefOid --jq '.headRefOid[0:7]'))"
