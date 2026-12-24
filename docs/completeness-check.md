@@ -1,10 +1,10 @@
 # Completeness check of the sdlc plugin (2026-12-24)
 
-Step 2 of "The road to the end" in [SDLC-PRACTICE-PLAN.md](SDLC-PRACTICE-PLAN.md), on sdlc 0.7.0. Nothing was changed. **Status: draft**, the
-decisions are open.
+Step 2 of "The road to the end" in [SDLC-PRACTICE-PLAN.md](SDLC-PRACTICE-PLAN.md), on sdlc 0.7.0. Nothing was changed. **Decided** (Martin,
+2026-12-24): everything in A to D is fixed, E is tried, X is left out.
 
 "Proof" says how it's known: **tried** (run here, in throwaway folders), **read** (in the plugin's files), **docs** (Claude Code's docs, partly through a
-summary), **others** (what public workflows offer). Every finding is to be fixed unless Martin confirms a drop.
+summary), **others** (what public workflows offer). 
 
 ## A. Mistakes
 
@@ -25,7 +25,7 @@ summary), **others** (what public workflows offer). Every finding is to be fixed
 
 | # | Finding | Proof | Suggestion |
 |---|---|---|---|
-| B1 | **No way to start from an idea:** without an issue number the intent stops and asks for one | read, others (5 of 6) | `/sdlc:intent <idea>` drafts the issue, creates it after a yes, and goes on |
+| B1 | **No way to start from an idea:** without an issue number the intent stops and asks for one | read, others (5 of 6) | `/sdlc:intent <idea>` drafts the issue, creates it after a yes, and goes on. A vague idea: first a few directions to choose from |
 | B2 | **No short way for small changes:** a typo has the same stages as a feature, and nothing says when to skip them | read, others | A small lane with clear limits: issue, test, fix, review, PR, one approval. Bugs with an obvious cause fit too |
 | B3 | **No rule for an urgent fix** | read | The small lane, plus what may be done afterwards |
 | B4 | **Nothing on undoing a merged change** | read | A short rule: revert by PR, what happens to the item's files and product docs |
@@ -34,7 +34,7 @@ summary), **others** (what public workflows offer). Every finding is to be fixed
 | B7 | **Updating and removing the plugin aren't described.** After removal, settings, workflows and the status line stay behind | read | README sections, and `/sdlc:setup remove` that lists what to take out |
 | B8 | **Changing the plugin to one's own needs isn't described,** and the retro can't write to a plugin source outside the project | read, others | The two paths agreed in step 1, plus how a project's own rules add to the plugin's |
 | B9 | **The browser check doesn't say what to install.** The README says only "browser tools" | read | Setup asks if it's a web app, then offers Chrome's tool; everything else works without |
-| B10 | **The README is a reference, not an introduction:** no quick start, no walk through one item, no diagram, no versions needed, no costs, no list of what the plugin runs and contacts, no troubleshooting | read | A new README, with the details in pages of their own |
+| B10 | **The README is a reference, not an introduction:** no quick start, no walk through one item, no diagram, no versions needed, no costs, no list of what the plugin runs and contacts, no troubleshooting, nothing on working in parallel or on what is supported (Linux, macOS, WSL; GitHub only) | read | A new README, with the details in pages of their own |
 | B11 | **What it costs isn't said.** Known from here: review on GitHub $0.43 to $0.83 a push, an unattended item about $1.60, the maintenance check about $0.20 to $0.80 | notes | Give these as examples, and say what can be switched off |
 | B12 | No licence, icon, changelog, notes for contributors or issue template | tried (`claude plugin validate`) | Add them in the new repo |
 | B13 | A repo with several projects has one profile and one test command | read | Say so as a limit, with what works (one command that runs all tests); try it once |
@@ -67,14 +67,14 @@ To be covered by the trial in step 5, unless noted.
 | E3 | macOS. In containers: Python 3.9 and 3.11 fine (2 test cases fail there only because the copy wasn't in a git repo), 3.8 not; bash 3.2 without `timeout` fine | Run the hook tests on GitHub's Mac machines too; Python 3.9 as the stated minimum |
 | E4 | A retro that sends a change to a plugin source elsewhere | Trial |
 
-## Suggested drops (each needs Martin's yes)
+## Left out of 1.0 (all confirmed by Martin)
 
-| # | What | Why |
+| # | What | Decision |
 |---|---|---|
 | X1 | **Windows without WSL** | **Dropped** (Martin, 2026-12-24). The README says what is supported: Linux, macOS, or Windows with WSL, with Python as a prerequisite. Without WSL it's untested: people may try it, but the guards watch only the Bash tool, not PowerShell. Setup warns, but doesn't stop |
 | X2 | **Other trackers than GitHub** (Jira, Linear) | **Dropped** (Martin, 2026-12-24): the plugin is built on Claude and GitHub on purpose, and shouldn't become too general. The README says so |
-| X3 | **A brainstorming skill** | B1 and the intent's questions cover the start; plain chat does the rest |
-| X4 | **Several items built in parallel by one command** | Worktree sessions already allow it by hand |
+| X3 | **A brainstorming command** | **Dropped** (Martin, 2026-12-24). B1 covers it: for a vague idea the intent first suggests a few directions |
+| X4 | **One command that builds several items in parallel** | **Dropped** (Martin, 2026-12-24): the approvals are the limit, not the building. The README describes the two ways that exist: a session per worktree, and `@claude` on several small issues |
 
 ## Fine as it is
 
