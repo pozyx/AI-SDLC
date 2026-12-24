@@ -76,6 +76,16 @@ To be covered by the trial in step 5, unless noted.
 | X3 | **A brainstorming command** | **Dropped** (Martin, 2026-12-24). B1 covers it: for a vague idea the intent first suggests a few directions |
 | X4 | **One command that builds several items in parallel** | **Dropped** (Martin, 2026-12-24): the approvals are the limit, not the building. The README describes the two ways that exist: a session per worktree, and `@claude` on several small issues |
 
+## Since the check (step 3, 2026-12-24)
+
+- **Fixed already, before the new repo's first commit:** D1 and D2 (leftovers), the example of D3 (more stacks still to come), the licence of B12, A9's subfolder (the match in
+  the guard is still to fix).
+- **E3, macOS:** the hook tests run on GitHub's Mac machines with Python 3.9 and 3.13. One real difference found: `sdlc-pr-status` relied on `timeout`, which macOS
+  doesn't have. Fixed in the new repo (`c870689`).
+- **A10 confirmed:** on a fresh clone, `claude plugin install` fails until the marketplace is added by hand.
+- **New, to fix with the rest:** the open lines of `docs/process-log.md` (a review from another folder than the branch's isn't recorded; a false alarm on
+  `~/.claude/plugins/data/`; how the skills read an issue, which is A7).
+
 ## Fine as it is
 
 - **Agreed changes:** all 29 decisions from the four retros that were looked up are still in the plugin.
