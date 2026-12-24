@@ -362,7 +362,7 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 - It must be possible to **keep developing the plugin** there, driven by retros from its real use in other projects. Two paths:
   - *Martin* uses it in a new project; what a retro there finds goes into the plugin's repo as a commit, so everyone gets it.
   - *Someone else* tweaks it with the retro to their own needs. That changes their copy, not Martin's plugin.
-- What happens to the rest (to-do app, work items, journal) is open: maybe a playground for improving the plugin.
+- What happens to the rest (to-do app, work items, journal) was open at first; decided since: it stays here, as the plugin's playground (decision 1 below).
 
 **What Martin wants from the blog post**
 - It is **not** about his learning or how the plugin was built. It teaches the SDLC process, with the plugin as the demonstration.
@@ -387,10 +387,10 @@ Each step is discussed in detail when it starts. What is marked *proposal* is Cl
 |---|---|---|
 | 1 | **Done.** **Decide the basics:** the definition above, the repos, how improvements flow back, name and licence | The decisions are written here |
 | 2 | **Done.** **Completeness check** (scope in Pass 5 above, plus the wishes in this section) | One list of findings, agreed with Martin |
-| 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there and is **renamed** to `ai-sdlc-playground` (GitHub redirects the old links; links in the README and docs are updated, and nothing new may take the old name) | Installed from GitHub, all tests green there, the old address leads here |
+| 3 | **Create the plugin's repo** with its own CI, hook tests, evals and marketplace file; this repo then installs the plugin from there, its own copy (`plugins/sdlc/` and the marketplace file) is **deleted**, and it is **renamed** to `ai-sdlc-playground` (GitHub redirects the old links; links in the README and docs are updated, and nothing new may take the old name) | Installed from GitHub, no second copy here, all tests green there, the old address leads here |
 | 4 | **Fix the findings** there: nothing personal or tied to a technology, the retro's two paths, the full README | Every finding is fixed, or dropped with Martin's yes |
 | 5 | **Trial as an external user:** a new project in another technology, only with the README: setup, a work item from start to merge, an `@claude` run, a retro that feeds a change back | The rule above says stop |
-| 6 | **Release 1.0**, and settle what this repo becomes | A tagged release anyone can install |
+| 6 | **Release 1.0** | A tagged release anyone can install |
 | 7 | **Blog post** (Pass 6 below) | Published |
 
 The repo comes before the fixes and the trial, so that what is tried is what people will install.
@@ -430,8 +430,8 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
 - Open `docs/.answers/planted-bugs.md`. Did everything get found?
 - **Where to publish** is decided first, then the outline, then the text. What it should be: "What Martin wants from the blog post" above.
 - The journal, the retro records and the work items are its raw material, not its subject. No interview and no `pass-5.md` before it *(proposal)*.
-- Dropped: the walkthrough in `docs/guide/`, `equivalents.md`, the slides, and redesigning the passes as a course. This repo's README is adapted when it's decided
-  what the repo becomes.
+- Dropped: the walkthrough in `docs/guide/`, `equivalents.md`, the slides, and redesigning the passes as a course. This repo's README is adapted
+  to its new role as the plugin's playground in step 3.
 
 ## 9. Repo layout (target)
 
