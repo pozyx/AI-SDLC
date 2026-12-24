@@ -77,7 +77,8 @@ Use it instead of `gh api` calls or digging in logs. This deliberately overrides
 ## Process ideas
 
 When something in the process gets in the way, or an idea to improve it comes up during any work, add one dated line
-to `docs/process-log.md` and carry on. `/sdlc:retro` handles the lines later. Fix it now only if it blocks the work or
+to `docs/process-log.md` and carry on. The same for a remark the user makes about the process, marked with their name:
+nobody remembers it later. `/sdlc:retro` handles the lines later. Fix it now only if it blocks the work or
 is unsafe.
 
 ## Context

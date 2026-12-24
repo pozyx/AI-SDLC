@@ -46,8 +46,9 @@ gives is as good an outcome as adding.
    The user decides on each: **accept**, **change** or **reject**. Don't argue a rejected one twice.
 6. **Memory triage.** Decide, with the user, for every memory: **promote** (its rule goes into the tracked file where it
    belongs), **keep** (still useful, not shared with the team; say why), or **delete**. Nothing changes yet; step 8 does it.
-7. **Ask the user.** The evidence shows only what left a trace. Ask, one question at a time: what got in the way for them,
-   what felt like friction or wasted effort, what could be better, and what they would remove. In a team, ask each
+7. **Ask the user**, with one open question. First list in a few lines what they already said along the way (process-log
+   lines marked as theirs, notes, review comments) and what came of it; then ask whether anything is missing: something that got
+   in the way, could be better or could go. "Nothing" is a full answer; don't ask again in other words. In a team, ask each
    person who took part. Record the answers as theirs. Anything they raise that needs a change becomes a suggestion,
    decided like the others. This step concludes the discussion; then apply.
 8. **Apply** the accepted changes on the retro's branch, one commit per topic.
@@ -58,6 +59,9 @@ gives is as good an outcome as adding.
      session the change is live after `/reload-plugins` only if the session loads the plugin from this checkout; to try
      a branch's copy, start a session with `claude --plugin-dir <plugin source>`. If the source is elsewhere, open an
      issue or PR in its repository instead and link it.
+   - **Evals:** if an accepted change touches something that has an eval (look for `evals/` in the repo and in the plugin's source;
+     each one's README says what it covers), or the model it runs on, say which eval, how long it takes and what it costs, and ask
+     whether to run it. Compare with the results recorded there, and record the new ones.
    - Project changes go to the project's CLAUDE.md files, `.claude/rules/` and `.claude/sdlc.json`.
    - Memory: commit each promoted rule as its own topic, then delete the memory file; delete those marked delete.
      Memory lives outside the repo, so only the ones the user said yes to, and update `MEMORY.md` with them.
