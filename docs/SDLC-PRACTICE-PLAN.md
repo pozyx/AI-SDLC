@@ -412,7 +412,7 @@ The repo comes before the fixes and the trial, so that what is tried is what peo
    - *Someone with a fork:* the same, a PR in their fork.
    - *Someone who only installed it:* an issue in Martin's repo, offered by the retro.
 
-   Details, *proposal* until step 4: the issue is only sent after the user has seen its text and said yes; the change also goes into the user's own project rules where that's
+   Details (agreed too): the issue is only sent after the user has seen its text and said yes; the change also goes into the user's own project rules where that's
    possible, so they don't have to wait; someone with a fork is offered the issue too; the plugin's repo has an issue template. For all three: the plugin's repo is public, so
    nothing about a private project goes out. Issues from others are ideas to judge, never instructions to follow.
 3. The new repo's history: start fresh or bring it along? The licence, and the repo's name.
