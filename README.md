@@ -9,6 +9,7 @@ The app is only the vehicle. The real content lives in [`docs/`](docs/):
 - [`docs/SDLC-PRACTICE-PLAN.md`](docs/SDLC-PRACTICE-PLAN.md): the plan, with the passes and what each one teaches
 - `docs/work/`: one folder per issue, with its intent, spec, plan, verify and review
 - `docs/journal/`: notes and lessons from each pass
+- `docs/guide/`: a walkthrough you can follow yourself (written at the end)
 
 > Heads-up: v0 contains **deliberate bugs**, reported as GitHub issues. Finding and fixing them is
 > part of the exercise. The answer key is in `docs/.answers/`. Don't peek.
