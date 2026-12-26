@@ -38,6 +38,7 @@ summary), **others** (what public workflows offer).
 | B11 | **What it costs isn't said.** Known from here: review on GitHub $0.43 to $0.83 a push, an unattended item about $1.60, the maintenance check about $0.20 to $0.80 | notes | Give these as examples, and say what can be switched off |
 | B12 | No licence, icon, changelog, notes for contributors or issue template | tried (`claude plugin validate`) | Add them in the new repo |
 | B13 | A repo with several projects has one profile and one test command | read | Say so as a limit, with what works (one command that runs all tests); try it once |
+| B14 | **The process ends at the merge and doesn't know how a merge reaches users** (Martin, 2026-12-26). After an urgent fix users may still have the bug, and with release branches the fix has to start from another branch than `main` | read | Small, before the trials: setup asks how a merge reaches users and writes the answer into the project's CLAUDE.md; after a merge Claude says what is still needed; urgent fixes follow the answer (starting branch, carrying the fix over to the default branch); the README says that releasing and deploying stay with the project's own tools |
 
 ## C. Safety
 
@@ -75,6 +76,7 @@ To be covered by the trials in step 5, unless noted. The full list, with everyth
 | X2 | **Other trackers than GitHub** (Jira, Linear) | **Dropped** (Martin, 2026-12-24): the plugin is built on Claude and GitHub on purpose, and shouldn't become too general. The README says so |
 | X3 | **A brainstorming command** | **Dropped** (Martin, 2026-12-24). B1 covers it: for a vague idea the intent first suggests a few directions |
 | X4 | **One command that builds several items in parallel** | **Dropped** (Martin, 2026-12-24): the approvals are the limit, not the building. The README describes the two ways that exist: a session per worktree, and `@claude` on several small issues |
+| X5 | **A release or deploy command** (`/sdlc:release`) | **Left out of 1.0** (Martin, 2026-12-26). Deploying differs in every project, needs powerful access, and good tools exist. B14 covers what the process itself has to know |
 
 ## Since the check (step 3, 2026-12-24)
 
