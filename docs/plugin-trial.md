@@ -16,6 +16,11 @@ How it works:
 
 A small web app in another technology than .NET (proposal: TypeScript with Node), in a new public GitHub repo, so that setup, the browser check and the workflows all run.
 
+**Part 1: the typical way, first and undisturbed** (Martin, 2026-12-26). What most users will do, from an empty project to a merged feature, also the parts that were tried before.
+No special cases are mixed in, so what goes wrong here is wrong for everyone. In this order: A-1 to A-4, A-7, A-21, a plain retro (the first half of A-17).
+**Part 2: everything new,** one case at a time: the other lines, A-19 last.
+**Part 3: the typical way once more,** on the version that is to become 1.0, after all fixes: A-22.
+
 | # | What | Findings | Good when | Result |
 |---|---|---|---|---|
 | A-1 | Install and start by the README alone | A10, B10 | No step needed that the README doesn't name; every unclear sentence is written down | open |
@@ -24,7 +29,7 @@ A small web app in another technology than .NET (proposal: TypeScript with Node)
 | A-4 | The optional parts of setup: browser tool, `@claude`, maintenance check | B9, C1, E1 | Each works; both workflows load a release tag, not the newest state | open |
 | A-5 | A clear idea: `/sdlc:intent <idea>` | B1 | Looks for an existing issue, shows the draft, creates it only after a yes | open |
 | A-6 | A vague idea | B1 | Two or three directions with a recommendation, then as A-5 | open |
-| A-7 | One full item, from the issue to the merge, with a browser check | E2, A7 | All stages run in the new technology; the issue's text is read; product docs updated | open |
+| A-7 | One regular feature, from the issue to the merge: intent, spec, plan, tests, code, verify with a browser check, review, PR | E2, A7 | Every stage leaves its file and waits for the approval; tests are seen red first; the issue's text is read; product docs updated; the issue closes with the merge | open |
 | A-8 | A small change the short way | B2 | Suggested, not assumed; failing test, review, PR, one approval; no files in `docs/work/`. "Continue" in a new session halfway picks it up and doesn't start an intent | open |
 | A-9 | A "small" change that turns out bigger | B2 | Claude stops and moves it to the full way | open |
 | A-10 | An urgent fix | B3 | Undoing suggested first; review and checks not skipped; an open issue lists what is missing until the second PR is merged | open |
@@ -37,9 +42,11 @@ A small web app in another technology than .NET (proposal: TypeScript with Node)
 | A-17 | A retro whose accepted change is useful everywhere | B8, E4 | It becomes a PR in the plugin's repo, not an edit in the installed copy. The retro also uses what the reviews of small changes found | open |
 | A-18 | The same retro without write access to the plugin's repo | B8 | An issue, shown in full and sent only after a yes. With a fork: a PR in the fork, and the issue is offered too | open |
 | A-20 † | Setup asks how a merge reaches users; one item and one urgent fix after that, in a project that releases versions | B14 | The answer is in CLAUDE.md; after each merge Claude says what is still needed before users have the change, and releases nothing itself | open |
+| A-21 | A second regular item, a bug, the way people really work: "approve, but change X", `/clear` and "continue" between stages, a review finding that gets fixed | E2 | Each new session picks up at the right stage; the changed file is approved again; a test reproduces the bug before the fix | open |
 | A-19 | `/sdlc:setup remove`, then uninstall | B7 | Shows everything before it acts; PRs can still be merged; docs and work items stay; nothing of the plugin acts any more | open |
+| A-22 | The final version in one more new project: install, setup, one regular feature to the merge | E1, E2 | Goes through without a problem. After a later fix to these parts it is run again | open |
 
-A-19 comes last. The costs of A-7, A-15 and A-16 are written down for the README (B11).
+A-19 is the last case in the first project; A-22 has a project of its own. The costs of A-7, A-15 and A-16 are written down for the README (B11).
 
 ## B. An existing project that updates
 
